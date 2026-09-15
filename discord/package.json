@@ -1,0 +1,76 @@
+{
+    "name": "claude-discord-bridge",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "cli + library bridge that lets claude code (or any node backend) perform CRUD against a discord guild via a bot",
+    "keywords": [
+        "discord",
+        "discord.js",
+        "cli",
+        "bridge",
+        "claude",
+        "claude-code",
+        "bot",
+        "agent",
+        "automation"
+    ],
+    "license": "MIT",
+    "author": "",
+    "main": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./package.json": "./package.json"
+    },
+    "bin": {
+        "csd": "./bin/csd.ts",
+        "csd-listener": "./bin/csd-listener.ts",
+        "csd-inspect": "./bin/csd-inspect.ts"
+    },
+    "files": [
+        "bin/",
+        "src/",
+        ".env.template",
+        "README.md",
+        "LICENSE"
+    ],
+    "scripts": {
+        "csd": "tsx ./bin/csd.ts",
+        "csd-listener": "tsx ./bin/csd-listener.ts",
+        "csd-inspect": "tsx ./bin/csd-inspect.ts",
+        "inspect": "tsx ./bin/csd-inspect.ts",
+        "typecheck": "tsc --noEmit -p code-quality/tsconfig.json",
+        "sync:closure-graph": "node scripts/build-closure-graph.mjs",
+        "lint": "eslint . --config code-quality/eslint.config.js",
+        "lint:fix": "eslint . --fix --config code-quality/eslint.config.js",
+        "loc-check": "node scripts/loc-check.mjs",
+        "dupes": "jscpd src --config code-quality/.jscpd.json",
+        "test": "vitest run --config code-quality/vitest.config.ts",
+        "test:watch": "vitest --config code-quality/vitest.config.ts",
+        "verify": "node scripts/verify.mjs"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "dependencies": {
+        "discord.js": "^14.26.4",
+        "dotenv": "^16.4.5"
+    },
+    "overrides": {
+        "minimatch": "^10.2.5"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.18.0",
+        "@types/node": "^25.9.3",
+        "eslint": "^9.18.0",
+        "eslint-config-prettier": "^9.1.0",
+        "eslint-plugin-prettier": "^5.2.1",
+        "eslint-plugin-sonarjs": "^3.0.2",
+        "jscpd": "^4.0.5",
+        "prettier": "^3.4.2",
+        "tsx": "^4.22.4",
+        "typescript": "^5.5.0",
+        "typescript-eslint": "^8.20.0",
+        "vitest": "^4.1.9"
+    }
+}

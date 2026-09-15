@@ -1,0 +1,67 @@
+import { PATCH_UNRESOLVED_REF_PREFIX, PATCH_NEW_REF_ALREADY_EXISTS_PREFIX } from "../strings/preset-strings.ts";
+import type { RefMap } from "../types/preset-types.ts";
+
+interface PatchValidationResult {
+    valid: boolean;
+    errors: string[];
+}
+
+function validateEntityList(
+    list: any[] | undefined,
+    label: string,
+    persistedKind: Record<string, string>,
+    errors: string[],
+): void {
+    if (!Array.isArray(list)) return;
+    for (const entry of list) {
+        if (!entry.ref) continue;
+        const isNew = entry._new === true;
+        const alreadyPersisted = persistedKind[entry.ref] !== undefined;
+        if (isNew && alreadyPersisted) {
+            errors.push(`${PATCH_NEW_REF_ALREADY_EXISTS_PREFIX}: ${label}.${entry.ref}`);
+        } else if (!isNew && !alreadyPersisted) {
+            errors.push(`${PATCH_UNRESOLVED_REF_PREFIX}: ${label}.${entry.ref}`);
+        }
+    }
+}
+
+function validateChildChannels(categories: any[] | undefined, persisted: RefMap, errors: string[]): void {
+    if (!Array.isArray(categories)) return;
+    for (const c of categories) {
+        validateEntityList(c.channels, `categories[${c.ref}].channels`, persisted.channels, errors);
+    }
+}
+
+function validatePermissions(permissions: any[] | undefined, persisted: RefMap, errors: string[]): void {
+    if (!Array.isArray(permissions)) return;
+    for (const p of permissions) {
+        if (p.role && p.role !== "@everyone" && !persisted.roles[p.role]) {
+            errors.push(`${PATCH_UNRESOLVED_REF_PREFIX}: permissions.role ${p.role}`);
+        }
+        if (p.channel && !persisted.channels[p.channel] && !persisted.categories[p.channel]) {
+            errors.push(`${PATCH_UNRESOLVED_REF_PREFIX}: permissions.channel ${p.channel}`);
+        }
+    }
+}
+
+function validateMessages(messages: any[] | undefined, persisted: RefMap, errors: string[]): void {
+    if (!Array.isArray(messages)) return;
+    for (const m of messages) {
+        if (m.channel && !persisted.channels[m.channel]) {
+            errors.push(`${PATCH_UNRESOLVED_REF_PREFIX}: messages.channel ${m.channel}`);
+        }
+    }
+}
+
+export function validatePatchConfig(config: any, persisted: RefMap | null): PatchValidationResult {
+    const errors: string[] = [];
+    const refs: RefMap = persisted ?? { roles: {}, categories: {}, channels: {}, webhooks: {} };
+    validateEntityList(config.roles, "roles", refs.roles, errors);
+    validateEntityList(config.categories, "categories", refs.categories, errors);
+    validateChildChannels(config.categories, refs, errors);
+    validateEntityList(config.rootChannels, "rootChannels", refs.channels, errors);
+    validateEntityList(config.webhooks, "webhooks", refs.webhooks, errors);
+    validatePermissions(config.permissions, refs, errors);
+    validateMessages(config.messages, refs, errors);
+    return { valid: errors.length === 0, errors };
+}

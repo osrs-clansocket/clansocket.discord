@@ -1,0 +1,43 @@
+{
+    "_doc": "Discord community-server onboarding config. mode 0 = DEFAULT, type 0 = MULTIPLE_CHOICE. Schema: discord.js v14 `channels`/`roles` (resolvable id arrays), `defaultChannels`. enabled: false because Discord's onboarding requires @everyone SEND on default channels — current verify-gate model only grants SEND to Verified User. Saved config will activate when the verify-gate is dropped or replaced by Discord-native onboarding.",
+    "mode": 0,
+    "enabled": false,
+    "defaultChannels": [
+        "1520191230754033684",
+        "1520191241344778371",
+        "1520191253042565272",
+        "1520191286177566760",
+        "1520191342972502116",
+        "1520191391534153809",
+        "1520191296705269810"
+    ],
+    "prompts": [
+        {
+            "title": "What brings you here?",
+            "type": 0,
+            "singleSelect": true,
+            "required": true,
+            "inOnboarding": true,
+            "options": [
+                {
+                    "title": "Using ClanSocket",
+                    "description": "Clan leader or player using the app/plugin",
+                    "channels": ["1520191296705269810", "1520191381463765083", "1520191230754033684"],
+                    "roles": ["1520191569611985006"]
+                },
+                {
+                    "title": "Building on ClanSocket",
+                    "description": "Plugin author, integrator, or contributor",
+                    "channels": ["1520191241344778371", "1520191381463765083", "1520191230754033684"],
+                    "roles": ["1520191569611985006", "1520191579292307457"]
+                },
+                {
+                    "title": "Just looking around",
+                    "description": "Curious about what ClanSocket is",
+                    "channels": ["1520191230754033684", "1520191391534153809"],
+                    "roles": ["1520191569611985006"]
+                }
+            ]
+        }
+    ]
+}
