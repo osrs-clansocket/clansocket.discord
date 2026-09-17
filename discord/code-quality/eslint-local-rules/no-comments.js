@@ -1,11 +1,3 @@
-// Local rule: no-comments — auto-fixes by deleting every non-directive comment. Pattern
-// mirrors `clansocket-app/shared/config/eslint-rules/no-comments.cjs`, simplified for this
-// projects scope: same directive allowlist (eslint-disable / eslint-enable / eslint-env /
-// global / @ts- / shebang / c8), same trailing-newline removal when the comment sits on its
-// own line, no 4D report builder (kept message terse).
-//
-// Why: comments drift from the code they describe. Naming + structure must carry intent.
-
 const DIRECTIVE_PREFIXES = [
     "eslint-disable",
     "eslint-enable",

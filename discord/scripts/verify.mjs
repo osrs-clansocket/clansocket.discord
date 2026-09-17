@@ -6,16 +6,8 @@ import { fileURLToPath } from "node:url";
 const REPORTS_DIR = fileURLToPath(new URL("../.lint-reports/", import.meta.url));
 
 const STEPS = [
-    {
-        name: "typecheck",
-        cmd: "node",
-        args: ["scripts/typecheck-json.mjs"],
-    },
-    {
-        name: "sync-closure-graph",
-        cmd: "node",
-        args: ["scripts/build-closure-graph.mjs"],
-    },
+    { name: "typecheck", cmd: "node", args: ["scripts/typecheck-json.mjs"] },
+    { name: "sync-closure-graph", cmd: "node", args: ["scripts/build-closure-graph.mjs"] },
     {
         name: "lint --fix",
         cmd: "npx",
@@ -31,11 +23,7 @@ const STEPS = [
             ".lint-reports/eslint.json",
         ],
     },
-    {
-        name: "loc-check",
-        cmd: "node",
-        args: ["scripts/loc-check.mjs"],
-    },
+    { name: "loc-check", cmd: "node", args: ["scripts/loc-check.mjs"] },
     {
         name: "dupes",
         cmd: "npx",
@@ -62,11 +50,7 @@ const STEPS = [
             "--outputFile=.lint-reports/test.json",
         ],
     },
-    {
-        name: "test-floor",
-        cmd: "node",
-        args: ["scripts/test-floor-check.mjs"],
-    },
+    { name: "test-floor", cmd: "node", args: ["scripts/test-floor-check.mjs"] },
 ];
 
 const WIN_QUOTE_CODES = new Set([9, 10, 13, 32, 34, 38, 60, 62, 124, 94]);
@@ -121,11 +105,7 @@ function fmtMs(ms) {
     }
 
     console.log("\n─── aggregate ───");
-    const aggResult = await runStep({
-        name: "aggregate",
-        cmd: "node",
-        args: ["scripts/aggregate-reports.mjs"],
-    });
+    const aggResult = await runStep({ name: "aggregate", cmd: "node", args: ["scripts/aggregate-reports.mjs"] });
 
     console.log("\n═══ verify summary ═══");
     for (const r of results) {

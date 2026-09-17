@@ -105,11 +105,7 @@ export default {
                 for (const e of exported) {
                     if (!deadNames.has(e.name)) continue;
                     const key = matchKey + "::" + e.name;
-                    context.report({
-                        node: e.target,
-                        messageId: "unimported",
-                        data: { name: e.name, key },
-                    });
+                    context.report({ node: e.target, messageId: "unimported", data: { name: e.name, key } });
                 }
             },
         };

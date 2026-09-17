@@ -38,14 +38,7 @@ const RENDERABLE_TEXT_PROPERTIES = new Set(["textContent"]);
 
 const RENDERABLE_ATTRIBUTES = new Set(["aria-label", "title", "placeholder"]);
 
-const EXEMPT_BASENAME_SUFFIXES = [
-    "-strings.ts",
-    "-strings.js",
-    ".test.ts",
-    ".test.js",
-    ".spec.ts",
-    ".spec.js",
-];
+const EXEMPT_BASENAME_SUFFIXES = ["-strings.ts", "-strings.js", ".test.ts", ".test.js", ".spec.ts", ".spec.js"];
 
 function normalize(path) {
     return path.split("\\").join("/");

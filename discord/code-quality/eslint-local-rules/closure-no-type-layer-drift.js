@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import { TYPE_LAYERS, STRING_LAYERS, classifyFile, relativeFromSrc, resolveImportPath } from "./closure-layer-manifest.js";
+import {
+    TYPE_LAYERS,
+    STRING_LAYERS,
+    classifyFile,
+    relativeFromSrc,
+    resolveImportPath,
+} from "./closure-layer-manifest.js";
 
 const CORPUS_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".lint-reports", "closure-graph.json");
 

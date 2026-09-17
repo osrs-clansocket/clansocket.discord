@@ -15,8 +15,7 @@ export default {
         },
         schema: [],
         messages: {
-            banned:
-                "Disable directive `{{ preview }}` — disabling rules per-site masks architectural debt. Fix the underlying violation OR refine the rule. Inline-disable is banned codebase-wide.",
+            banned: "Disable directive `{{ preview }}` — disabling rules per-site masks architectural debt. Fix the underlying violation OR refine the rule. Inline-disable is banned codebase-wide.",
         },
     },
     create(context) {

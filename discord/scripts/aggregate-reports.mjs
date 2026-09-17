@@ -99,12 +99,7 @@ function formatMd(summary) {
         totalHits,
         totalErrors,
         totalWarnings,
-        tools: tools.map((t) => ({
-            tool: t.tool,
-            available: t.available,
-            hits: t.hits,
-            errors: toolErrorCount(t),
-        })),
+        tools: tools.map((t) => ({ tool: t.tool, available: t.available, hits: t.hits, errors: toolErrorCount(t) })),
         rules: allRules,
     };
 

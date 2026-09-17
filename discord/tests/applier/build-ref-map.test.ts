@@ -38,13 +38,7 @@ describe("buildRefMap", () => {
     it("bootstrap fires when persisted is null — seeds by name", () => {
         const config = {
             roles: [{ ref: "admin", name: "Admin" }],
-            categories: [
-                {
-                    ref: "updates",
-                    name: "📢Updates",
-                    channels: [{ ref: "news", name: "🚀release-notes" }],
-                },
-            ],
+            categories: [{ ref: "updates", name: "📢Updates", channels: [{ ref: "news", name: "🚀release-notes" }] }],
             rootChannels: [{ ref: "rules", name: "📜rules-gate" }],
         };
         const map = buildRefMap(config, baseState, null);
@@ -68,15 +62,8 @@ describe("buildRefMap", () => {
     });
 
     it("webhook bootstrap requires persisted parent channel ref", () => {
-        const config = {
-            webhooks: [{ ref: "gh", name: "github", channel: "news" }],
-        };
-        const persisted = {
-            roles: {},
-            categories: {},
-            channels: { news: "CH1" },
-            webhooks: {},
-        };
+        const config = { webhooks: [{ ref: "gh", name: "github", channel: "news" }] };
+        const persisted = { roles: {}, categories: {}, channels: { news: "CH1" }, webhooks: {} };
         const map = buildRefMap(config, baseState, persisted);
         expect(map.webhooks.gh).toBe("WH1");
     });

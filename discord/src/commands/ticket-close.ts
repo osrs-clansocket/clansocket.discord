@@ -41,10 +41,7 @@ export default defineVerb({
         if (!plan.wasArchived) await thread.setArchived(true, "ticket:close");
         return {
             result: { threadId: plan.threadId, locked: true, archived: true },
-            inverse: {
-                verb: "thread:archive",
-                args: { id: plan.threadId, unarchive: true },
-            },
+            inverse: { verb: "thread:archive", args: { id: plan.threadId, unarchive: true } },
             summary: `closed ticket <#${plan.threadId}>`,
         };
     },

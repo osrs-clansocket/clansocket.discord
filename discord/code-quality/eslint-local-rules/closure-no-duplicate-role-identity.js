@@ -1,12 +1,7 @@
 import { readdirSync, statSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import {
-    ROLE_FOLDERS,
-    isExemptBasename,
-    normalizePath,
-    getBasename,
-} from "./closure-role-folders-manifest.js";
+import { ROLE_FOLDERS, isExemptBasename, normalizePath, getBasename } from "./closure-role-folders-manifest.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -75,11 +70,7 @@ export default {
                 context.report({
                     node,
                     messageId: "duplicateIdentity",
-                    data: {
-                        basename: dupe.basename,
-                        registry: dupe.registry,
-                        locations: dupe.locations.join(", "),
-                    },
+                    data: { basename: dupe.basename, registry: dupe.registry, locations: dupe.locations.join(", ") },
                 });
             },
         };

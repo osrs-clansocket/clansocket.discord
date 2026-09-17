@@ -57,11 +57,6 @@ export default defineVerb({
         if (flags.around) fetchOpts.around = String(flags.around);
         const page = await channel.messages.fetch(fetchOpts);
         const messages = [...page.values()].map(projectMessage);
-        return {
-            channelId: channel.id,
-            channelName: channel.name,
-            count: messages.length,
-            messages,
-        };
+        return { channelId: channel.id, channelName: channel.name, count: messages.length, messages };
     },
 });

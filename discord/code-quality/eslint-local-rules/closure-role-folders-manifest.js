@@ -3,20 +3,11 @@ export const ROLE_FOLDERS = [
     { dir: "src/listener/handlers/", role: "handler", registry: "interaction-handler" },
 ];
 
-export const NOT_ROLE_FOLDERS = [
-    "src/bridge/",
-    "src/cli/",
-    "src/applier/",
-    "src/listener/",
-    "src/strings/",
-];
+export const NOT_ROLE_FOLDERS = ["src/bridge/", "src/cli/", "src/applier/", "src/listener/", "src/strings/"];
 
 export const EXEMPT_BASENAMES = new Set(["_registry.ts", "index.ts"]);
 
-export const EXEMPT_BASENAME_SUFFIXES = [
-    "-types.ts",
-    "-ids.ts",
-];
+export const EXEMPT_BASENAME_SUFFIXES = ["-types.ts", "-ids.ts"];
 
 export function normalizePath(p) {
     return p.split("\\").join("/");

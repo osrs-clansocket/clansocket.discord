@@ -175,9 +175,7 @@ interface SummaryInput {
     everyoneId?: string;
 }
 
-export function renderApplySummary({ diff, refMap, ops, errors, everyoneId }: SummaryInput): {
-    embeds: any[];
-} {
+export function renderApplySummary({ diff, refMap, ops, errors, everyoneId }: SummaryInput): { embeds: any[] } {
     const fields: (Field | null)[] = [
         rolesCreateField(diff.roles.create, refMap, everyoneId),
         rolesUpdateField(diff.roles.update, everyoneId),

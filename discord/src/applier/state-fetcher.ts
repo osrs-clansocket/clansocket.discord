@@ -42,12 +42,7 @@ export async function fetchCurrentState(bridge) {
             denyBits: o.deny.bitfield.toString(),
         }));
         if (ch.type === ChannelType.GuildCategory) {
-            categories.push({
-                id: ch.id,
-                name: ch.name,
-                position: ch.rawPosition,
-                overwrites,
-            });
+            categories.push({ id: ch.id, name: ch.name, position: ch.rawPosition, overwrites });
         } else {
             channels.push({
                 id: ch.id,

@@ -1,12 +1,7 @@
 import { readdirSync, statSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import {
-    ROLE_FOLDERS,
-    NOT_ROLE_FOLDERS,
-    isExemptBasename,
-    normalizePath,
-} from "./closure-role-folders-manifest.js";
+import { ROLE_FOLDERS, NOT_ROLE_FOLDERS, isExemptBasename, normalizePath } from "./closure-role-folders-manifest.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SRC = join(ROOT, "src");
@@ -128,11 +123,7 @@ export default {
                 context.report({
                     node,
                     messageId: "undeclaredRoleFolder",
-                    data: {
-                        relDir: off.relDir,
-                        count: String(off.files.length),
-                        role: off.role,
-                    },
+                    data: { relDir: off.relDir, count: String(off.files.length), role: off.role },
                 });
             },
         };

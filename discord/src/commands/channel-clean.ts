@@ -31,11 +31,7 @@ export default defineVerb({
         destructive: true,
         flags: [
             { name: "channel", type: "string", required: true, description: "channel id to clean" },
-            {
-                name: "max",
-                type: "number",
-                description: "safety cap on total messages to delete (default 10000)",
-            },
+            { name: "max", type: "number", description: "safety cap on total messages to delete (default 10000)" },
         ],
         examples: [
             'csd channel:clean --channel 12345 --reason "resetting clan ad" --apply',

@@ -68,11 +68,7 @@ export default {
         if (isEventIdsFile(basename) && !isInEventsRoot(filename)) {
             return {
                 Program(node) {
-                    context.report({
-                        node,
-                        messageId: "misplacedEventIdsFile",
-                        data: { basename },
-                    });
+                    context.report({ node, messageId: "misplacedEventIdsFile", data: { basename } });
                 },
             };
         }
@@ -83,11 +79,7 @@ export default {
         if (isListenerFile(basename) && !isInListenersRoot(filename)) {
             return {
                 Program(node) {
-                    context.report({
-                        node,
-                        messageId: "misplacedListenerFile",
-                        data: { basename },
-                    });
+                    context.report({ node, messageId: "misplacedListenerFile", data: { basename } });
                 },
             };
         }

@@ -18,13 +18,7 @@ function buildRoleCreate(r: any): any {
 
 function buildRolePosition(r: any, current: any): any | null {
     if (!isPresent(r.position) || r.position === current.position) return null;
-    return {
-        id: current.id,
-        ref: r.ref,
-        name: r.name,
-        newPosition: r.position,
-        currentPosition: current.position,
-    };
+    return { id: current.id, ref: r.ref, name: r.name, newPosition: r.position, currentPosition: current.position };
 }
 
 export function computeRolesDiff(config: any, state: any, refMap: any, diff: any): void {

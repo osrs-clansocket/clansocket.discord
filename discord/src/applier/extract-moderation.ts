@@ -32,11 +32,7 @@ export async function extractBans(guild: any, max: number): Promise<any[]> {
         const page = await safe(() => guild.bans.fetch({ limit, after, cache: false }), null);
         if (!page || page.size === 0) break;
         for (const b of page.values()) {
-            out.push({
-                userId: b.user.id,
-                userTag: b.user.tag ?? null,
-                reason: b.reason ?? null,
-            });
+            out.push({ userId: b.user.id, userTag: b.user.tag ?? null, reason: b.reason ?? null });
         }
         const last = [...page.values()].at(-1) as any;
         after = last?.user?.id;
@@ -90,13 +86,15 @@ export async function extractIntegrations(guild: any): Promise<any[]> {
 export async function extractMembers(guild: any, max: number): Promise<any[]> {
     const members = await safe(() => guild.members.fetch({ limit: Math.min(max, 1000) }), null);
     if (!members) return [];
-    return [...members.values()].slice(0, max).map((m: any) => ({
-        userId: m.user.id,
-        userTag: m.user.tag ?? null,
-        nickname: m.nickname ?? null,
-        roleIds: m.roles?.cache ? [...m.roles.cache.keys()] : [],
-        joinedAt: m.joinedAt?.toISOString?.() ?? null,
-        premiumSince: m.premiumSince?.toISOString?.() ?? null,
-        pending: m.pending ?? false,
-    }));
+    return [...members.values()]
+        .slice(0, max)
+        .map((m: any) => ({
+            userId: m.user.id,
+            userTag: m.user.tag ?? null,
+            nickname: m.nickname ?? null,
+            roleIds: m.roles?.cache ? [...m.roles.cache.keys()] : [],
+            joinedAt: m.joinedAt?.toISOString?.() ?? null,
+            premiumSince: m.premiumSince?.toISOString?.() ?? null,
+            pending: m.pending ?? false,
+        }));
 }

@@ -26,9 +26,5 @@ function translatePrompts(prompts: any[] | undefined, refMap: any, state: any): 
 
 export function translateOnboardingPayload(payload: any, refMap: any, state: any): any {
     const defaultChannels = translateChannelRefs(payload.defaultChannels ?? payload.defaultChannelIds, refMap, state);
-    return {
-        ...payload,
-        defaultChannels,
-        prompts: translatePrompts(payload.prompts, refMap, state),
-    };
+    return { ...payload, defaultChannels, prompts: translatePrompts(payload.prompts, refMap, state) };
 }

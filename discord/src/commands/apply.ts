@@ -110,12 +110,7 @@ export default defineVerb({
         }
         const { ops, errors, audit } = await executeDiff(bridge, plan.diff, plan.refMap);
         return {
-            result: {
-                opsApplied: ops.length,
-                errors: errors.length,
-                errorDetails: errors,
-                audit,
-            },
+            result: { opsApplied: ops.length, errors: errors.length, errorDetails: errors, audit },
             inverse: null,
             summary: `applied ${ops.length} ops, ${errors.length} errors`,
         };

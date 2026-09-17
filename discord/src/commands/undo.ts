@@ -39,11 +39,7 @@ export default defineVerb({
         const inversePlan = await inverseMod.plan({ bridge, flags: plan.inverse.args ?? {} });
         const inverseResult = await inverseMod.apply({ bridge, plan: inversePlan, flags: plan.inverse.args ?? {} });
         return {
-            result: {
-                undone: plan.undoOf,
-                by: plan.inverse.verb,
-                inverseResult: inverseResult.result,
-            },
+            result: { undone: plan.undoOf, by: plan.inverse.verb, inverseResult: inverseResult.result },
             inverse: null,
             summary: `undid ${plan.undoOf.verb} (ts=${plan.undoOf.ts}) via ${plan.inverse.verb}`,
         };

@@ -1,125 +1,28 @@
 const PATTERNS = [
-    {
-        dir: "/shell/dom/features/",
-        suffix: "-feature.ts",
-        required: "registerPageFeature",
-    },
-    {
-        dir: "/webgl/effects/",
-        suffix: "-effect.ts",
-        required: "registerEffect",
-    },
-    {
-        dir: "/pause/pause-items/",
-        suffix: "-item.ts",
-        required: "registerPauseMenuItem",
-    },
-    {
-        dir: "/features/stage-icons/",
-        prefix: "stage-",
-        suffix: ".ts",
-        required: "registerStageIcon",
-    },
-    {
-        dir: "/snake/cheat-effects/",
-        suffix: "-effect.ts",
-        required: "registerCheatEffect",
-    },
-    {
-        dir: "/snake/bosses/",
-        suffix: "-boss.ts",
-        required: "registerOsrsBoss",
-    },
-    {
-        dir: "/snake/spells/",
-        suffix: "-spell.ts",
-        required: "registerOsrsSpell",
-    },
-    {
-        dir: "/snake/pets/",
-        suffix: "-pet.ts",
-        required: "registerOsrsPet",
-    },
-    {
-        dir: "/snake/observers/",
-        suffix: "-observer.ts",
-        required: "registerSnakeObserver",
-    },
-    {
-        dir: "/snake/systems/",
-        suffix: "-system.ts",
-        required: "registerSnakeSystem",
-    },
-    {
-        dir: "/snake/sigils/",
-        suffix: "-sigil.ts",
-        required: "registerSigil",
-    },
-    {
-        dir: "/swarm/swarm-behaviors/",
-        suffix: "-behavior.ts",
-        required: "registerSwarmBehavior",
-    },
-    {
-        dir: "/enemy/behaviors/",
-        suffix: "-behavior.ts",
-        required: "registerEnemyBehavior",
-    },
-    {
-        dir: "/weapon/patterns/",
-        suffix: "-pattern.ts",
-        required: "registerPattern",
-    },
-    {
-        dir: "/pause/cheat-controls/",
-        suffix: "-control.ts",
-        required: "registerCheatControl",
-    },
-    {
-        dir: "/projectile/renderers/",
-        suffix: "-renderer.ts",
-        required: "registerProjectileRenderer",
-    },
-    {
-        dir: "/portal/renderers/",
-        suffix: "-renderer.ts",
-        required: "registerPortalRenderer",
-    },
-    {
-        dir: "/motion/easings/",
-        suffix: "-easing.ts",
-        required: "registerEasing",
-    },
-    {
-        dir: "/level/curves/",
-        suffix: "-curve.ts",
-        required: "registerCurve",
-    },
-    {
-        dir: "/ai/conditions/",
-        suffix: "-condition.ts",
-        required: "registerCondition",
-    },
-    {
-        dir: "/ai/heuristics/",
-        suffix: "-heuristic.ts",
-        required: "registerHeuristic",
-    },
-    {
-        dir: "/entity/renderers/",
-        suffix: "-renderer.ts",
-        required: "registerEntityRenderer",
-    },
-    {
-        dir: "/physics/",
-        suffix: "-service.ts",
-        required: "registerService",
-    },
-    {
-        dir: "/events/listeners/",
-        suffix: "-listener.ts",
-        required: "registerEventListener",
-    },
+    { dir: "/shell/dom/features/", suffix: "-feature.ts", required: "registerPageFeature" },
+    { dir: "/webgl/effects/", suffix: "-effect.ts", required: "registerEffect" },
+    { dir: "/pause/pause-items/", suffix: "-item.ts", required: "registerPauseMenuItem" },
+    { dir: "/features/stage-icons/", prefix: "stage-", suffix: ".ts", required: "registerStageIcon" },
+    { dir: "/snake/cheat-effects/", suffix: "-effect.ts", required: "registerCheatEffect" },
+    { dir: "/snake/bosses/", suffix: "-boss.ts", required: "registerOsrsBoss" },
+    { dir: "/snake/spells/", suffix: "-spell.ts", required: "registerOsrsSpell" },
+    { dir: "/snake/pets/", suffix: "-pet.ts", required: "registerOsrsPet" },
+    { dir: "/snake/observers/", suffix: "-observer.ts", required: "registerSnakeObserver" },
+    { dir: "/snake/systems/", suffix: "-system.ts", required: "registerSnakeSystem" },
+    { dir: "/snake/sigils/", suffix: "-sigil.ts", required: "registerSigil" },
+    { dir: "/swarm/swarm-behaviors/", suffix: "-behavior.ts", required: "registerSwarmBehavior" },
+    { dir: "/enemy/behaviors/", suffix: "-behavior.ts", required: "registerEnemyBehavior" },
+    { dir: "/weapon/patterns/", suffix: "-pattern.ts", required: "registerPattern" },
+    { dir: "/pause/cheat-controls/", suffix: "-control.ts", required: "registerCheatControl" },
+    { dir: "/projectile/renderers/", suffix: "-renderer.ts", required: "registerProjectileRenderer" },
+    { dir: "/portal/renderers/", suffix: "-renderer.ts", required: "registerPortalRenderer" },
+    { dir: "/motion/easings/", suffix: "-easing.ts", required: "registerEasing" },
+    { dir: "/level/curves/", suffix: "-curve.ts", required: "registerCurve" },
+    { dir: "/ai/conditions/", suffix: "-condition.ts", required: "registerCondition" },
+    { dir: "/ai/heuristics/", suffix: "-heuristic.ts", required: "registerHeuristic" },
+    { dir: "/entity/renderers/", suffix: "-renderer.ts", required: "registerEntityRenderer" },
+    { dir: "/physics/", suffix: "-service.ts", required: "registerService" },
+    { dir: "/events/listeners/", suffix: "-listener.ts", required: "registerEventListener" },
 ];
 
 const EXCLUDED_BASENAMES = new Set([
@@ -205,11 +108,7 @@ export default {
                 context.report({
                     node,
                     messageId: "missing",
-                    data: {
-                        basename: getBasename(filename),
-                        dir: matched.dir,
-                        required: matched.required,
-                    },
+                    data: { basename: getBasename(filename), dir: matched.dir, required: matched.required },
                 });
             },
         };

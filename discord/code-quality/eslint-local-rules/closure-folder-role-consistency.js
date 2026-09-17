@@ -41,11 +41,7 @@ export default {
                     context.report({
                         node,
                         messageId: "wrongPatternInFolder",
-                        data: {
-                            basename,
-                            dir: entry.dir,
-                            pattern: describePattern(entry),
-                        },
+                        data: { basename, dir: entry.dir, pattern: describePattern(entry) },
                     });
                 },
             };
@@ -58,11 +54,7 @@ export default {
                     context.report({
                         node,
                         messageId: "wrongLocationForSuffix",
-                        data: {
-                            basename,
-                            role: suffixEntry.role,
-                            declaredDir: suffixEntry.dir,
-                        },
+                        data: { basename, role: suffixEntry.role, declaredDir: suffixEntry.dir },
                     });
                 },
             };

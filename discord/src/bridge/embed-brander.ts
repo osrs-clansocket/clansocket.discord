@@ -29,8 +29,5 @@ function brandEmbed(embed: any, brand: BrandConfig | null | undefined, tone: Emb
 
 export function brandPayload(payload: any, brand: BrandConfig | null | undefined, tone: EmbedTone = "default"): any {
     if (!brand || !payload?.embeds) return payload;
-    return {
-        ...payload,
-        embeds: payload.embeds.map((e: any) => brandEmbed(e, brand, tone)),
-    };
+    return { ...payload, embeds: payload.embeds.map((e: any) => brandEmbed(e, brand, tone)) };
 }

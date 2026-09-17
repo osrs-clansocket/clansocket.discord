@@ -74,11 +74,7 @@ export default defineVerb({
             };
         }
         if (plan.opCount.total === 0) {
-            return {
-                result: { opsApplied: 0, errors: 0 },
-                inverse: null,
-                summary: "no-op: patch already converged",
-            };
+            return { result: { opsApplied: 0, errors: 0 }, inverse: null, summary: "no-op: patch already converged" };
         }
         const { ops, errors, audit } = await executeDiff(bridge, plan.diff, plan.refMap);
         return {

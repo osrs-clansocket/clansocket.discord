@@ -30,13 +30,7 @@ function buildSlice(guildId: string, limit: number): any {
     const refs = readRefs({ guildId }) ?? { roles: {}, categories: {}, channels: {}, webhooks: {} };
     const all = readJournal({ guildId });
     const journal = all.slice(-limit);
-    return {
-        guildId,
-        refs,
-        journal,
-        journalTotal: all.length,
-        journalShown: journal.length,
-    };
+    return { guildId, refs, journal, journalTotal: all.length, journalShown: journal.length };
 }
 
 export default defineVerb({

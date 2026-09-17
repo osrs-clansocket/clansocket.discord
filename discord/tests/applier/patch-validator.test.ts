@@ -42,49 +42,34 @@ describe("validatePatchConfig", () => {
     });
 
     it("rejects permissions channel ref not in persisted", () => {
-        const config = {
-            mode: "patch",
-            permissions: [{ channel: "ghost", role: "admin", allow: "ViewChannel" }],
-        };
+        const config = { mode: "patch", permissions: [{ channel: "ghost", role: "admin", allow: "ViewChannel" }] };
         const result = validatePatchConfig(config, persistedSample);
         expect(result.valid).toBe(false);
         expect(result.errors[0]).toContain("permissions.channel ghost");
     });
 
     it("rejects permissions role ref not in persisted", () => {
-        const config = {
-            mode: "patch",
-            permissions: [{ channel: "news", role: "ghost", allow: "ViewChannel" }],
-        };
+        const config = { mode: "patch", permissions: [{ channel: "news", role: "ghost", allow: "ViewChannel" }] };
         const result = validatePatchConfig(config, persistedSample);
         expect(result.valid).toBe(false);
         expect(result.errors[0]).toContain("permissions.role ghost");
     });
 
     it("accepts @everyone in permissions role", () => {
-        const config = {
-            mode: "patch",
-            permissions: [{ channel: "news", role: "@everyone", allow: "ViewChannel" }],
-        };
+        const config = { mode: "patch", permissions: [{ channel: "news", role: "@everyone", allow: "ViewChannel" }] };
         const result = validatePatchConfig(config, persistedSample);
         expect(result.valid).toBe(true);
     });
 
     it("rejects messages channel ref not in persisted", () => {
-        const config = {
-            mode: "patch",
-            messages: [{ channel: "ghost", idempotencyKey: "k1", content: "hi" }],
-        };
+        const config = { mode: "patch", messages: [{ channel: "ghost", idempotencyKey: "k1", content: "hi" }] };
         const result = validatePatchConfig(config, persistedSample);
         expect(result.valid).toBe(false);
         expect(result.errors[0]).toContain("messages.channel ghost");
     });
 
     it("permissions can reference category refs as channel", () => {
-        const config = {
-            mode: "patch",
-            permissions: [{ channel: "updates", role: "admin", allow: "ViewChannel" }],
-        };
+        const config = { mode: "patch", permissions: [{ channel: "updates", role: "admin", allow: "ViewChannel" }] };
         const result = validatePatchConfig(config, persistedSample);
         expect(result.valid).toBe(true);
     });

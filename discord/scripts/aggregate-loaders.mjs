@@ -26,12 +26,7 @@ export function loadTypecheck(data) {
         const key = e.code || "TS???";
         if (!rules[key]) rules[key] = { tool: "typecheck", hits: 0, entries: [] };
         rules[key].hits++;
-        rules[key].entries.push({
-            file: relativizeFile(e.file),
-            line: e.line,
-            column: e.column,
-            message: e.message,
-        });
+        rules[key].entries.push({ file: relativizeFile(e.file), line: e.line, column: e.column, message: e.message });
     }
     return { tool: "typecheck", available: true, hits: (data.errors ?? []).length, rules };
 }
@@ -94,10 +89,7 @@ export function loadPurgecss(data) {
         rules["unused-selector"] = {
             tool: "purgecss",
             hits: unused.length,
-            entries: unused.map((u) => ({
-                file: relativizeFile(u.file),
-                message: `Unused selector: ${u.selector}`,
-            })),
+            entries: unused.map((u) => ({ file: relativizeFile(u.file), message: `Unused selector: ${u.selector}` })),
         };
     }
     return { tool: "purgecss", available: true, hits: unused.length, rules };
@@ -111,11 +103,7 @@ export function loadGlsl(data) {
         const key = `glsl/${e.rule}`;
         if (!rules[key]) rules[key] = { tool: "glsl", hits: 0, entries: [] };
         rules[key].hits++;
-        rules[key].entries.push({
-            file: relativizeFile(e.file),
-            line: e.line,
-            message: e.message,
-        });
+        rules[key].entries.push({ file: relativizeFile(e.file), line: e.line, message: e.message });
     }
     return { tool: "glsl", available: true, hits: errors.length, rules };
 }

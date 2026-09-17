@@ -8,12 +8,7 @@ const refMap = {
     webhooks: {},
 };
 
-const state = {
-    guild: { id: "G1" },
-    roles: [],
-    categories: [],
-    channels: [],
-};
+const state = { guild: { id: "G1" }, roles: [], categories: [], channels: [] };
 
 describe("translateOnboardingPayload", () => {
     it("translates defaultChannels refs to ids", () => {
@@ -33,11 +28,7 @@ describe("translateOnboardingPayload", () => {
             mode: 0,
             defaultChannels: [],
             prompts: [
-                {
-                    title: "Why?",
-                    type: 0,
-                    options: [{ title: "Using", channels: ["news"], roles: ["verified"] }],
-                },
+                { title: "Why?", type: 0, options: [{ title: "Using", channels: ["news"], roles: ["verified"] }] },
             ],
         };
         const out = translateOnboardingPayload(payload, refMap, state);

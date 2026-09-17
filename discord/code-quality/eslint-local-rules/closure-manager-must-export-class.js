@@ -49,11 +49,7 @@ export default {
                 for (const stmt of node.body) {
                     if (statementExportsClass(stmt)) return;
                 }
-                context.report({
-                    node,
-                    messageId: "missingClass",
-                    data: { basename: getBasename(filename) },
-                });
+                context.report({ node, messageId: "missingClass", data: { basename: getBasename(filename) } });
             },
         };
     },

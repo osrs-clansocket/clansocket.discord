@@ -4,11 +4,7 @@ import { join, dirname } from "node:path";
 
 const CORPUS_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".lint-reports", "closure-graph.json");
 
-const MANAGER_SUBSCRIBE_FNS = new Set([
-    "registerGhostMotion",
-    "registerSegmentMotion",
-    "registerSnakeSpeedTrack",
-]);
+const MANAGER_SUBSCRIBE_FNS = new Set(["registerGhostMotion", "registerSegmentMotion", "registerSnakeSpeedTrack"]);
 
 const EXEMPT_KINDS_BESPOKE_CONSUMERS = new Set([
     "CheatEffect",
@@ -123,11 +119,7 @@ export default {
                 const suffix = getCallSuffix(node);
                 const orphan = ORPHANS.find((o) => o.suffix === suffix);
                 if (!orphan) return;
-                context.report({
-                    node,
-                    messageId: "orphanRegistry",
-                    data: { suffix, count: String(orphan.count) },
-                });
+                context.report({ node, messageId: "orphanRegistry", data: { suffix, count: String(orphan.count) } });
             },
         };
     },

@@ -38,13 +38,7 @@ export default tseslint.config(
     ...tseslint.configs.recommended,
     prettierConfig,
     {
-        plugins: {
-            sonarjs: sonarjs,
-            prettier: prettierPlugin,
-            local: {
-                rules: LOCAL_RULES,
-            },
-        },
+        plugins: { sonarjs: sonarjs, prettier: prettierPlugin, local: { rules: LOCAL_RULES } },
         languageOptions: {
             parserOptions: { ecmaVersion: "latest", sourceType: "module" },
             globals: {
@@ -116,21 +110,15 @@ export default tseslint.config(
 
             ...LOCAL_SEVERITIES,
 
-            "@typescript-eslint/no-unused-vars": [
-                "error",
-                { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
-            ],
-            "@typescript-eslint/consistent-type-imports": [
-                "error",
-                { prefer: "type-imports" },
-            ],
+            "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+            "@typescript-eslint/consistent-type-imports": ["error", { prefer: "type-imports" }],
             "@typescript-eslint/no-explicit-any": "off",
             "@typescript-eslint/no-non-null-assertion": "off",
 
             "no-implicit-coercion": "error",
             "prefer-const": "error",
             "no-var": "error",
-            "eqeqeq": ["error", "always"],
+            eqeqeq: ["error", "always"],
             "no-console": ["error", { allow: ["warn", "error"] }],
             "max-lines": ["error", { max: 200, skipBlankLines: true, skipComments: false }],
 
@@ -176,8 +164,6 @@ export default tseslint.config(
                 console: "readonly",
             },
         },
-        rules: {
-            "no-console": "off",
-        },
+        rules: { "no-console": "off" },
     },
 );

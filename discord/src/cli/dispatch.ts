@@ -83,13 +83,7 @@ export async function dispatch(argv: string[]) {
 
         const result = await mod.apply({ bridge, plan, flags });
         const reason = readReasonFlag(flags);
-        const { journaled, audit } = await finalizeMutator({
-            bridge,
-            verbName: mod.meta.name,
-            plan,
-            result,
-            reason,
-        });
+        const { journaled, audit } = await finalizeMutator({ bridge, verbName: mod.meta.name, plan, result, reason });
         emitOk({ dryRun: false, plan, result: result.result, journaled, audit }, { pretty: Boolean(flags.pretty) });
     } catch (err: any) {
         emitFail("E_RUNTIME", err?.message ?? String(err), { stack: err?.stack ?? null });

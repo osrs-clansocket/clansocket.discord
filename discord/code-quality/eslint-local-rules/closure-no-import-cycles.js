@@ -117,8 +117,7 @@ export default {
         messages: {
             corpusMissing:
                 "closure-graph corpus missing. Run `npm run verify` to regenerate. Fail-close until the corpus is available.",
-            cycle:
-                "File participates in an import cycle: `{{ chain }}`. Lift the shared concern into a third file both ends can import without circling back.",
+            cycle: "File participates in an import cycle: `{{ chain }}`. Lift the shared concern into a third file both ends can import without circling back.",
         },
     },
     create(context) {

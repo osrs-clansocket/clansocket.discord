@@ -110,12 +110,7 @@ export default defineVerb({
 
         const summary =
             Object.keys(changes).length === 0 ? "no-op (no changes)" : `edit guild: ${Object.keys(changes).join(", ")}`;
-        return {
-            action: "edit guild",
-            changes,
-            prior,
-            description: summary,
-        };
+        return { action: "edit guild", changes, prior, description: summary };
     },
     async apply({ bridge, plan }) {
         if (Object.keys(plan.changes).length === 0) {

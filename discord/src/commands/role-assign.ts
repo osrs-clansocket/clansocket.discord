@@ -62,12 +62,7 @@ export default defineVerb({
         const pastVerb = plan.add ? "added" : "removed";
         const arrow = plan.add ? "→" : "←";
         return {
-            result: {
-                memberId: plan.memberId,
-                roleId: plan.roleId,
-                changed: true,
-                action: pastVerb,
-            },
+            result: { memberId: plan.memberId, roleId: plan.roleId, changed: true, action: pastVerb },
             inverse: { verb: "role:assign", args: { member: plan.memberId, role: plan.roleId, add: !plan.add } },
             summary: `${pastVerb} role ${plan.roleName} ${arrow} ${plan.memberTag}`,
         };

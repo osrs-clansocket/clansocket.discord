@@ -90,7 +90,7 @@ export default {
         type: "problem",
         docs: {
             description:
-                "When an if/else-if chain switches on a discriminator (`x.kind === \"a\"` / `x.slot === \"b\"`), the terminal arm must be an exhaustiveness assertion — either a final `else { throw new Error(...) }` or `assertNever(x.kind)`. Without it, adding a new discriminator value silently drops contributions through the chain. Type-union additions become silent dead-letter holes.",
+                'When an if/else-if chain switches on a discriminator (`x.kind === "a"` / `x.slot === "b"`), the terminal arm must be an exhaustiveness assertion — either a final `else { throw new Error(...) }` or `assertNever(x.kind)`. Without it, adding a new discriminator value silently drops contributions through the chain. Type-union additions become silent dead-letter holes.',
         },
         schema: [],
         messages: {

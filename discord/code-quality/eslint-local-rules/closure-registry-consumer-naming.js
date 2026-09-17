@@ -4,11 +4,7 @@ import { join, dirname } from "node:path";
 
 const CORPUS_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".lint-reports", "closure-graph.json");
 
-const MANAGER_SUBSCRIBE_FNS = new Set([
-    "registerGhostMotion",
-    "registerSegmentMotion",
-    "registerSnakeSpeedTrack",
-]);
+const MANAGER_SUBSCRIBE_FNS = new Set(["registerGhostMotion", "registerSegmentMotion", "registerSnakeSpeedTrack"]);
 
 const STANDARD_PREFIXES = ["get", "list", "has"];
 

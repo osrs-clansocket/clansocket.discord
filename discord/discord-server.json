@@ -4,52 +4,101 @@
 
     "brand": {
         "name": "ClanSocket",
-        "colors": {
-            "default": 5793266,
-            "info": 5793266,
-            "success": 5763719,
-            "warning": 16705372,
-            "error": 15548997
-        },
-        "footer": {
-            "text": "ClanSocket • open-source"
-        },
-        "author": {
-            "name": "ClanSocket"
-        }
+        "colors": { "default": 5793266, "info": 5793266, "success": 5763719, "warning": 16705372, "error": 15548997 },
+        "footer": { "text": "ClanSocket • open-source" },
+        "author": { "name": "ClanSocket" }
     },
 
-    "guild": {
-        "description": "Live, Open-Source platform for Old School RuneScape clans",
-        "verification": "low"
-    },
+    "guild": { "description": "Live, Open-Source platform for Old School RuneScape clans", "verification": "low" },
 
     "roles": [
-        { "ref": "developer", "name": "Developer", "color": "#57F287", "hoist": true, "mentionable": true, "perms": "", "position": 2 },
-        { "ref": "backer", "name": "Backer", "color": "#FEE75C", "hoist": true, "mentionable": false, "perms": "", "position": 3 },
-        { "ref": "mod", "name": "Mod", "color": "#ED4245", "hoist": true, "mentionable": true, "perms": "ManageMessages,KickMembers,BanMembers,ModerateMembers,ManageThreads,ManageNicknames", "position": 4 }
+        {
+            "ref": "developer",
+            "name": "Developer",
+            "color": "#57F287",
+            "hoist": true,
+            "mentionable": true,
+            "perms": "",
+            "position": 2
+        },
+        {
+            "ref": "backer",
+            "name": "Backer",
+            "color": "#FEE75C",
+            "hoist": true,
+            "mentionable": false,
+            "perms": "",
+            "position": 3
+        },
+        {
+            "ref": "mod",
+            "name": "Mod",
+            "color": "#ED4245",
+            "hoist": true,
+            "mentionable": true,
+            "perms": "ManageMessages,KickMembers,BanMembers,ModerateMembers,ManageThreads,ManageNicknames",
+            "position": 4
+        }
     ],
 
     "categories": [
         {
-            "ref": "updates", "name": "📢Updates",
+            "ref": "updates",
+            "name": "📢Updates",
             "channels": [
-                { "ref": "release-notes", "name": "🚀release-notes", "type": "announcement", "topic": "Automated release notes for the ClanSocket app, plugin, and related projects. Followable from other servers." },
-                { "ref": "git-activity", "name": "📝git-activity", "type": "announcement", "topic": "Live GitHub activity for ClanSocket repositories — commits, pull requests, issues, releases. Followable." },
-                { "ref": "deploys", "name": "🚢deploys", "type": "announcement", "topic": "Automated deployment events for ClanSocket services. Followable." },
-                { "ref": "status", "name": "📡status", "type": "announcement", "topic": "Uptime checks and incident notifications for ClanSocket infrastructure. Followable." }
+                {
+                    "ref": "release-notes",
+                    "name": "🚀release-notes",
+                    "type": "announcement",
+                    "topic": "Automated release notes for the ClanSocket app, plugin, and related projects. Followable from other servers."
+                },
+                {
+                    "ref": "git-activity",
+                    "name": "📝git-activity",
+                    "type": "announcement",
+                    "topic": "Live GitHub activity for ClanSocket repositories — commits, pull requests, issues, releases. Followable."
+                },
+                {
+                    "ref": "deploys",
+                    "name": "🚢deploys",
+                    "type": "announcement",
+                    "topic": "Automated deployment events for ClanSocket services. Followable."
+                },
+                {
+                    "ref": "status",
+                    "name": "📡status",
+                    "type": "announcement",
+                    "topic": "Uptime checks and incident notifications for ClanSocket infrastructure. Followable."
+                }
             ]
         },
         {
-            "ref": "support", "name": "🛟Support",
+            "ref": "support",
+            "name": "🛟Support",
             "channels": [
-                { "ref": "help-channel", "name": "💬help", "type": "text", "topic": "Questions about using ClanSocket. Anyone can post." },
-                { "ref": "tickets", "name": "🎫tickets", "type": "text", "topic": "Private support threads with the ClanSocket team. Click to open a private thread." },
-                { "ref": "faq", "name": "📖faq", "type": "text", "topic": "Frequently asked questions about ClanSocket. Posts by moderators only." }
+                {
+                    "ref": "help-channel",
+                    "name": "💬help",
+                    "type": "text",
+                    "topic": "Questions about using ClanSocket. Anyone can post."
+                },
+                {
+                    "ref": "tickets",
+                    "name": "🎫tickets",
+                    "type": "text",
+                    "topic": "Private support threads with the ClanSocket team. Click to open a private thread."
+                },
+                {
+                    "ref": "faq",
+                    "name": "📖faq",
+                    "type": "text",
+                    "topic": "Frequently asked questions about ClanSocket. Posts by moderators only."
+                }
             ]
         },
         {
-            "ref": "community", "name": "🌐Community",
+            "ref": "community",
+            "name": "🌐Community",
             "channels": [
                 {
                     "ref": "suggestions",
@@ -68,36 +117,78 @@
                     "defaultSort": "latest",
                     "defaultLayout": "list"
                 },
-                { "ref": "showcase", "name": "✨showcase", "type": "text", "topic": "Share what you've built with ClanSocket — clan dashboards, custom integrations, plugin tweaks." }
+                {
+                    "ref": "showcase",
+                    "name": "✨showcase",
+                    "type": "text",
+                    "topic": "Share what you've built with ClanSocket — clan dashboards, custom integrations, plugin tweaks."
+                }
             ]
         },
         {
-            "ref": "contributors", "name": "❤️Contributors",
+            "ref": "contributors",
+            "name": "❤️Contributors",
             "channels": [
-                { "ref": "backer-lounge", "name": "🌟backer-lounge", "type": "text", "topic": "Lounge for ClanSocket supporters on Buy Me a Coffee." }
+                {
+                    "ref": "backer-lounge",
+                    "name": "🌟backer-lounge",
+                    "type": "text",
+                    "topic": "Lounge for ClanSocket supporters on Buy Me a Coffee."
+                }
             ]
         },
+        { "_external": true, "ref": "deployments", "name": "✈️Deployments", "id": "1497257222932267038" },
         {
-            "_external": true,
-            "ref": "deployments", "name": "✈️Deployments", "id": "1497257222932267038"
-        },
-        {
-            "ref": "debug", "name": "🔧Debug",
+            "ref": "debug",
+            "name": "🔧Debug",
             "channels": [
-                { "ref": "claudit", "name": "📋claudit", "type": "text", "id": "1520147270954254416", "_external": true, "topic": "ClanSocket audit log. Receives csd mutation summaries as branded embeds." },
-                { "ref": "moderator-only", "name": "🛡️moderator-only", "type": "text", "id": "1520173739449389068", "_external": true, "topic": "Internal moderator-only chatter and tooling notes." }
+                {
+                    "ref": "claudit",
+                    "name": "📋claudit",
+                    "type": "text",
+                    "id": "1520147270954254416",
+                    "_external": true,
+                    "topic": "ClanSocket audit log. Receives csd mutation summaries as branded embeds."
+                },
+                {
+                    "ref": "moderator-only",
+                    "name": "🛡️moderator-only",
+                    "type": "text",
+                    "id": "1520173739449389068",
+                    "_external": true,
+                    "topic": "Internal moderator-only chatter and tooling notes."
+                }
             ]
         }
     ],
 
     "rootChannels": [
-        { "ref": "info", "name": "📌info", "type": "text", "topic": "What this server is and where things live. Read-only.", "id": "1520173738987880521" }
+        {
+            "ref": "info",
+            "name": "📌info",
+            "type": "text",
+            "topic": "What this server is and where things live. Read-only.",
+            "id": "1520173738987880521"
+        }
     ],
 
     "permissions": [
-        { "channel": "updates", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers", "deny": "SendMessages,SendMessagesInThreads,CreatePublicThreads,CreatePrivateThreads" },
-        { "channel": "support", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers" },
-        { "channel": "community", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers" },
+        {
+            "channel": "updates",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers",
+            "deny": "SendMessages,SendMessagesInThreads,CreatePublicThreads,CreatePrivateThreads"
+        },
+        {
+            "channel": "support",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
+        },
+        {
+            "channel": "community",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
+        },
         { "channel": "contributors", "role": "@everyone", "deny": "ViewChannel" },
         { "channel": "deployments", "role": "@everyone", "deny": "ViewChannel" },
         { "channel": "debug", "role": "@everyone", "deny": "ViewChannel" },
@@ -106,27 +197,90 @@
         { "channel": "deployments", "role": "developer", "deny": "ViewChannel" },
         { "channel": "debug", "role": "developer", "deny": "ViewChannel" },
 
-        { "channel": "contributors", "role": "backer", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers" },
+        {
+            "channel": "contributors",
+            "role": "backer",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
+        },
         { "channel": "deployments", "role": "backer", "deny": "ViewChannel" },
         { "channel": "debug", "role": "backer", "deny": "ViewChannel" },
 
-        { "channel": "updates", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks" },
-        { "channel": "support", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks" },
-        { "channel": "community", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks" },
-        { "channel": "contributors", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers" },
+        {
+            "channel": "updates",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks"
+        },
+        {
+            "channel": "support",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks"
+        },
+        {
+            "channel": "community",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks"
+        },
+        {
+            "channel": "contributors",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
+        },
         { "channel": "deployments", "role": "mod", "deny": "ViewChannel" },
-        { "channel": "debug", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks" },
+        {
+            "channel": "debug",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks"
+        },
 
-        { "channel": "help-channel", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles" },
-        { "channel": "tickets", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,CreatePrivateThreads,SendMessagesInThreads", "deny": "SendMessages,CreatePublicThreads" },
-        { "channel": "faq", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers", "deny": "SendMessages,SendMessagesInThreads,CreatePublicThreads,CreatePrivateThreads" },
-        { "channel": "suggestions", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,CreatePublicThreads,SendMessagesInThreads,EmbedLinks,AttachFiles" },
-        { "channel": "showcase", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles" },
-        { "channel": "backer-lounge", "role": "backer", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands" },
-        { "channel": "backer-lounge", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks" },
-        { "channel": "faq", "role": "mod", "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands" },
+        {
+            "channel": "help-channel",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles"
+        },
+        {
+            "channel": "tickets",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,CreatePrivateThreads,SendMessagesInThreads",
+            "deny": "SendMessages,CreatePublicThreads"
+        },
+        {
+            "channel": "faq",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers",
+            "deny": "SendMessages,SendMessagesInThreads,CreatePublicThreads,CreatePrivateThreads"
+        },
+        {
+            "channel": "suggestions",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,CreatePublicThreads,SendMessagesInThreads,EmbedLinks,AttachFiles"
+        },
+        {
+            "channel": "showcase",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles"
+        },
+        {
+            "channel": "backer-lounge",
+            "role": "backer",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands"
+        },
+        {
+            "channel": "backer-lounge",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands,ManageMessages,ManageThreads,ManageWebhooks"
+        },
+        {
+            "channel": "faq",
+            "role": "mod",
+            "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers,SendMessages,EmbedLinks,AttachFiles,UseApplicationCommands"
+        },
 
-        { "channel": "info", "role": "@everyone", "allow": "ViewChannel,ReadMessageHistory", "deny": "SendMessages,AddReactions,CreatePublicThreads,SendMessagesInThreads" }
+        {
+            "channel": "info",
+            "role": "@everyone",
+            "allow": "ViewChannel,ReadMessageHistory",
+            "deny": "SendMessages,AddReactions,CreatePublicThreads,SendMessagesInThreads"
+        }
     ],
 
     "messages": [
@@ -138,10 +292,7 @@
                 "title": "Welcome to ClanSocket",
                 "description": "ClanSocket is an open-source platform for Old School RuneScape clans. This Discord is the project's home — follow development and get help.",
                 "fields": [
-                    {
-                        "name": "Rules",
-                        "value": "Be respectful. No spam, no harassment."
-                    },
+                    { "name": "Rules", "value": "Be respectful. No spam, no harassment." },
                     {
                         "name": "Follow development",
                         "value": "<#1520191230754033684> — what shipped\n<#1520191241344778371> — code activity\n<#1520191253042565272> — deployment events\n<#1520191286177566760> — uptime and incidents"

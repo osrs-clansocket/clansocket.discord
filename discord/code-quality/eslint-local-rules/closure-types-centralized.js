@@ -46,11 +46,7 @@ export default {
 
         return {
             Program(node) {
-                context.report({
-                    node,
-                    messageId: "misplacedTypesFile",
-                    data: { basename },
-                });
+                context.report({ node, messageId: "misplacedTypesFile", data: { basename } });
             },
         };
     },

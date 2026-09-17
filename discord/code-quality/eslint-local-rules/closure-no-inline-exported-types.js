@@ -26,8 +26,10 @@ function isExemptFile(filename) {
 
 function isExportedTypeDecl(node) {
     if (node.type === "ExportNamedDeclaration" && node.declaration) {
-        if (node.declaration.type === "TSInterfaceDeclaration") return { kind: "interface", name: node.declaration.id?.name };
-        if (node.declaration.type === "TSTypeAliasDeclaration") return { kind: "type", name: node.declaration.id?.name };
+        if (node.declaration.type === "TSInterfaceDeclaration")
+            return { kind: "interface", name: node.declaration.id?.name };
+        if (node.declaration.type === "TSTypeAliasDeclaration")
+            return { kind: "type", name: node.declaration.id?.name };
     }
     return null;
 }

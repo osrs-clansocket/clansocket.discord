@@ -100,12 +100,7 @@ describe("rename detection (ref-first lookup)", () => {
                 },
             ],
         };
-        const persisted = {
-            roles: {},
-            categories: { updates: "C1" },
-            channels: { news: "CH1" },
-            webhooks: {},
-        };
+        const persisted = { roles: {}, categories: { updates: "C1" }, channels: { news: "CH1" }, webhooks: {} };
         const { diff } = computeDiff(config, baseState(), persisted);
         expect(diff.channels.update).toHaveLength(1);
         expect(diff.channels.update[0].changes.name).toBe("📣announcements");
@@ -122,12 +117,7 @@ describe("rename detection (ref-first lookup)", () => {
                 },
             ],
         };
-        const persisted = {
-            roles: {},
-            categories: { updates: "C1" },
-            channels: { news: "CH1" },
-            webhooks: {},
-        };
+        const persisted = { roles: {}, categories: { updates: "C1" }, channels: { news: "CH1" }, webhooks: {} };
         const { diff } = computeDiff(config, baseState(), persisted);
         expect(diff.channels.create).toHaveLength(1);
         expect(diff.channels.create[0].type).toBe("forum");
@@ -148,12 +138,7 @@ describe("rename detection (ref-first lookup)", () => {
                 },
             ],
         };
-        const persisted = {
-            roles: {},
-            categories: { community: "C2" },
-            channels: { news: "CH1" },
-            webhooks: {},
-        };
+        const persisted = { roles: {}, categories: { community: "C2" }, channels: { news: "CH1" }, webhooks: {} };
         const { diff } = computeDiff(config, state, persisted);
         expect(diff.channels.update).toHaveLength(1);
         expect(diff.channels.update[0].changes.parent).toBe("C2");
@@ -161,12 +146,7 @@ describe("rename detection (ref-first lookup)", () => {
 
     it("webhook ref persisted + name differs → emits webhook update", () => {
         const config = { webhooks: [{ ref: "gh", name: "github-archive", channel: "news" }] };
-        const persisted = {
-            roles: {},
-            categories: {},
-            channels: { news: "CH1" },
-            webhooks: { gh: "WH1" },
-        };
+        const persisted = { roles: {}, categories: {}, channels: { news: "CH1" }, webhooks: { gh: "WH1" } };
         const { diff } = computeDiff(config, baseState(), persisted);
         expect(diff.webhooks.update).toHaveLength(1);
         expect(diff.webhooks.update[0].changes.name).toBe("github-archive");

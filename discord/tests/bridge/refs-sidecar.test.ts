@@ -58,18 +58,8 @@ describe("refs-sidecar", () => {
     });
 
     it("pruneRefs keeps live ids unchanged", () => {
-        const refs = {
-            roles: { admin: "111" },
-            categories: {},
-            channels: { general: "444" },
-            webhooks: {},
-        };
-        const live = {
-            roles: [{ id: "111" }, { id: "888" }],
-            categories: [],
-            channels: [{ id: "444" }],
-            webhooks: [],
-        };
+        const refs = { roles: { admin: "111" }, categories: {}, channels: { general: "444" }, webhooks: {} };
+        const live = { roles: [{ id: "111" }, { id: "888" }], categories: [], channels: [{ id: "444" }], webhooks: [] };
         const pruned = pruneRefs(refs, live);
         expect(pruned.roles).toEqual({ admin: "111" });
         expect(pruned.channels).toEqual({ general: "444" });

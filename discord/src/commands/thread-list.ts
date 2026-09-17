@@ -82,10 +82,6 @@ export default defineVerb({
                 }
             }
         }
-        return {
-            count: out.length,
-            includesArchived: Boolean(flags.archived),
-            threads: out,
-        };
+        return { count: out.length, includesArchived: Boolean(flags.archived), threads: out };
     },
 });

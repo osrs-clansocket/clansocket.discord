@@ -1,9 +1,6 @@
 import { SortOrderType, ForumLayoutType } from "discord.js";
 
-const SORT_MAP: Record<string, number> = {
-    latest: SortOrderType.LatestActivity,
-    creation: SortOrderType.CreationDate,
-};
+const SORT_MAP: Record<string, number> = { latest: SortOrderType.LatestActivity, creation: SortOrderType.CreationDate };
 
 const LAYOUT_MAP: Record<string, number> = {
     notset: ForumLayoutType.NotSet,

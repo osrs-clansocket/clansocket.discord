@@ -6,10 +6,7 @@ import { join } from "node:path";
 const REPORTS_DIR = fileURLToPath(new URL("../.lint-reports/", import.meta.url));
 
 (async () => {
-    const child = spawn(`npm run build`, {
-        stdio: ["inherit", "pipe", "pipe"],
-        shell: true,
-    });
+    const child = spawn(`npm run build`, { stdio: ["inherit", "pipe", "pipe"], shell: true });
     let captured = "";
     child.stdout.on("data", (d) => {
         const s = d.toString();

@@ -63,10 +63,7 @@ const ID_OBJECT_REGISTER_FUNCTIONS = new Set([
 ]);
 
 const ALLOWED_BASENAME_SUFFIXES = ["-ids.ts", "-ids.js"];
-const ALLOWED_BASENAMES = new Set([
-    "snake-cheat-schema.ts",
-    "snake-config-schema.ts",
-]);
+const ALLOWED_BASENAMES = new Set(["snake-cheat-schema.ts", "snake-config-schema.ts"]);
 const ALLOWED_PATH_SEGMENTS = [".test.", ".spec."];
 
 function normalize(path) {

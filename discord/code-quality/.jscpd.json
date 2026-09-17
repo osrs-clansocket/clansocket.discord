@@ -2,6 +2,13 @@
     "threshold": 0,
     "minLines": 10,
     "minTokens": 70,
-    "ignore": ["**/node_modules/**", "**/.lint-reports/**", "**/dist/**", "**/tests/**", "examples/**", "diagnose-*.mjs"],
+    "ignore": [
+        "**/node_modules/**",
+        "**/.lint-reports/**",
+        "**/dist/**",
+        "**/tests/**",
+        "examples/**",
+        "diagnose-*.mjs"
+    ],
     "format": ["typescript", "javascript"]
 }

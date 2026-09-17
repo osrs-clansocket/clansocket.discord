@@ -56,10 +56,7 @@ export default {
             ForOfStatement(node) {
                 if (!callsValues(node.right)) return;
                 if (!bodyHasEarlyReturn(node.body)) return;
-                context.report({
-                    node,
-                    messageId: "scan",
-                });
+                context.report({ node, messageId: "scan" });
             },
         };
     },
