@@ -15,8 +15,8 @@
         "agent",
         "automation"
     ],
-    "license": "MIT",
     "author": "",
+    "license": "MIT",
     "main": "./src/index.ts",
     "exports": {
         ".": "./src/index.ts",
@@ -49,15 +49,9 @@
         "test:watch": "vitest --config code-quality/vitest.config.ts",
         "verify": "node scripts/verify.mjs"
     },
-    "engines": {
-        "node": ">=20"
-    },
     "dependencies": {
         "discord.js": "^14.26.4",
         "dotenv": "^16.4.5"
-    },
-    "overrides": {
-        "minimatch": "^10.2.5"
     },
     "devDependencies": {
         "@eslint/js": "^9.18.0",
@@ -72,5 +66,11 @@
         "typescript": "^5.5.0",
         "typescript-eslint": "^8.20.0",
         "vitest": "^4.1.9"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "overrides": {
+        "minimatch": "^10.2.5"
     }
 }
