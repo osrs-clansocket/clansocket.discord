@@ -3,9 +3,9 @@
     "summary": "A CLI and library that lets an AI assistant, or any Node process, manage one Discord guild through a bot: every destructive verb plans first and applies only with `--apply`, every applied mutation is journaled with its inverse so it can be undone, and every applied mutation posts a branded audit embed. Wraps `discord.js` v14; one bot, one guild per bridge instance.",
     "maturity": "stable",
     "domains": [
-        {"meta": "communication", "sub": "chat"},
-        {"meta": "ai", "sub": "agents-orchestration"},
-        {"meta": "security", "sub": "audit-logging"}
+        { "meta": "communication", "sub": "chat" },
+        { "meta": "ai", "sub": "agents-orchestration" },
+        { "meta": "security", "sub": "audit-logging" }
     ],
     "capabilities": [
         "dry-run-by-default-mutators",
@@ -20,7 +20,7 @@
     "incompatibleWith": [],
     "supersedes": [],
     "governedBy": ["separation-of-concerns", "duplicate-code", "type-safety"],
-    "visibility": {"private": true, "hidden": false},
+    "visibility": { "private": true, "hidden": false },
     "ecosystem": "typescript",
     "deliverAs": "source",
     "entries": ["src/index.ts", "bin/csd.ts"],
@@ -62,10 +62,22 @@
             "The registry under `src/commands/` is the list of truth for what verbs exist; the surface catalogue in the tree's `CLAUDE.md` marks shipped versus open but the registry decides."
         ],
         "apiNotes": [
-            {"name": "src/index.ts", "note": "library exports — `createBridge`, the permission encoders and one camelCase function per verb."},
-            {"name": "bin/csd.ts", "note": "the CLI shim into the dispatcher under `src/cli/`; `csd --json-tree` dumps the whole grammar for programmatic discovery."},
-            {"name": "src/commands", "note": "one file per verb plus the registry that maps verb name to module — the single source of truth for the verb set."},
-            {"name": "src/bridge", "note": "the bridge factory, the config resolver, the permission encoder and the append-only mutation journal `undo` walks."}
+            {
+                "name": "src/index.ts",
+                "note": "library exports — `createBridge`, the permission encoders and one camelCase function per verb."
+            },
+            {
+                "name": "bin/csd.ts",
+                "note": "the CLI shim into the dispatcher under `src/cli/`; `csd --json-tree` dumps the whole grammar for programmatic discovery."
+            },
+            {
+                "name": "src/commands",
+                "note": "one file per verb plus the registry that maps verb name to module — the single source of truth for the verb set."
+            },
+            {
+                "name": "src/bridge",
+                "note": "the bridge factory, the config resolver, the permission encoder and the append-only mutation journal `undo` walks."
+            }
         ]
     }
 }
