@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { dispatch } from "../src/cli/dispatch.ts";
 
 const envPath = resolve(process.cwd(), ".env");
-if (existsSync(envPath)) loadDotenv({ path: envPath });
+if (existsSync(envPath)) loadDotenv({ path: envPath, quiet: true });
 
 const argv = ["inspector:serve", ...process.argv.slice(2)];
 await dispatch(argv);

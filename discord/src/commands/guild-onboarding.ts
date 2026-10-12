@@ -7,7 +7,7 @@ function loadConfig(flags: any): any {
         try {
             return JSON.parse(flags.payload);
         } catch (err: any) {
-            throw new Error(`--payload must be valid JSON: ${err.message}`);
+            throw new Error(`--payload must be valid JSON: ${err.message}`, { cause: err });
         }
     }
     if (!flags.configJsonPath) {
@@ -18,7 +18,7 @@ function loadConfig(flags: any): any {
     try {
         return JSON.parse(readFileSync(path, "utf8"));
     } catch (err: any) {
-        throw new Error(`config file is not valid JSON: ${err.message}`);
+        throw new Error(`config file is not valid JSON: ${err.message}`, { cause: err });
     }
 }
 

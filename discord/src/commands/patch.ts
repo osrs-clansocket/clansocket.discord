@@ -33,7 +33,7 @@ export default defineVerb({
         try {
             config = JSON.parse(readFileSync(path, "utf8"));
         } catch (err: any) {
-            throw new Error(`config file is not valid JSON: ${err.message}`);
+            throw new Error(`config file is not valid JSON: ${err.message}`, { cause: err });
         }
         if (config.mode !== "patch") throw new Error(PATCH_GATE_MODE_PATCH);
         const structuralValidation = validateConfig(config);

@@ -5,7 +5,7 @@ function parseJsonFlag(value: any, flagName: string): any {
     try {
         return JSON.parse(value);
     } catch (err: any) {
-        throw new Error(`--${flagName} must be valid JSON: ${err.message}`);
+        throw new Error(`--${flagName} must be valid JSON: ${err.message}`, { cause: err });
     }
 }
 

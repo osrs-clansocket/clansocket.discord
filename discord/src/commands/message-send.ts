@@ -44,12 +44,12 @@ export default defineVerb({
         try {
             if (flags.embed) embed = JSON.parse(flags.embed);
         } catch (err: any) {
-            throw new Error(`--embed must be valid JSON: ${err.message}`);
+            throw new Error(`--embed must be valid JSON: ${err.message}`, { cause: err });
         }
         try {
             if (flags.components) components = JSON.parse(flags.components);
         } catch (err: any) {
-            throw new Error(`--components must be valid JSON: ${err.message}`);
+            throw new Error(`--components must be valid JSON: ${err.message}`, { cause: err });
         }
         const attachInfo = attachPaths.length > 0 ? attachmentSummary(loadAttachments(attachPaths)) : null;
         const contentSuffix = flags.content ? `: "${flags.content.slice(0, 60)}..."` : "";

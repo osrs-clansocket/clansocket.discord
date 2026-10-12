@@ -62,7 +62,7 @@ export default defineVerb({
         try {
             config = JSON.parse(readFileSync(path, "utf8"));
         } catch (err: any) {
-            throw new Error(`config file is not valid JSON: ${err.message}`);
+            throw new Error(`config file is not valid JSON: ${err.message}`, { cause: err });
         }
         const validation = validateConfig(config);
         if (!validation.valid) {

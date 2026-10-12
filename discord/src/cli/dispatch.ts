@@ -29,7 +29,7 @@ export async function dispatch(argv: string[]) {
     }
 
     const envPath = resolve(process.cwd(), ".env");
-    if (existsSync(envPath)) loadDotenv({ path: envPath });
+    if (existsSync(envPath)) loadDotenv({ path: envPath, quiet: true });
 
     const { getVerb, registry } = await loadRegistry();
     const mod = getVerb(cmdName);

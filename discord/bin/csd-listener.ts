@@ -5,6 +5,6 @@ import { resolve } from "node:path";
 import { startListener } from "../src/listener/listener.ts";
 
 const envPath = resolve(process.cwd(), ".env");
-if (existsSync(envPath)) loadDotenv({ path: envPath });
+if (existsSync(envPath)) loadDotenv({ path: envPath, quiet: true });
 
 await startListener({});

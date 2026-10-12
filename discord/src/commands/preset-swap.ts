@@ -102,7 +102,7 @@ export default defineVerb({
         try {
             config = JSON.parse(readFileSync(path, "utf8"));
         } catch (err: any) {
-            throw new Error(`config file is not valid JSON: ${err.message}`);
+            throw new Error(`config file is not valid JSON: ${err.message}`, { cause: err });
         }
         if (config.mode !== "preset") throw new Error(PRESET_GATE_MODE_PRESET);
         if (!flags.allowDestructive) throw new Error(PRESET_GATE_ALLOW_DESTRUCTIVE);

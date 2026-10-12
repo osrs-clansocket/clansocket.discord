@@ -4,12 +4,17 @@
 
     "brand": {
         "name": "ClanSocket",
-        "colors": { "default": 5793266, "info": 5793266, "success": 5763719, "warning": 16705372, "error": 15548997 },
-        "footer": { "text": "ClanSocket • open-source" },
-        "author": { "name": "ClanSocket" }
+        "colors": {"default": 5793266,
+            "info": 5793266,
+            "success": 5763719,
+            "warning": 16705372,
+            "error": 15548997},
+        "footer": {"text": "ClanSocket • open-source"},
+        "author": {"name": "ClanSocket"}
     },
 
-    "guild": { "description": "Live, Open-Source platform for Old School RuneScape clans", "verification": "low" },
+    "guild": {"description": "Live, Open-Source platform for Old School RuneScape clans",
+        "verification": "low"},
 
     "roles": [
         {
@@ -44,29 +49,29 @@
     "categories": [
         {
             "ref": "updates",
-            "name": "📢Updates",
+            "name": "Updates",
             "channels": [
                 {
                     "ref": "release-notes",
-                    "name": "🚀release-notes",
+                    "name": "release-notes",
                     "type": "announcement",
                     "topic": "Automated release notes for the ClanSocket app, plugin, and related projects. Followable from other servers."
                 },
                 {
                     "ref": "git-activity",
-                    "name": "📝git-activity",
+                    "name": "git-activity",
                     "type": "announcement",
                     "topic": "Live GitHub activity for ClanSocket repositories — commits, pull requests, issues, releases. Followable."
                 },
                 {
                     "ref": "deploys",
-                    "name": "🚢deploys",
+                    "name": "deploys",
                     "type": "announcement",
                     "topic": "Automated deployment events for ClanSocket services. Followable."
                 },
                 {
                     "ref": "status",
-                    "name": "📡status",
+                    "name": "status",
                     "type": "announcement",
                     "topic": "Uptime checks and incident notifications for ClanSocket infrastructure. Followable."
                 }
@@ -74,23 +79,23 @@
         },
         {
             "ref": "support",
-            "name": "🛟Support",
+            "name": "Support",
             "channels": [
                 {
                     "ref": "help-channel",
-                    "name": "💬help",
+                    "name": "help",
                     "type": "text",
                     "topic": "Questions about using ClanSocket. Anyone can post."
                 },
                 {
                     "ref": "tickets",
-                    "name": "🎫tickets",
+                    "name": "tickets",
                     "type": "text",
                     "topic": "Private support threads with the ClanSocket team. Click to open a private thread."
                 },
                 {
                     "ref": "faq",
-                    "name": "📖faq",
+                    "name": "faq",
                     "type": "text",
                     "topic": "Frequently asked questions about ClanSocket. Posts by moderators only."
                 }
@@ -98,28 +103,36 @@
         },
         {
             "ref": "community",
-            "name": "🌐Community",
+            "name": "Community",
             "channels": [
                 {
                     "ref": "suggestions",
-                    "name": "💡suggestions",
+                    "name": "suggestions",
                     "type": "forum",
                     "topic": "Propose ideas and features for ClanSocket. One thread per idea. Search before posting. Tag your post: idea / bug / feature / discussion. Mods will tag accepted/declined.",
                     "tags": [
-                        { "name": "idea", "emoji": { "name": "💡" } },
-                        { "name": "bug", "emoji": { "name": "🐛" } },
-                        { "name": "feature", "emoji": { "name": "✨" } },
-                        { "name": "discussion", "emoji": { "name": "💬" } },
-                        { "name": "accepted", "emoji": { "name": "✅" }, "moderated": true },
-                        { "name": "declined", "emoji": { "name": "❌" }, "moderated": true }
+                        {"name": "idea",
+                            "emoji": {"name": "💡"}},
+                        {"name": "bug",
+                            "emoji": {"name": "🐛"}},
+                        {"name": "feature",
+                            "emoji": {"name": "✨"}},
+                        {"name": "discussion",
+                            "emoji": {"name": "💬"}},
+                        {"name": "accepted",
+                            "emoji": {"name": "✅"},
+                            "moderated": true},
+                        {"name": "declined",
+                            "emoji": {"name": "❌"},
+                            "moderated": true}
                     ],
-                    "defaultReaction": { "name": "👍" },
+                    "defaultReaction": {"name": "👍"},
                     "defaultSort": "latest",
                     "defaultLayout": "list"
                 },
                 {
                     "ref": "showcase",
-                    "name": "✨showcase",
+                    "name": "showcase",
                     "type": "text",
                     "topic": "Share what you've built with ClanSocket — clan dashboards, custom integrations, plugin tweaks."
                 }
@@ -127,24 +140,27 @@
         },
         {
             "ref": "contributors",
-            "name": "❤️Contributors",
+            "name": "Contributors",
             "channels": [
                 {
                     "ref": "backer-lounge",
-                    "name": "🌟backer-lounge",
+                    "name": "backer-lounge",
                     "type": "text",
                     "topic": "Lounge for ClanSocket supporters on Buy Me a Coffee."
                 }
             ]
         },
-        { "_external": true, "ref": "deployments", "name": "✈️Deployments", "id": "1497257222932267038" },
+        {"_external": true,
+            "ref": "deployments",
+            "name": "Deployments",
+            "id": "1497257222932267038"},
         {
             "ref": "debug",
-            "name": "🔧Debug",
+            "name": "Debug",
             "channels": [
                 {
                     "ref": "claudit",
-                    "name": "📋claudit",
+                    "name": "claudit",
                     "type": "text",
                     "id": "1520147270954254416",
                     "_external": true,
@@ -152,7 +168,7 @@
                 },
                 {
                     "ref": "moderator-only",
-                    "name": "🛡️moderator-only",
+                    "name": "moderator-only",
                     "type": "text",
                     "id": "1520173739449389068",
                     "_external": true,
@@ -165,7 +181,7 @@
     "rootChannels": [
         {
             "ref": "info",
-            "name": "📌info",
+            "name": "info",
             "type": "text",
             "topic": "What this server is and where things live. Read-only.",
             "id": "1520173738987880521"
@@ -189,21 +205,37 @@
             "role": "@everyone",
             "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
         },
-        { "channel": "contributors", "role": "@everyone", "deny": "ViewChannel" },
-        { "channel": "deployments", "role": "@everyone", "deny": "ViewChannel" },
-        { "channel": "debug", "role": "@everyone", "deny": "ViewChannel" },
+        {"channel": "contributors",
+            "role": "@everyone",
+            "deny": "ViewChannel"},
+        {"channel": "deployments",
+            "role": "@everyone",
+            "deny": "ViewChannel"},
+        {"channel": "debug",
+            "role": "@everyone",
+            "deny": "ViewChannel"},
 
-        { "channel": "contributors", "role": "developer", "deny": "ViewChannel" },
-        { "channel": "deployments", "role": "developer", "deny": "ViewChannel" },
-        { "channel": "debug", "role": "developer", "deny": "ViewChannel" },
+        {"channel": "contributors",
+            "role": "developer",
+            "deny": "ViewChannel"},
+        {"channel": "deployments",
+            "role": "developer",
+            "deny": "ViewChannel"},
+        {"channel": "debug",
+            "role": "developer",
+            "deny": "ViewChannel"},
 
         {
             "channel": "contributors",
             "role": "backer",
             "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
         },
-        { "channel": "deployments", "role": "backer", "deny": "ViewChannel" },
-        { "channel": "debug", "role": "backer", "deny": "ViewChannel" },
+        {"channel": "deployments",
+            "role": "backer",
+            "deny": "ViewChannel"},
+        {"channel": "debug",
+            "role": "backer",
+            "deny": "ViewChannel"},
 
         {
             "channel": "updates",
@@ -225,7 +257,9 @@
             "role": "mod",
             "allow": "ViewChannel,ReadMessageHistory,AddReactions,UseExternalEmojis,UseExternalStickers"
         },
-        { "channel": "deployments", "role": "mod", "deny": "ViewChannel" },
+        {"channel": "deployments",
+            "role": "mod",
+            "deny": "ViewChannel"},
         {
             "channel": "debug",
             "role": "mod",
@@ -292,7 +326,8 @@
                 "title": "Welcome to ClanSocket",
                 "description": "ClanSocket is an open-source platform for Old School RuneScape clans. This Discord is the project's home — follow development and get help.",
                 "fields": [
-                    { "name": "Rules", "value": "Be respectful. No spam, no harassment." },
+                    {"name": "Rules",
+                        "value": "Be respectful. No spam, no harassment."},
                     {
                         "name": "Follow development",
                         "value": "<#1520191230754033684> — what shipped\n<#1520191241344778371> — code activity\n<#1520191253042565272> — deployment events\n<#1520191286177566760> — uptime and incidents"
@@ -311,13 +346,19 @@
     ],
 
     "webhooks": [
-        { "ref": "github-app-plugin", "channel": "git-activity", "name": "github-app-plugin" },
-        { "ref": "deploys-public", "channel": "deploys", "name": "deploys-public" },
-        { "ref": "status-public", "channel": "status", "name": "status-public" }
+        {"ref": "github-app-plugin",
+            "channel": "git-activity",
+            "name": "github-app-plugin"},
+        {"ref": "deploys-public",
+            "channel": "deploys",
+            "name": "deploys-public"},
+        {"ref": "status-public",
+            "channel": "status",
+            "name": "status-public"}
     ],
 
     "delete": {
-        "_doc": "scaffold cleanup. info consolidation: old rules-gate channel (was renamed to 📌info, now superseded by the Discord Community Server rules channel renamed to 📌info).",
+        "_doc": "scaffold cleanup: the old rules-gate channel, superseded by the info channel.",
         "channels": ["1520197643630809138"],
         "categories": [],
         "roles": []

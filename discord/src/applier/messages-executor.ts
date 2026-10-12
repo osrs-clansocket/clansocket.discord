@@ -2,21 +2,31 @@ import messageSend from "../commands/message-send.ts";
 import { readJournal } from "../bridge/mutation-journal.ts";
 import type { ExecutorContext } from "../types/applier-types.ts";
 
-async function checkAlreadySent(channelId: string, idempotencyKey: string, ctx: ExecutorContext): Promise<boolean> {
+const RECENT_MESSAGE_LIMIT = 100;
+
+function sameMessage(existing: any, m: any): boolean {
+    if ((existing.content ?? "") !== (m.content ?? "")) return false;
+    const [embed] = existing.embeds;
+    if (!m.embed) return !embed;
+    return Boolean(embed) && embed.title === (m.embed.title ?? null) && embed.description === (m.embed.description ?? null);
+}
+
+async function checkAlreadySent(channelId: string, m: any, ctx: ExecutorContext): Promise<boolean> {
     const entries = readJournal({ guildId: ctx.bridge.config.guildId });
     const sent = entries.find(
         (e: any) =>
             e.verb === "message:send" &&
             e.plan?.channelId === channelId &&
-            e.plan?.idempotencyKey === idempotencyKey &&
+            e.plan?.idempotencyKey === m.idempotencyKey &&
             e.result?.messageId,
     );
-    if (!sent) return false;
     const guild = await ctx.bridge.getGuild();
     const ch = await guild.channels.fetch(channelId).catch(() => null);
-    if (!ch?.isTextBased?.()) return true;
-    const stillExists = await ch.messages.fetch(sent.result.messageId).catch(() => null);
-    return Boolean(stillExists);
+    if (!ch?.isTextBased?.()) return Boolean(sent);
+    if (sent && (await ch.messages.fetch(sent.result.messageId).catch(() => null))) return true;
+    const botId = guild.client.user?.id;
+    const recent = await ch.messages.fetch({ limit: RECENT_MESSAGE_LIMIT }).catch(() => null);
+    return Boolean(recent?.some((msg: any) => msg.author.id === botId && sameMessage(msg, m)));
 }
 
 export async function applyMessages(ctx: ExecutorContext): Promise<void> {
@@ -29,7 +39,7 @@ export async function applyMessages(ctx: ExecutorContext): Promise<void> {
             });
             continue;
         }
-        const alreadySent = await checkAlreadySent(channelId, m.idempotencyKey, ctx);
+        const alreadySent = await checkAlreadySent(channelId, m, ctx);
         if (alreadySent) {
             ctx.ops.push({
                 label: `message.send:${m.channel}/${m.idempotencyKey}`,
