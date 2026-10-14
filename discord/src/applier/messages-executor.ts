@@ -8,7 +8,9 @@ function sameMessage(existing: any, m: any): boolean {
     if ((existing.content ?? "") !== (m.content ?? "")) return false;
     const [embed] = existing.embeds;
     if (!m.embed) return !embed;
-    return Boolean(embed) && embed.title === (m.embed.title ?? null) && embed.description === (m.embed.description ?? null);
+    return (
+        Boolean(embed) && embed.title === (m.embed.title ?? null) && embed.description === (m.embed.description ?? null)
+    );
 }
 
 async function checkAlreadySent(channelId: string, m: any, ctx: ExecutorContext): Promise<boolean> {
