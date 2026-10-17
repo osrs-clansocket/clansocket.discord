@@ -169,6 +169,6 @@ The quality concepts governing this package — declared in `_manifest.json` `go
 stable · 40 exports · 2 deps · 0 principles · 3 concepts
 <!-- /concern:metrics -->
 
-<!-- govlab.docs:footer changed="2026-09-20T00:53:17.228Z" -->
+<!-- govlab.docs:footer changed="2026-10-17T14:20:45.767Z" -->
 
-_Last generated: October, 14 2026 - 11:00 | Last changed: September, 20 2026 - 00:53_
+_Last generated: October, 17 2026 - 14:59 | Last changed: October, 17 2026 - 14:20_
