@@ -1,15 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { detectOrphans, mergePolicy } from "../../src/applier/orphan-detector.ts";
 
-function state() {
+const state = function state() {
     return {
-        guild: { id: "G1" },
-        roles: [
-            { id: "G1", name: "@everyone", managed: false, position: 0 },
-            { id: "BOT_ROLE", name: "BridgeBot", managed: true, position: 99 },
-            { id: "R1", name: "Admin", managed: false, position: 5 },
-            { id: "R2", name: "Old Role", managed: false, position: 3 },
-        ],
         categories: [
             { id: "C1", name: "Cat A" },
             { id: "C2", name: "Old Cat" },
@@ -18,24 +11,31 @@ function state() {
             { id: "CH1", name: "general", parentId: "C1" },
             { id: "CH2", name: "abandoned", parentId: "C2" },
         ],
+        guild: { id: "G1" },
+        roles: [
+            { id: "G1", managed: false, name: "@everyone", position: 0 },
+            { id: "BOT_ROLE", managed: true, name: "BridgeBot", position: 99 },
+            { id: "R1", managed: false, name: "Admin", position: 5 },
+            { id: "R2", managed: false, name: "Old Role", position: 3 },
+        ],
         webhooks: [
-            { id: "WH1", name: "github", channelId: "CH1" },
-            { id: "WH2", name: "stale-hook", channelId: "CH2" },
+            { channelId: "CH1", id: "WH1", name: "github" },
+            { channelId: "CH2", id: "WH2", name: "stale-hook" },
         ],
     };
-}
+};
 
 const refMapWithAdminOnly = {
-    roles: { admin: "R1" },
     categories: { catA: "C1" },
     channels: { general: "CH1" },
+    roles: { admin: "R1" },
     webhooks: { gh: "WH1" },
 };
 
 const configWithAdminOnly = {
-    roles: [{ ref: "admin", name: "Admin" }],
-    categories: [{ ref: "catA", name: "Cat A", channels: [{ ref: "general", name: "general", type: "text" }] }],
-    webhooks: [{ ref: "gh", channel: "general", name: "github" }],
+    categories: [{ channels: [{ name: "general", ref: "general", type: "text" }], name: "Cat A", ref: "catA" }],
+    roles: [{ name: "Admin", ref: "admin" }],
+    webhooks: [{ channel: "general", name: "github", ref: "gh" }],
 };
 
 describe("detectOrphans", () => {
@@ -81,13 +81,13 @@ describe("detectOrphans", () => {
     it("never orphans roles above bot's highest position", () => {
         const policy = mergePolicy({ orphanRoles: "delete" });
         const s = state();
-        s.roles.push({ id: "ABOVE_BOT", name: "Owner", managed: false, position: 200 });
+        s.roles.push({ id: "ABOVE_BOT", managed: false, name: "Owner", position: 200 });
         const orphans = detectOrphans(configWithAdminOnly, s, refMapWithAdminOnly, policy);
         expect(orphans.roles.map((r) => r.id)).not.toContain("ABOVE_BOT");
     });
 
     it("never orphans _external entries", () => {
-        const config = { categories: [{ ref: "extCat", name: "Old Cat", id: "C2", _external: true }] };
+        const config = { categories: [{ _external: true, id: "C2", name: "Old Cat", ref: "extCat" }] };
         const orphans = detectOrphans(config, state(), refMapWithAdminOnly);
         expect(orphans.categories.map((c) => c.id)).not.toContain("C2");
     });

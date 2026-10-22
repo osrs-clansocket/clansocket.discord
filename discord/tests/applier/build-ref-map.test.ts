@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { buildRefMap } from "../../src/applier/refs-bootstrap.ts";
 
 const baseState = {
-    guild: { id: "GUILD" },
-    roles: [
-        { id: "R1", name: "Admin" },
-        { id: "R2", name: "User" },
-    ],
     categories: [{ id: "C1", name: "📢Updates" }],
     channels: [
         { id: "CH1", name: "🚀release-notes", parentId: "C1" },
         { id: "CH2", name: "📜rules-gate", parentId: null },
     ],
-    webhooks: [{ id: "WH1", name: "github", channelId: "CH1" }],
+    guild: { id: "GUILD" },
+    roles: [
+        { id: "R1", name: "Admin" },
+        { id: "R2", name: "User" },
+    ],
+    webhooks: [{ channelId: "CH1", id: "WH1", name: "github" }],
 };
 
 describe("buildRefMap", () => {
@@ -22,24 +22,24 @@ describe("buildRefMap", () => {
     });
 
     it("config explicit id wins over persisted", () => {
-        const config = { roles: [{ ref: "admin", name: "Admin", id: "CONFIG_WIN" }] };
-        const persisted = { roles: { admin: "PERSISTED" }, categories: {}, channels: {}, webhooks: {} };
+        const config = { roles: [{ id: "CONFIG_WIN", name: "Admin", ref: "admin" }] };
+        const persisted = { categories: {}, channels: {}, roles: { admin: "PERSISTED" }, webhooks: {} };
         const map = buildRefMap(config, baseState, persisted);
         expect(map.roles.admin).toBe("CONFIG_WIN");
     });
 
     it("persisted populates refs without re-doing name lookup", () => {
-        const config = { roles: [{ ref: "admin", name: "AdminRenamed" }] };
-        const persisted = { roles: { admin: "R1" }, categories: {}, channels: {}, webhooks: {} };
+        const config = { roles: [{ name: "AdminRenamed", ref: "admin" }] };
+        const persisted = { categories: {}, channels: {}, roles: { admin: "R1" }, webhooks: {} };
         const map = buildRefMap(config, baseState, persisted);
         expect(map.roles.admin).toBe("R1");
     });
 
     it("bootstrap fires when persisted is null — seeds by name", () => {
         const config = {
-            roles: [{ ref: "admin", name: "Admin" }],
-            categories: [{ ref: "updates", name: "📢Updates", channels: [{ ref: "news", name: "🚀release-notes" }] }],
-            rootChannels: [{ ref: "rules", name: "📜rules-gate" }],
+            categories: [{ channels: [{ name: "🚀release-notes", ref: "news" }], name: "📢Updates", ref: "updates" }],
+            roles: [{ name: "Admin", ref: "admin" }],
+            rootChannels: [{ name: "📜rules-gate", ref: "rules" }],
         };
         const map = buildRefMap(config, baseState, null);
         expect(map.roles.admin).toBe("R1");
@@ -49,21 +49,21 @@ describe("buildRefMap", () => {
     });
 
     it("bootstrap does NOT fire when persisted is supplied (even if empty)", () => {
-        const config = { roles: [{ ref: "admin", name: "Admin" }] };
-        const persisted = { roles: {}, categories: {}, channels: {}, webhooks: {} };
+        const config = { roles: [{ name: "Admin", ref: "admin" }] };
+        const persisted = { categories: {}, channels: {}, roles: {}, webhooks: {} };
         const map = buildRefMap(config, baseState, persisted);
         expect(map.roles.admin).toBeUndefined();
     });
 
     it("bootstrap skips entries that have an explicit id", () => {
-        const config = { roles: [{ ref: "admin", name: "Admin", id: "EXPLICIT" }] };
+        const config = { roles: [{ id: "EXPLICIT", name: "Admin", ref: "admin" }] };
         const map = buildRefMap(config, baseState, null);
         expect(map.roles.admin).toBe("EXPLICIT");
     });
 
     it("webhook bootstrap requires persisted parent channel ref", () => {
-        const config = { webhooks: [{ ref: "gh", name: "github", channel: "news" }] };
-        const persisted = { roles: {}, categories: {}, channels: { news: "CH1" }, webhooks: {} };
+        const config = { webhooks: [{ channel: "news", name: "github", ref: "gh" }] };
+        const persisted = { categories: {}, channels: { news: "CH1" }, roles: {}, webhooks: {} };
         const map = buildRefMap(config, baseState, persisted);
         expect(map.webhooks.gh).toBe("WH1");
     });

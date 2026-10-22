@@ -1,5 +1,5 @@
+import { codeBlock, inlineCode, tagChannel, tagRole } from "../../src/bridge/audit-formatter.ts";
 import { describe, expect, it } from "vitest";
-import { tagChannel, tagRole, inlineCode, codeBlock } from "../../src/bridge/audit-formatter.ts";
 
 describe("audit-formatter", () => {
     it("tagChannel wraps an id with <#> tag", () => {

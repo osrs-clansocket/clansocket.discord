@@ -35,87 +35,87 @@ describe("slugify", () => {
     });
 });
 
-function minimalState() {
+const minimalState = function minimalState() {
     return {
-        guild: {
-            id: "G1",
-            name: "TestGuild",
-            description: "desc",
-            verification: 0,
-            filter: 0,
-            notifications: 0,
-            iconUrl: null,
-            bannerUrl: null,
-            splashUrl: null,
-        },
-        roles: [
-            {
-                id: "G1",
-                name: "@everyone",
-                color: "#000000",
-                permsBits: "0",
-                hoist: false,
-                mentionable: false,
-                position: 0,
-                managed: false,
-            },
-            {
-                id: "R1",
-                name: "Admin",
-                color: "#ff0000",
-                permsBits: "8",
-                hoist: true,
-                mentionable: false,
-                position: 5,
-                managed: false,
-            },
-            {
-                id: "R2",
-                name: "Bot",
-                color: "#00ff00",
-                permsBits: "0",
-                hoist: false,
-                mentionable: false,
-                position: 1,
-                managed: true,
-            },
-        ],
         categories: [
             {
                 id: "C1",
                 name: "📢Updates",
+                overwrites: [{ allowBits: "1024", denyBits: "0", targetId: "G1", targetType: "role" }],
                 position: 0,
-                overwrites: [{ targetId: "G1", targetType: "role", allowBits: "1024", denyBits: "0" }],
             },
         ],
         channels: [
             {
                 id: "CH1",
                 name: RELEASE_NOTES_NAME,
-                type: "text",
-                parentId: "C1",
-                position: 0,
-                topic: "notes",
-                slowmode: null,
                 nsfw: false,
                 overwrites: [],
+                parentId: "C1",
+                position: 0,
+                slowmode: null,
+                topic: "notes",
+                type: "text",
             },
             {
                 id: "CH2",
                 name: "📜rules",
-                type: "text",
-                parentId: null,
-                position: 0,
-                topic: null,
-                slowmode: null,
                 nsfw: false,
                 overwrites: [],
+                parentId: null,
+                position: 0,
+                slowmode: null,
+                topic: null,
+                type: "text",
             },
         ],
-        webhooks: [{ id: "WH1", name: "github", channelId: "CH1" }],
+        guild: {
+            bannerUrl: null,
+            description: "desc",
+            filter: 0,
+            iconUrl: null,
+            id: "G1",
+            name: "TestGuild",
+            notifications: 0,
+            splashUrl: null,
+            verification: 0,
+        },
         onboarding: null,
+        roles: [
+            {
+                color: "#000000",
+                hoist: false,
+                id: "G1",
+                managed: false,
+                mentionable: false,
+                name: "@everyone",
+                permsBits: "0",
+                position: 0,
+            },
+            {
+                color: "#ff0000",
+                hoist: true,
+                id: "R1",
+                managed: false,
+                mentionable: false,
+                name: "Admin",
+                permsBits: "8",
+                position: 5,
+            },
+            {
+                color: "#00ff00",
+                hoist: false,
+                id: "R2",
+                managed: true,
+                mentionable: false,
+                name: "Bot",
+                permsBits: "0",
+                position: 1,
+            },
+        ],
+        webhooks: [{ channelId: "CH1", id: "WH1", name: "github" }],
     };
-}
+};
 
 describe("stateToConfig", () => {
     it("emits roles[] with synthesized refs (skip @everyone + managed)", () => {
@@ -176,13 +176,13 @@ describe("stateToConfig", () => {
         state.channels.push({
             id: "CH3",
             name: RELEASE_NOTES_NAME,
-            type: "text",
-            parentId: "C1",
-            position: 1,
-            topic: null,
-            slowmode: null,
             nsfw: false,
             overwrites: [],
+            parentId: "C1",
+            position: 1,
+            slowmode: null,
+            topic: null,
+            type: "text",
         });
         const config = stateToConfig(state);
         expect(config.categories[0].channels).toHaveLength(2);

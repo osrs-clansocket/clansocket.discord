@@ -2,21 +2,21 @@ import { describe, expect, it } from "vitest";
 import { brandPayload } from "../../src/bridge/embed-brander.ts";
 
 const sampleBrand = {
+    author: { iconUrl: "https://example.com/author.png", name: "TestBrand", url: "https://example.com" },
+    colors: { default: 100, error: 500, info: 200, success: 300, warning: 400 },
+    footer: { iconUrl: "https://example.com/footer.png", text: "TestBrand • footer" },
     name: "TestBrand",
-    colors: { default: 100, info: 200, success: 300, warning: 400, error: 500 },
-    footer: { text: "TestBrand • footer", iconUrl: "https://example.com/footer.png" },
-    author: { name: "TestBrand", iconUrl: "https://example.com/author.png", url: "https://example.com" },
     thumbnailUrl: "https://example.com/thumb.png",
 };
 
-function applyBrandTo(embed: any, brand: any, tone: any) {
+const applyBrandTo = function applyBrandTo(embed: any, brand: any, tone: any) {
     const wrapped = brandPayload({ embeds: [embed] }, brand, tone);
     return wrapped.embeds[0];
-}
+};
 
 describe("brandPayload (via embed wrapping)", () => {
     it("returns embeds unchanged when brand is null", () => {
-        const embed = { title: "x", color: 1 };
+        const embed = { color: 1, title: "x" };
         const result = applyBrandTo(embed, null, "default");
         expect(result).toEqual(embed);
     });
@@ -34,30 +34,30 @@ describe("brandPayload (via embed wrapping)", () => {
 
     it("preserves embed.color if brand has no color for tone or default", () => {
         const brand = { footer: { text: "X" } };
-        const result = applyBrandTo({ title: "x", color: 7 }, brand, "info");
+        const result = applyBrandTo({ color: 7, title: "x" }, brand, "info");
         expect(result.color).toBe(7);
     });
 
     it("brand color always wins when tone resolves", () => {
-        const result = applyBrandTo({ title: "x", color: 999 }, sampleBrand, "warning");
+        const result = applyBrandTo({ color: 999, title: "x" }, sampleBrand, "warning");
         expect(result.color).toBe(400);
     });
 
     it("attaches brand footer when embed has none", () => {
         const result = applyBrandTo({ title: "x" }, sampleBrand, "default");
-        expect(result.footer).toEqual({ text: "TestBrand • footer", icon_url: "https://example.com/footer.png" });
+        expect(result.footer).toEqual({ icon_url: "https://example.com/footer.png", text: "TestBrand • footer" });
     });
 
     it("preserves existing embed footer", () => {
-        const result = applyBrandTo({ title: "x", footer: { text: "custom" } }, sampleBrand, "default");
+        const result = applyBrandTo({ footer: { text: "custom" }, title: "x" }, sampleBrand, "default");
         expect(result.footer).toEqual({ text: "custom" });
     });
 
     it("attaches brand author when embed has none", () => {
         const result = applyBrandTo({ title: "x" }, sampleBrand, "default");
         expect(result.author).toEqual({
-            name: "TestBrand",
             icon_url: "https://example.com/author.png",
+            name: "TestBrand",
             url: "https://example.com",
         });
     });

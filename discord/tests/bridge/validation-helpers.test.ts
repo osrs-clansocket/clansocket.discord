@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSnowflake, isHexColor, isDigitsOnly } from "../../src/bridge/validation-helpers.ts";
+import { isDigitsOnly, isHexColor, isSnowflake } from "../../src/bridge/validation-helpers.ts";
 
 describe("validation-helpers", () => {
     describe("isSnowflake", () => {

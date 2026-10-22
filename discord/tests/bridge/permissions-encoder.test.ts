@@ -1,5 +1,5 @@
+import { decodePermissions, encodePermissions, listPermissionNames } from "../../src/bridge/permissions-encoder.ts";
 import { describe, expect, it } from "vitest";
-import { encodePermissions, decodePermissions, listPermissionNames } from "../../src/bridge/permissions-encoder.ts";
 
 describe("permissions-encoder", () => {
     it("encodes empty input as 0n", () => {

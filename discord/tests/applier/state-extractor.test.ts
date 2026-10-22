@@ -1,59 +1,59 @@
+import { ALL_SECTIONS, DEFAULT_SECTIONS, extractFullState } from "../../src/applier/state-extractor.ts";
 import { describe, expect, it } from "vitest";
-import { extractFullState, DEFAULT_SECTIONS, ALL_SECTIONS } from "../../src/applier/state-extractor.ts";
 
-function stubGuild(): any {
+const stubGuild = function stubGuild(): any {
     const empty = { values: () => [].values() };
     return {
-        id: "G1",
-        name: "Test",
-        description: null,
-        ownerId: "O1",
-        memberCount: 100,
-        approximateMemberCount: null,
-        approximatePresenceCount: null,
-        preferredLocale: "en-US",
-        premiumTier: 0,
-        premiumSubscriptionCount: 0,
-        vanityURLCode: null,
-        features: [],
-        verificationLevel: 0,
-        explicitContentFilter: 0,
-        defaultMessageNotifications: 0,
-        mfaLevel: 0,
         afkChannelId: null,
         afkTimeout: 300,
-        systemChannelId: null,
-        systemChannelFlags: { bitfield: 0n },
-        rulesChannelId: null,
-        publicUpdatesChannelId: null,
-        safetyAlertsChannelId: null,
-        iconURL: () => null,
+        approximateMemberCount: null,
+        approximatePresenceCount: null,
+        autoModerationRules: { fetch: async () => { await Promise.resolve(); return (null); } },
         bannerURL: () => null,
-        splashURL: () => null,
-        discoverySplashURL: () => null,
+        bans: { fetch: async () => { await Promise.resolve(); return (null); } },
+        channels: { cache: empty, fetch: async () => { await Promise.resolve(); return (null); }, fetchActiveThreads: async () => { await Promise.resolve(); return ({ threads: new Map() }); } },
         createdAt: new Date(0),
-        channels: { cache: empty, fetch: async () => null, fetchActiveThreads: async () => ({ threads: new Map() }) },
-        roles: { cache: empty, fetch: async () => null },
-        emojis: { fetch: async () => null },
-        stickers: { fetch: async () => null },
-        invites: { fetch: async () => null },
-        scheduledEvents: { fetch: async () => null },
-        autoModerationRules: { fetch: async () => null },
-        bans: { fetch: async () => null },
-        members: { fetch: async () => null },
-        fetchOnboarding: async () => null,
-        fetchWebhooks: async () => null,
-        fetchWelcomeScreen: async () => null,
-        fetchWidgetSettings: async () => null,
-        fetchIntegrations: async () => null,
-        fetchAuditLogs: async () => null,
+        defaultMessageNotifications: 0,
+        description: null,
+        discoverySplashURL: () => null,
+        emojis: { fetch: async () => { await Promise.resolve(); return (null); } },
+        explicitContentFilter: 0,
+        features: [],
+        fetchAuditLogs: async () => { await Promise.resolve(); return (null); },
+        fetchIntegrations: async () => { await Promise.resolve(); return (null); },
+        fetchOnboarding: async () => { await Promise.resolve(); return (null); },
+        fetchWebhooks: async () => { await Promise.resolve(); return (null); },
+        fetchWelcomeScreen: async () => { await Promise.resolve(); return (null); },
+        fetchWidgetSettings: async () => { await Promise.resolve(); return (null); },
+        iconURL: () => null,
+        id: "G1",
+        invites: { fetch: async () => { await Promise.resolve(); return (null); } },
+        memberCount: 100,
+        members: { fetch: async () => { await Promise.resolve(); return (null); } },
+        mfaLevel: 0,
+        name: "Test",
+        ownerId: "O1",
+        preferredLocale: "en-US",
+        premiumSubscriptionCount: 0,
+        premiumTier: 0,
+        publicUpdatesChannelId: null,
+        roles: { cache: empty, fetch: async () => { await Promise.resolve(); return (null); } },
+        rulesChannelId: null,
+        safetyAlertsChannelId: null,
+        scheduledEvents: { fetch: async () => { await Promise.resolve(); return (null); } },
+        splashURL: () => null,
+        stickers: { fetch: async () => { await Promise.resolve(); return (null); } },
+        systemChannelFlags: { bitfield: 0n },
+        systemChannelId: null,
+        vanityURLCode: null,
+        verificationLevel: 0,
     };
-}
+};
 
-function stubBridge(): any {
+const stubBridge = function stubBridge(): any {
     const guild = stubGuild();
-    return { getGuild: async () => guild };
-}
+    return { getGuild: async () => { await Promise.resolve(); return (guild); } };
+};
 
 describe("extractFullState", () => {
     it("defaults to DEFAULT_SECTIONS when sections opt omitted", async () => {
