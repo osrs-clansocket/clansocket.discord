@@ -8,28 +8,81 @@ const stubGuild = function stubGuild(): any {
         afkTimeout: 300,
         approximateMemberCount: null,
         approximatePresenceCount: null,
-        autoModerationRules: { fetch: async () => { await Promise.resolve(); return (null); } },
+        autoModerationRules: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         bannerURL: () => null,
-        bans: { fetch: async () => { await Promise.resolve(); return (null); } },
-        channels: { cache: empty, fetch: async () => { await Promise.resolve(); return (null); }, fetchActiveThreads: async () => { await Promise.resolve(); return ({ threads: new Map() }); } },
+        bans: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
+        channels: {
+            cache: empty,
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+            fetchActiveThreads: async () => {
+                await Promise.resolve();
+                return { threads: new Map() };
+            },
+        },
         createdAt: new Date(0),
         defaultMessageNotifications: 0,
         description: null,
         discoverySplashURL: () => null,
-        emojis: { fetch: async () => { await Promise.resolve(); return (null); } },
+        emojis: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         explicitContentFilter: 0,
         features: [],
-        fetchAuditLogs: async () => { await Promise.resolve(); return (null); },
-        fetchIntegrations: async () => { await Promise.resolve(); return (null); },
-        fetchOnboarding: async () => { await Promise.resolve(); return (null); },
-        fetchWebhooks: async () => { await Promise.resolve(); return (null); },
-        fetchWelcomeScreen: async () => { await Promise.resolve(); return (null); },
-        fetchWidgetSettings: async () => { await Promise.resolve(); return (null); },
+        fetchAuditLogs: async () => {
+            await Promise.resolve();
+            return null;
+        },
+        fetchIntegrations: async () => {
+            await Promise.resolve();
+            return null;
+        },
+        fetchOnboarding: async () => {
+            await Promise.resolve();
+            return null;
+        },
+        fetchWebhooks: async () => {
+            await Promise.resolve();
+            return null;
+        },
+        fetchWelcomeScreen: async () => {
+            await Promise.resolve();
+            return null;
+        },
+        fetchWidgetSettings: async () => {
+            await Promise.resolve();
+            return null;
+        },
         iconURL: () => null,
         id: "G1",
-        invites: { fetch: async () => { await Promise.resolve(); return (null); } },
+        invites: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         memberCount: 100,
-        members: { fetch: async () => { await Promise.resolve(); return (null); } },
+        members: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         mfaLevel: 0,
         name: "Test",
         ownerId: "O1",
@@ -37,12 +90,28 @@ const stubGuild = function stubGuild(): any {
         premiumSubscriptionCount: 0,
         premiumTier: 0,
         publicUpdatesChannelId: null,
-        roles: { cache: empty, fetch: async () => { await Promise.resolve(); return (null); } },
+        roles: {
+            cache: empty,
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         rulesChannelId: null,
         safetyAlertsChannelId: null,
-        scheduledEvents: { fetch: async () => { await Promise.resolve(); return (null); } },
+        scheduledEvents: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         splashURL: () => null,
-        stickers: { fetch: async () => { await Promise.resolve(); return (null); } },
+        stickers: {
+            fetch: async () => {
+                await Promise.resolve();
+                return null;
+            },
+        },
         systemChannelFlags: { bitfield: 0n },
         systemChannelId: null,
         vanityURLCode: null,
@@ -52,7 +121,12 @@ const stubGuild = function stubGuild(): any {
 
 const stubBridge = function stubBridge(): any {
     const guild = stubGuild();
-    return { getGuild: async () => { await Promise.resolve(); return (guild); } };
+    return {
+        getGuild: async () => {
+            await Promise.resolve();
+            return guild;
+        },
+    };
 };
 
 describe("extractFullState", () => {
