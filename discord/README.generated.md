@@ -171,4 +171,4 @@ stable · 40 exports · 2 deps · 0 principles · 3 concepts
 
 <!-- govlab.docs:footer changed="2026-10-17T14:20:45.767Z" -->
 
-_Last generated: November, 30 2026 - 23:47 | Last changed: October, 17 2026 - 14:20_
+_Last generated: December, 3 2026 - 00:33 | Last changed: October, 17 2026 - 14:20_
