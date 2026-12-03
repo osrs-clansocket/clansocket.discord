@@ -79,7 +79,7 @@ npm run csd -- undo --apply
 - `function listPermissionNames(): string[]`
 - `function listVerbs(): VerbModule[]`
 - `function loadVerbs(): Promise<void>`
-- `enum Mode`
+- `type Mode = "preset" | "patch" | "legacy"`
 - `interface Orphan`
 - `interface PatchEntryMarker`
 - `interface Policy`
@@ -169,6 +169,6 @@ The quality concepts governing this package — declared in `_manifest.json` `go
 stable · 40 exports · 2 deps · 0 principles · 3 concepts
 <!-- /concern:metrics -->
 
-<!-- govlab.docs:footer changed="2026-10-17T14:20:45.767Z" -->
+<!-- govlab.docs:footer changed="2026-12-03T17:41:06.387Z" -->
 
-_Last generated: December, 3 2026 - 00:33 | Last changed: October, 17 2026 - 14:20_
+_Last generated: December, 3 2026 - 17:43 | Last changed: December, 3 2026 - 17:41_
