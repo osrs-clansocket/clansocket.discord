@@ -61,7 +61,7 @@ npm run csd -- undo --apply
 - `interface AuditPayload`
 - `function auditPost(bridge: any, payload: AuditPayload, opts?: AuditPostOptions): Promise<{ posted: boolean; reason?: never; } | { posted: boolean; reason: any; }>`
 - `function createBridge(input?: Record<string, any>): { … }`
-- `function decodePermissions(bitfield: any): any`
+- `function decodePermissions(bitfield: any): ("CreateInstantInvite" | "KickMembers" | "BanMembers" | "Administrator" | "ManageChannels" | "ManageGuild" | "AddReactions" | "ViewAuditLog" | "PrioritySpeaker" | ... 43 more ... | "BypassSlowmode")[]`
 - `function defineHandler(mod: HandlerModule): HandlerModule`
 - `function defineVerb(mod: VerbModule): VerbModule`
 - `function encodePermissions(input: any): bigint`
@@ -169,6 +169,6 @@ The quality concepts governing this package — declared in `_manifest.json` `go
 stable · 40 exports · 2 deps · 0 principles · 3 concepts
 <!-- /concern:metrics -->
 
-<!-- govlab.docs:footer changed="2026-12-03T17:41:06.387Z" -->
+<!-- govlab.docs:footer changed="2026-12-21T20:17:21.781Z" -->
 
-_Last generated: December, 21 2026 - 17:51 | Last changed: December, 3 2026 - 17:41_
+_Last generated: December, 21 2026 - 20:18 | Last changed: December, 21 2026 - 20:17_
