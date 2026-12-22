@@ -122,6 +122,7 @@ if env is incomplete, deliver this in ONE message:
 > - bot permissions: check `Administrator` (simplest; you can scope down later if needed)
 > - copy the generated URL → open in browser → authorize for your server
 >
+> **5. write `.env`** in the folder of this package:
 > ```
 > DISCORD_BOT_TOKEN=<token from step 1>
 > DISCORD_GUILD_ID=<id from step 2>

@@ -1,8 +1,10 @@
 # REFERENCE.md
 
+reference for `claude-discord-bridge`.
 
 publishable npm package. CLI binary + programmatic library. both wrap `discord.js v14`. lets a node process (claude code, flowbuilder, any backend) perform CRUD against one discord guild via a bot.
 
+this file holds package-specific reference + invariants + the full discord-surface catalog.
 
 ---
 
@@ -560,3 +562,4 @@ csd --json-tree --pretty > tool-tree.json
 - **list-of-truth**: `src/commands/_registry.mjs` is the only authoritative list of what verbs exist. this doc's "discord api surface" table marks **shipped** vs **open** but the registry is the truth on shipped.
 - **on disagreement**: fix this doc.
 - **history**: structural changes append to `CHANGELOG.md` (sibling of this file). this doc stays present-tense, final-state only.
+- **no second form**: a replaced verb, flag or module leaves with the change that replaces it. the package keeps no legacy path, no fallback and no alias.
