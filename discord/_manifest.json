@@ -40,7 +40,7 @@
             {
                 "intent": "Verify the bot can see the guild",
                 "lang": "sh",
-                "code": "cd clansocket.project/clansocket-claude-discord\ncp .env.template .env   # DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, optional audit channel\nnpm run csd -- guild:info --pretty"
+                "code": "cd clansocket-claude-discord\ncp .env.template .env   # DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, optional audit channel\nnpm run csd -- guild:info --pretty"
             },
             {
                 "intent": "Plan a mutation, then apply it and undo it",

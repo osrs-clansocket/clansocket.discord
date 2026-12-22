@@ -41,7 +41,7 @@ A member of the workspace root's `workspaces` list. `discord.js` and `dotenv` ar
 ## Quick start
 
 ```sh EXAMPLE: Verify the bot can see the guild
-cd clansocket.project/clansocket-claude-discord
+cd clansocket-claude-discord
 cp .env.template .env   # DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, optional audit channel
 npm run csd -- guild:info --pretty
 ```
