@@ -42,13 +42,13 @@ The package installs three top-level commands:
 | `csd-listener` | Long-running bot process for handling Discord interactions (button clicks, modals, slash-command callbacks). Optional; only needed if you've wired listener handlers. |
 | `csd-inspect [flags]` | Long-running local HTTP server that renders a live web inspector of the mutation journal + ref maps with realtime SSE updates as files change. Open the printed URL in a browser. Equivalent to `csd inspector:serve`. |
 
-For first-time setup with an AI assistant (Claude Code or similar), open this folder and ask the assistant for help. It will read `CLAUDE.md`, detect that you're a new user, and follow the `NEW-USER-ONBOARDING.md` protocol to walk you through capability tour, env setup, and your first action.
+For first-time setup with an AI assistant (Claude Code or similar), open this folder and ask the assistant for help. It will read `REFERENCE.md`, detect that you're a new user, and follow the `NEW-USER-ONBOARDING.md` protocol to walk you through capability tour, env setup, and your first action.
 
 ---
 
 ## What you can ask the AI to do
 
-The capability surface groups into ten families. Detailed verb-by-verb status is in `CLAUDE.md`.
+The capability surface groups into ten families. Detailed verb-by-verb status is in `REFERENCE.md`.
 
 | Family | Examples |
 |---|---|
@@ -76,7 +76,7 @@ That emits every verb's name, summary, flags, examples, and destructive-flag. Us
 ## How a session typically flows
 
 1. You open Claude (or any AI assistant) in this folder.
-2. The assistant reads `CLAUDE.md`, sees the boot protocol section, and asks: "Have you used `csd` with an AI before?"
+2. The assistant reads `REFERENCE.md`, sees the boot protocol section, and asks: "Have you used `csd` with an AI before?"
 3. If new, the assistant follows `NEW-USER-ONBOARDING.md` — phased, with `AskUserQuestion` checkpoints between phases. Tailors to your Discord-admin experience level.
 4. If returning, it reads `.csd-refs.json` and `CHANGELOG.md` to understand state, then asks what you want to do today.
 5. You describe a goal in plain English. The assistant picks verbs, builds a plan, shows it to you (dry-run), and applies it after your confirmation.
@@ -132,7 +132,7 @@ discord-server.json
 
 | Doc | What's in it |
 |---|---|
-| `CLAUDE.md` | AI-facing reference. Boot protocol, package layout, verb interface contract, Discord API surface catalog with shipped/open status per verb, configuration, conventions, gotchas. The file an AI reads when first entering this folder. |
+| `REFERENCE.md` | AI-facing reference. Boot protocol, package layout, verb interface contract, Discord API surface catalog with shipped/open status per verb, configuration, conventions, gotchas. The file an AI reads when first entering this folder. |
 | `NEW-USER-ONBOARDING.md` | Interactive PAG-style script the AI follows on the first session with a new user. Five phases gated by `AskUserQuestion` checkpoints. Tailors to expertise level. |
 | `CHANGELOG.md` | Append-only structural change log. Every feature ship, every architectural decision, every deferred item. |
 | `DISCORD-VISION.md` | Original 18-section vision document from the ClanSocket reference deployment. Useful as a worked example of how to design a server before applying. |

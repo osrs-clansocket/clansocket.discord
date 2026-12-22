@@ -2,7 +2,7 @@
 
 **Generated**: 2026-06-26 | **Architecture**: claude-discord-bridge (`csd`) operating on guild `1497257220260233236` (ClanSocket)
 **Phases**: 15 | **Algorithms**: extension-without-modification, security-inheritance, verification-gate, registry-resolution
-**Source of truth**: `DISCORD-VISION.md` (sections 1-18), `CLAUDE.md` (this project), code in `src/`.
+**Source of truth**: `DISCORD-VISION.md` (sections 1-18), `REFERENCE.md` (this project), code in `src/`.
 
 ## status (2026-06-27)
 
@@ -58,7 +58,7 @@ apply discord-server topology per `DISCORD-VISION.md`. permission model is load-
 
 **Keywords**: categories, channels, roles, permissions, overwrites, onboarding, rules-gate, integrations, webhooks, audit, journal, undo, dry-run.
 
-**Verbs discovered (shipped)**: `guild:info`, `channel:list`, `role:list`, `undo`. registry at `src/commands/_registry.mjs`. verb interface contract at `CLAUDE.md` §verb-interface.
+**Verbs discovered (shipped)**: `guild:info`, `channel:list`, `role:list`, `undo`. registry at `src/commands/_registry.mjs`. verb interface contract at `REFERENCE.md` §verb-interface.
 
 **Verbs needed (open)**: enumerated per phase below. each phase that requires an open verb declares its `meta.flags` shape inline and the inverse op pattern.
 
@@ -82,7 +82,7 @@ verb foundation + permission model design. nothing applies to discord until this
 **Validation**: `node ./bin/csd.mjs --json-tree --pretty | grep -c '"destructive": true'` returns expected mutator count, `node ./bin/csd.mjs <verb> --help` renders for each new verb.
 
 **Narrative**:
-> implement the mutator verbs every later phase consumes. each verb follows the contract in `CLAUDE.md` §verb-interface: `meta` + `plan({bridge, flags})` + `apply({bridge, plan, flags}) → {result, inverse, summary}`. dry-run-by-default, inverse-on-apply, audit-on-applied. no verb skips the contract.
+> implement the mutator verbs every later phase consumes. each verb follows the contract in `REFERENCE.md` §verb-interface: `meta` + `plan({bridge, flags})` + `apply({bridge, plan, flags}) → {result, inverse, summary}`. dry-run-by-default, inverse-on-apply, audit-on-applied. no verb skips the contract.
 
 **Dependencies (4D Graph)**:
 - **Sequential (Z)**: *entry phase*
@@ -866,7 +866,7 @@ node ./bin/csd.mjs role:list --decoded --pretty
 
 ```
 clansocket-claude-discord/
-  CLAUDE.md                                package policy + tool reference
+  REFERENCE.md                                package policy + tool reference
   CHANGELOG.md                             structural change log (append-only)
   DISCORD-VISION.md                        vision authored §1-§18 (input to this checklist)
   DISCORD-SETUP-CHECKLIST.md               this file
@@ -965,7 +965,7 @@ shipped read-only verbs (reference): `guild:info`, `channel:list`, `role:list`, 
 
 # Meta
 
-- **source canonical**: `DISCORD-VISION.md` §1-§18 + `CLAUDE.md` (this project) + code in `src/`. on any disagreement, code wins.
+- **source canonical**: `DISCORD-VISION.md` §1-§18 + `REFERENCE.md` (this project) + code in `src/`. on any disagreement, code wins.
 - **on disagreement with this checklist**: fix this checklist in place — present-tense final-state.
 - **history**: append a `CHANGELOG.md` entry after each completed sprint.
 - **execution log**: each phase's actual outcomes captured inline in the per-task subtasks as they complete.

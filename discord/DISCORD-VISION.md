@@ -200,7 +200,7 @@ operational mechanics deferred to implementation-time decisions. listed here so 
 
 ## 18. next actions (implementation handoff)
 
-vision is the input to the topology + role buildout. the `csd` bridge (see project `CLAUDE.md`) is the tool that operationalizes it.
+vision is the input to the topology + role buildout. the `csd` bridge (see project `REFERENCE.md`) is the tool that operationalizes it.
 
 build order is structural:
 1. category creates (UPDATES, SUPPORT, COMMUNITY, CONTRIBUTORS) — needs `category:create` verb
@@ -214,5 +214,5 @@ build order is structural:
 9. visual identity assets (description / icon / banner / splash) applied per §13
 10. cleanup pass: remove existing scaffold (`Debug` category, `help` category, `updates` channel, `test` role). load-bearing — DO NOT TOUCH: `✈️Deployments` category + its children (`🌐nginx`, `🔌clansocket-com`, `📧one-offs`), and the `claudit` channel.
 
-each step is one csd verb invocation (or a small composition). every applied verb goes through the dry-run / journal / audit / undo machinery defined in the bridge's `CLAUDE.md`.
+each step is one csd verb invocation (or a small composition). every applied verb goes through the dry-run / journal / audit / undo machinery defined in the bridge's `REFERENCE.md`.
 

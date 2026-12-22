@@ -1,4 +1,4 @@
-# CLAUDE.md
+# REFERENCE.md
 
 
 publishable npm package. CLI binary + programmatic library. both wrap `discord.js v14`. lets a node process (claude code, flowbuilder, any backend) perform CRUD against one discord guild via a bot.
