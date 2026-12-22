@@ -1,6 +1,6 @@
 {
     "_doc": "ClanSocket discord server config. Source of truth — applier diffs against current discord state and converges. Edit + re-run `csd apply --config discord-server.json --apply` to update server.",
-    "_source": "DISCORD-VISION.md + DISCORD-PERMISSION-MATRIX.md",
+    "_source": "documents/contexts/discord.context.md",
 
     "brand": {
         "name": "ClanSocket",

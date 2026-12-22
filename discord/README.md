@@ -135,8 +135,6 @@ discord-server.json
 | `REFERENCE.md` | AI-facing reference. Boot protocol, package layout, verb interface contract, Discord API surface catalog with shipped/open status per verb, configuration, conventions, gotchas. The file an AI reads when first entering this folder. |
 | `NEW-USER-ONBOARDING.md` | Interactive PAG-style script the AI follows on the first session with a new user. Five phases gated by `AskUserQuestion` checkpoints. Tailors to expertise level. |
 | `CHANGELOG.md` | Append-only structural change log. Every feature ship, every architectural decision, every deferred item. |
-| `DISCORD-VISION.md` | Original 18-section vision document from the ClanSocket reference deployment. Useful as a worked example of how to design a server before applying. |
-| `DISCORD-SETUP-CHECKLIST.md` | 15-phase setup checklist from the ClanSocket reference deployment. Hierarchical, with per-phase gates. |
 
 ---
 
