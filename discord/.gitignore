@@ -5,7 +5,6 @@ node_modules/
 .DS_Store
 dist/
 .cache/
-package-lock.json
 mutations.jsonl
 mutations.*.jsonl
 .csd-refs.json
@@ -14,4 +13,4 @@ final-state-snapshot.json
 inspector.html
 inspector.*.html
 phase-7-diff.json
-assets/
+/assets/

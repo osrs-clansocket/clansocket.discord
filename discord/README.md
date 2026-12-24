@@ -1,448 +1,179 @@
-# claude-discord-bridge
+# @clansocket/discord
 
-CLI and library that lets an AI assistant (or any Node.js backend) manage a Discord server through natural-language instructions. You describe what you want; the tool executes via your bot.
+A command line and a library that manage one Discord server through a bot. A person or an AI assistant states a change, and the tool makes it through `discord.js` 14.
 
-The package wraps `discord.js v14` with three properties that make AI collaboration safe:
+1. **A preview first.** A verb that changes the server prints its plan. Nothing changes until `--apply`.
+2. **A journal with undo.** Each applied change is written to `mutations.<guild>.jsonl` with its opposite. `csdiscord undo --apply` takes back the newest one.
+3. **An audit post.** Each applied change posts an embed to the audit channel, in the brand's colours.
 
-1. **Dry-run by default.** Every destructive verb computes a plan and prints it. Nothing changes on Discord until you pass `--apply`.
-2. **Journaled and undoable.** Every applied mutation appends to `mutations.jsonl` with an inverse operation. `csd undo --apply` reverses the most recent change.
-3. **Branded audit trail.** Every applied mutation posts a rich embed to a designated audit channel, color-coded by outcome, with your configured footer and author.
+One bot serves one server per bridge. Several servers share a working folder through `--guild <id>`, as every state file names its server.
 
-One bot, one guild per bridge instance. Multi-guild deployments use multiple bridges (or repeated CLI calls with `--guild <id>` per invocation — state files are guild-scoped so the same cwd works for any number of guilds).
+What a verb declares, how a call runs and what the journal holds are `documents/contracts/discord.contract.md`. What Discord allows a bot and how a session works with a person are `documents/contexts/discord.context.md`.
 
----
+## Start
 
-## Quick start
 
-```
-npm install claude-discord-bridge
-```
-
-Set up a `.env` next to your project:
+Write a `.env` in the working folder:
 
 ```
 DISCORD_BOT_TOKEN=<your bot token>
-DISCORD_GUILD_ID=<your guild id>
-DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>   # optional but recommended
+DISCORD_GUILD_ID=<your server id>
+DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 ```
 
-Verify the connection:
 
-```
-csd guild:info --pretty
-```
-
-If that prints your server metadata, you're ready.
-
-The package installs three top-level commands:
-
-| Command | What it does |
-|---|---|
-| `csd <verb> [flags]` | Run any of the shipped verbs (apply, patch, channel:create, role:assign, ticket:open, audit:run, etc.). Main CLI surface. `csd --json-tree --pretty` enumerates every verb. |
-| `csd-listener` | Long-running bot process for handling Discord interactions (button clicks, modals, slash-command callbacks). Optional; only needed if you've wired listener handlers. |
-| `csd-inspect [flags]` | Long-running local HTTP server that renders a live web inspector of the mutation journal + ref maps with realtime SSE updates as files change. Open the printed URL in a browser. Equivalent to `csd inspector:serve`. |
-
-For first-time setup with an AI assistant (Claude Code or similar), open this folder and ask the assistant for help. It will read `REFERENCE.md`, detect that you're a new user, and follow the `NEW-USER-ONBOARDING.md` protocol to walk you through capability tour, env setup, and your first action.
-
----
-
-## What you can ask the AI to do
-
-The capability surface groups into ten families. Detailed verb-by-verb status is in `REFERENCE.md`.
-
-| Family | Examples |
-|---|---|
-| **Server setup** | "Set up a server with categories for Updates, Support, Community." → applier writes `discord-server.json` and applies it. |
-| **Single operations** | "Create channel #releases under Updates." / "Rename role Backer to Supporter." / "Give the developer role to user 12345." |
-| **Tickets** | "Open a private support ticket for user X about API key rotation." / "Close ticket thread Z with reason Y." |
-| **Threads + forums** | "Add a 'feature' tag to #suggestions." / "Pin this thread as guidelines." / "Lock and archive that off-topic thread." |
-| **Announcement channels** | "Convert #releases to an announcement channel so other servers can follow it." |
-| **Messages** | "Edit the welcome embed to fix the typo." / "Bulk-delete the last 50 messages in #spam." / "Pin the announcement." |
-| **Webhooks** | "Create a webhook in #git-activity for the GitHub integration." / "Rename this webhook without losing its URL." |
-| **Audits** | "Audit my server for stale permissions, orphan webhooks, dangerous overrides, missing topics, and drift from config." |
-| **Backups + presets** | "Snapshot the current state to preset-A.json." / "Swap to preset-B.json (with orphan-delete acknowledged)." / "Extract a forensic dump with every channel, role, thread, perm, webhook, automod rule, integration." |
-| **Branding** | "Make all audit posts use this color palette, footer text, and author icon." |
-
-Discoverable programmatically:
-
-```
-csd --json-tree --pretty > tool-tree.json
-```
-
-That emits every verb's name, summary, flags, examples, and destructive-flag. Useful for codegen, LLM context-loading, or just browsing.
-
----
-
-## How a session typically flows
-
-1. You open Claude (or any AI assistant) in this folder.
-2. The assistant reads `REFERENCE.md`, sees the boot protocol section, and asks: "Have you used `csd` with an AI before?"
-3. If new, the assistant follows `NEW-USER-ONBOARDING.md` — phased, with `AskUserQuestion` checkpoints between phases. Tailors to your Discord-admin experience level.
-4. If returning, it reads `.csd-refs.json` and `CHANGELOG.md` to understand state, then asks what you want to do today.
-5. You describe a goal in plain English. The assistant picks verbs, builds a plan, shows it to you (dry-run), and applies it after your confirmation.
-6. Every change posts an audit embed to your audit channel. The mutation journal grows. `csd undo --apply` reverses any reversible op.
-
----
-
-## Architecture
-
-```
-bin/csd.ts                          CLI entry — thin shim into dispatch
-src/index.ts                        Library entry — exports createBridge, verbs, helpers
-src/bridge/                         Engine layer (lazy connection, permissions encoder, journal, audit poster, ref persistence, brand loader)
-src/cli/                            CLI orchestrator (arg parser, dispatcher, help renderer)
-src/applier/                        Diff computer + per-section executors + state fetcher + state-to-config transformer + extractor
-src/commands/                       One verb per file. Auto-discovered via _barrel.ts. 45+ verbs across guild/role/channel/category/thread/message/webhook/ticket/state/preset/patch families.
-src/listener/                       Optional long-running interaction handler (button clicks, modals). Currently bare; ships with zero handlers.
-src/types/                          Type files (engine + domain layers, validated by closure-layer-manifest)
-src/strings/                        User-visible string constants (preset-strings, audit-strings)
-```
-
-Verbs self-register via `defineVerb({meta, plan, apply})`. Adding a verb means creating one file. The barrel picks it up. The CLI exposes it. The library exports it.
-
-Apply pipeline:
-
-```
-discord-server.json
-       │
-       ▼
-  validateConfig  (structural + ref shape + brand + policy)
-       │
-       ▼
-  fetchCurrentState  (full live snapshot via discord.js)
-       │
-       ▼
-  computeDiff(config, state, persistedRefs)
-       │   uses ref-first lookup; renames preserve channel/role/webhook IDs
-       │   orphan detection in mode: "preset"
-       │   forum-field diff (tags, default reaction, sort, layout)
-       │   compatible-type-change detection (text↔announcement in-place)
-       ▼
-  executeDiff(bridge, diff, refMap)
-       │   per-section appliers call verbs in order
-       │   each verb plan() → apply() → journals → audits
-       │   refMap persisted to .csd-refs.json after success
-       ▼
-  postAuditSummary  (branded embed to DISCORD_AUDIT_CHANNEL_ID)
-```
-
----
-
-## Detailed docs
-
-| Doc | What's in it |
-|---|---|
-| `REFERENCE.md` | AI-facing reference. Boot protocol, package layout, verb interface contract, Discord API surface catalog with shipped/open status per verb, configuration, conventions, gotchas. The file an AI reads when first entering this folder. |
-| `NEW-USER-ONBOARDING.md` | Interactive PAG-style script the AI follows on the first session with a new user. Five phases gated by `AskUserQuestion` checkpoints. Tailors to expertise level. |
-| `CHANGELOG.md` | Append-only structural change log. Every feature ship, every architectural decision, every deferred item. |
-
----
-
-## CLI usage
-
-```
-csd <command> [--flag value ...]
-csd <command> --help            # per-verb help
-csd --help                      # global help
-csd --json-tree                 # full grammar dump (for programmatic discovery)
-```
-
-Configuration priority: `--flag` > environment variable > built-in default. The CLI auto-loads `.env` from the current working directory.
-
-### Required configuration
-
-| Env var | Flag | Description |
+| Command | Entry | Does |
 |---|---|---|
-| `DISCORD_BOT_TOKEN` | `--token` | Bot token from the Discord Developer Portal. |
-| `DISCORD_GUILD_ID` | `--guild` | Snowflake ID of the target guild. |
+| `csdiscord <verb> [flags]` | `runtime/entrypoints/verb.entrypoint.ts` | runs one verb. `csdiscord --json-tree --pretty` lists every verb |
+| `cslisten` | `runtime/entrypoints/button.entrypoint.ts` | keeps a bot process open for button and modal handlers |
+| `csinspect [flags]` | `runtime/entrypoints/journal.entrypoint.ts` | serves a local page of the journal and the refs, updated as they change. It equals `csdiscord inspector:serve` |
 
-### Optional configuration
+`runtime/entrypoints/library.entrypoint.ts` reads the server, its channels and its roles through the library and prints them. It changes nothing.
 
-| Env var | Flag | Default | Description |
+## What a verb can do
+
+| Family | Example |
+|---|---|
+| server layout | "Set up categories for Updates, Support and Community": the layout is written to `guild.declaration.json` and applied |
+| one change | "Create #releases under Updates", "Give the developer role to user 12345" |
+| tickets | "Open a private ticket for user X", "Close ticket thread Z" |
+| threads and forums | "Add a feature tag to #suggestions", "Pin this thread" |
+| messages | "Fix the typo in the welcome embed", "Delete the last 50 messages in #spam" |
+| webhooks | "Create a webhook in #git-activity", "Rename this webhook and keep its address" |
+| audit | "Audit the server for stale rights, orphan webhooks and drift from the configuration" |
+| presets | "Snapshot the server to preset-A.json", "Swap to preset-B.json" |
+| brand | "Use this palette, footer and author on audit posts" |
+
+The verbs Discord allows that the tool lacks are listed in `documents/work/discord-server.ongoing.work.md`.
+
+## Layout
+
+| Folder | Holds |
+|---|---|
+| `core/` | the verb registry and types, the argument grammar, the configuration differences, the audit inspectors, the validators and the declarations of this server. No file here reaches the network, the disk or the clock |
+| `runtime/commands/` | the verbs, one file per served entity. The loader imports every `.command.ts` file |
+| `runtime/` | the bridge, the call orchestrator, the journal and refs storage, the readers, the extractors, the listener and the entry points |
+| `presentation/` | the help, the summaries, the output writers and the strings a person reads |
+| `tests/` | the tests beside each container |
+
+A configuration is applied in this order: the configuration is validated, the server's state is read, the difference is computed against the refs, and each section's verbs run plan then apply. The refs are written after success, and a summary is posted to the audit channel.
+
+## Command line
+
+```
+csdiscord <verb> [--flag value ...]
+csdiscord <verb> --help
+csdiscord --help
+csdiscord --json-tree
+```
+
+A flag wins over its environment variable, and the variable wins over the default. The `.env` of the working folder is loaded.
+
+| Flag | Effect |
+|---|---|
+| `--pretty` | indents the output |
+| `--apply` | applies a changing verb |
+| `--dry` | previews under the posture `yolo` |
+| `--token`, `--guild`, `--owner`, `--posture` | override the environment |
+| `--reason <text>` | stores the text in the journal entry and adds it to the audit post |
+| `@file:<path>` as a value | the value is read from the file, for text over several lines |
+
+| Variable | Flag | Default | Meaning |
 |---|---|---|---|
-| `DISCORD_OWNER_USER_ID` | `--owner` | null | Human operator snowflake. |
-| `DISCORD_AUDIT_CHANNEL_ID` | — | null | Channel where the bridge posts mutation audit embeds. |
-| `DESTRUCTIVE_POSTURE` | `--posture` | `strict` | `strict` requires `--apply` to commit; `yolo` commits by default. |
-| `BRIDGE_LOG_LEVEL` | — | `info` | Stderr diagnostics level. |
-| `BRAND_CONFIG_PATH` | `--brandConfigPath` | discovered | Path to a JSON file containing a `brand` block. Falls back to looking for `discord-server.json` or `brand.json` in cwd. |
+| `DISCORD_BOT_TOKEN` | `--token` | required | the bot's token |
+| `DISCORD_GUILD_ID` | `--guild` | required | the server's id |
+| `DISCORD_OWNER_USER_ID` | `--owner` | none | the operator's user id |
+| `DISCORD_AUDIT_CHANNEL_ID` | none | none | the channel of the audit posts |
+| `DESTRUCTIVE_POSTURE` | `--posture` | `strict` | `strict` needs `--apply`, and `yolo` applies unless `--dry` |
+| `BRIDGE_LOG_LEVEL` | none | `info` | the level of diagnostics on stderr |
+| `BRAND_CONFIG_PATH` | none | found | a JSON file with a `brand` block. Without it, the working folder's `guild.declaration.json`, `core/declarations/guild.declaration.json` or `brand.json` is read |
 
-### Output shape
-
-All CLI responses are single-line JSON:
+Every answer is one JSON line on stdout. Diagnostics go to stderr.
 
 ```json
-{"ok":true,"data":{...}}
+{"ok":true,"data":{"dryRun":true,"plan":{}}}
+{"ok":true,"data":{"dryRun":false,"plan":{},"result":{},"journaled":"<time>","audit":{"posted":true}}}
 {"ok":false,"code":"E_RUNTIME","message":"..."}
 ```
 
-Pass `--pretty` to indent stdout for human reading. Stderr is reserved for diagnostics and errors.
+The failure codes are `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE` and `E_RUNTIME`.
 
-Mutator dry-run shape:
+## Library
 
-```json
-{"ok":true,"data":{"dryRun":true,"plan":{...}}}
-```
+```ts
+import { createBridge, loadVerbs, getVerb } from "@clansocket/discord";
 
-Applied shape:
-
-```json
-{
-  "ok": true,
-  "data": {
-    "dryRun": false,
-    "plan": {...},
-    "result": {...},
-    "journaled": "2026-06-27T...",
-    "audit": {"posted": true}
-  }
+const bridge = createBridge({ botToken, guildId, auditChannelId });
+await loadVerbs();
+try {
+    const info = await getVerb("guild:info")!.run!({ bridge, flags: {} });
+} finally {
+    await bridge.close();
 }
 ```
 
-Error codes: `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE`, `E_RUNTIME`.
+| Field of `createBridge` | Default | Meaning |
+|---|---|---|
+| `botToken` | required | the bot's token |
+| `guildId` | required | the server's id |
+| `ownerUserId` | none | the operator's user id |
+| `auditChannelId` | none | the channel of the audit posts |
+| `posture` | `strict` | `strict` or `yolo` |
+| `logLevel` | `info` | `silent`, `error`, `info` or `debug` |
+| `brand` | found | a brand object, or the file `BRAND_CONFIG_PATH` names |
+| `intents` | the bridge's default | the `discord.js` intents |
 
----
-
-## Library usage
-
-```js
-import { createBridge, commands } from "claude-discord-bridge";
-
-const bridge = createBridge({
-    botToken: process.env.DISCORD_BOT_TOKEN,
-    guildId: process.env.DISCORD_GUILD_ID,
-    auditChannelId: process.env.DISCORD_AUDIT_CHANNEL_ID,
-});
-
-const info = await commands.guildInfo({ bridge });
-console.log(info.name, info.memberCount);
-
-await bridge.close();
-```
-
-### `createBridge(config)` → `Bridge`
-
-| Field | Required | Default | Description |
-|---|---|---|---|
-| `botToken` | yes | — | Bot token. |
-| `guildId` | yes | — | Target guild snowflake. |
-| `ownerUserId` | no | null | Human operator snowflake. |
-| `auditChannelId` | no | null | Audit channel. |
-| `posture` | no | `"strict"` | `"strict"` or `"yolo"`. |
-| `logLevel` | no | `"info"` | `"silent"`, `"error"`, `"info"`, or `"debug"`. |
-| `brand` | no | discovered | Inline brand object, or loaded from `BRAND_CONFIG_PATH`. |
-| `intents` | no | sensible default | Override discord.js intents. |
-
-The bridge connects lazily. `getClient()` and `getGuild()` log in on first call. Always `await bridge.close()` to disconnect when done.
-
-### Helper exports
-
-```js
-import {
-    createBridge,
-    resolveConfig,
-    encodePermissions,
-    decodePermissions,
-    listPermissionNames,
-    journalAppend,
-    readJournal,
-    readLastUndoable,
-    journalLocation,
-    auditPost,
-    readRefs,
-    writeRefs,
-    pruneRefs,
-    refsLocation,
-    defineVerb,
-    defineHandler,
-    getVerb,
-    listVerbs,
-    commands,
-} from "claude-discord-bridge";
-```
-
-Type exports:
-
-```ts
-import type {
-    VerbModule, VerbMeta, VerbContext, VerbApplyResult,
-    HandlerModule, HandlerMeta, HandlerContext,
-    AuditPayload,
-    RefMap, Mode, Policy, Orphan, PatchEntryMarker,
-    BrandConfig, BrandColors, BrandFooter, BrandAuthor, EmbedTone,
-    ExtractOptions,
-} from "claude-discord-bridge";
-```
-
----
+The bridge logs in on the first `getClient()` or `getGuild()`. A caller ends with `await bridge.close()`. The exports are `runtime/packages/library.package.ts`.
 
 ## Bot setup
 
-1. Create an application at https://discord.com/developers/applications
-2. On the **Bot** tab, generate a token. Enable **Server Members Intent** and **Message Content Intent** under "Privileged Gateway Intents".
-3. On **OAuth2 → URL Generator**, select scope `bot` and the permissions you want the bridge to have. `Administrator` is the simplest choice for setup work; you can scope down later.
-4. Open the generated URL and invite the bot to your guild.
-5. Copy the guild snowflake (right-click server icon with Developer Mode enabled in User Settings → Advanced).
-6. Write your `.env` and run `csd guild:info --pretty` to verify.
+1. Make an application at https://discord.com/developers/applications.
+2. On the Bot tab, make a token, and switch on the Server Members and Message Content intents.
+3. Under OAuth2, URL Generator, choose the scope `bot` and its rights. `Administrator` is the shortest path for setup work.
+4. Open the URL and invite the bot to the server.
+5. With developer mode on in the Discord client, copy the server's id.
+6. Write `.env` and run `csdiscord guild:info --pretty`.
 
----
+## State files
 
-## Multi-guild
-
-The same bot can manage multiple guilds. Each guild keeps separate state via filename scoping:
-
-| File | Path |
+| File | Holds |
 |---|---|
-| Ref persistence | `.csd-refs.<guildId>.json` |
-| Mutation journal | `mutations.<guildId>.jsonl` |
+| `.csd-refs.<guild>.json` | each configuration `ref` with its Discord id |
+| `mutations.<guild>.jsonl` | the journal |
 
-Switch guilds in two ways:
+A server per folder, each with its own `.env`, keeps its state apart. A shared folder with `--guild <id>` on each call keeps it apart too.
 
-1. **Per-folder** — one folder per guild, each with its own `.env`. Independent state, simplest pattern.
-2. **Shared cwd, per-invocation `--guild`** — `csd --guild <id-A> apply` and `csd --guild <id-B> apply` use separate scoped files in the same folder. No corruption between guilds.
+The refs make a rename an edit in place. A renamed channel, role or webhook keeps its id, its messages, its members and its address. On the first run the refs are seeded by name from the live server. A preset swap rests on them.
 
-Legacy non-scoped files (`.csd-refs.json`, `mutations.jsonl`) are auto-migrated to the guild-scoped form on first write per guild. Existing single-guild deployments continue to work without action.
+## Presets and patches
 
----
-
-## Mutation journal and undo
-
-Every applied mutation appends a line to `mutations.<guildId>.jsonl` in the current working directory:
-
-```json
-{
-  "ts": "2026-06-27T...",
-  "verb": "channel:create",
-  "plan": {...},
-  "result": {...},
-  "inverse": {"verb": "channel:delete", "args": {"id": "..."}}
-}
-```
-
-`csd undo` reads the last reversible entry and runs its inverse. The undo itself is journaled with `verb: "undo"` and `plan.undoOf.ts` so it can be tracked but not double-undone.
-
-Irreversible operations (`message:purge`, `webhook:delete`, channel delete with messages) record `inverse: null`. `csd undo` skips them.
-
-The journal grows monotonically. Prune by hand if it gets noisy. A future `journal:prune --before <ts>` verb will automate this.
-
----
-
-## Permissions
-
-Pass permission names instead of bitfields wherever a verb accepts them. Valid names come from `discord.js`'s `PermissionsBitField.Flags` (`ManageMessages`, `SendMessages`, `EmbedLinks`, `ManageChannels`, `ManageRoles`, etc.). Multiple names are comma-separated.
-
-```
-csd role:create --name Mod --perms ManageMessages,KickMembers,BanMembers --apply
-```
-
-Programmatically:
-
-```js
-import { encodePermissions, decodePermissions, listPermissionNames } from "claude-discord-bridge";
-
-const bits = encodePermissions("ManageMessages,SendMessages");  // → BigInt
-const names = decodePermissions(bits);                          // → ["SendMessages", "ManageMessages"]
-const all = listPermissionNames();                              // → ["AddReactions", ...]
-```
-
-Raw bitfield strings still work (`encodePermissions("8")` → `8n`) for migration from existing tooling.
-
----
-
-## Ref persistence and rename detection
-
-The applier persists a `.csd-refs.json` sidecar at the project root mapping every config `ref` to its live Discord ID. On subsequent applies, lookups happen by ref instead of by name. The consequence: renaming a channel in your config (or a role, or a webhook) becomes an in-place `channel:edit --name` operation that preserves the channel ID. Messages, member-role-assignments, and webhook URLs all survive the rename.
-
-First-run behavior: with no sidecar, the applier seeds refs by name match against live state, then writes the sidecar after the first apply. Subsequent applies use pure ref-first lookup.
-
-This is the foundation for safe preset swapping. Without it, `preset:swap` would have to delete-then-create channels, losing all message history.
-
----
-
-## Preset / patch modes
-
-| Mode | Verb | Semantics |
+| Mode | Verb | Effect |
 |---|---|---|
-| `legacy` (mode absent) | `csd apply` | Convergent apply, no orphan detection. Backwards-compatible default. |
-| `mode: "preset"` | `csd preset:swap --allowDestructive` | Full convergence including orphan-delete per policy. Entities in live state but not in the new preset are flagged for deletion. `--allowDestructive` is required to acknowledge the semantics. |
-| `mode: "patch"` | `csd patch` | Validated delta apply. Every ref must resolve via `.csd-refs.json`, or carry `_new: true` for explicit create-intent. All-or-nothing: validator fails fast if any ref is unresolved. Never orphan-deletes. |
+| none | `csdiscord apply` | brings the server to the configuration and deletes nothing it lacks |
+| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy` |
+| `patch` | `csdiscord patch` | creates and updates only. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
 
-`csd state:snapshot --out X.json` produces a `mode: "preset"`-shaped JSON from live state, suitable for backup or as the basis for a modified preset.
+`csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection.
 
-`csd state:extract --out X.json --sections all` produces a comprehensive forensic dump (16 sections by default, plus opt-in bans / audit log / members) intended for inspection rather than reapply.
+## Rights
 
----
+A verb takes rights by name, separated by commas: `csdiscord role:create --name Mod --perms ManageMessages,KickMembers --apply`. The names are those of `PermissionsBitField.Flags` in `discord.js`. `encodePermissions`, `decodePermissions` and `listPermissionNames` convert them in the library.
 
-## Branding
+## Brand
 
-Top-level `brand` block in `discord-server.json` (or standalone `brand.json` discovered automatically):
+A `brand` block in `guild.declaration.json`, or a `brand.json`, gives the audit posts a colour per tone, a footer, an author and a thumbnail. The tones are `default`, `info`, `success`, `warning` and `error`. Embeds a person writes in `messages[].embed` keep their own form.
 
-```json
-{
-  "brand": {
-    "name": "YourBrand",
-    "colors": {
-      "default": 5793266,
-      "info": 5793266,
-      "success": 5763719,
-      "warning": 16705372,
-      "error": 15548997
-    },
-    "footer": {
-      "text": "YourBrand • tagline",
-      "iconUrl": "https://example.com/footer.png"
-    },
-    "author": {
-      "name": "YourBrand",
-      "iconUrl": "https://example.com/author.png",
-      "url": "https://example.com"
-    },
-    "thumbnailUrl": "https://example.com/thumb.png"
-  }
-}
-```
+## Adding a verb
 
-The bridge loads the brand at construction. Every system-generated audit embed gets wrapped with the brand's color (per tone), footer, author, and thumbnail. User-authored embeds in `messages[].embed` are untouched — branding applies only to system audit posts, not to your content.
+1. Name it a singular noun and an action, such as `channel:create`.
+2. Add it with `defineVerb` to the command file of its served entity in `runtime/commands/`, or make that file. The loader finds it.
+3. A changing verb returns its opposite where one exists, and `null` where none does.
+4. A verb that writes rights takes names through `encodePermissions`.
+5. Check its `--help`, its dry run, its `--apply` and its undo.
 
-Tones: `default`, `info`, `success`, `warning`, `error`. Each call site picks the appropriate tone; the brand maps it to a color. Falls back to the embed's existing color if the brand has no entry for that tone.
+## Checks
 
----
 
-## Adding a new verb
-
-Workspace policy: no aliases, no compat shims, atomic refactor.
-
-1. Pick the name. Singular noun, colon-separated, lowercase. `channel:create` not `channels:create`. `role:assign` not `assign-role`.
-2. Create one file at `src/commands/<noun>-<verb>.ts`. Follow the verb interface contract.
-3. For mutators, write a real `inverse` op when possible. For irreversible mutations, set `inverse: null`. The journal entry is recorded; `csd undo` skips it.
-4. Register? Nothing to do. The barrel auto-discovers all `src/commands/*.ts` files at runtime.
-5. Permissions: if the verb writes permission bitfields, accept names via `encodePermissions(flags.perms)`. Never expose raw BigInt to users.
-6. Smoke-test: per-verb `--help` should render, dry-run should emit a plan, `--apply` should journal and audit-post.
-
----
-
-## Verification
-
-The package ships a 7-step verify pipeline:
-
-```
-npm run verify
-```
-
-| Step | What it checks |
-|---|---|
-| typecheck | `tsc --noEmit` against all sources. |
-| sync-closure-graph | Regenerates the closure graph used by lint rules. |
-| lint --fix | ~36 local lint rules (closure-graph reachability, no-regex, no-mixed-concerns, etc.) plus prettier + sonarjs. |
-| loc-check | File length limits (200 lines per source file). |
-| dupes | jscpd cross-file duplicate detection. |
-| test | Vitest test suite. |
-| test-floor | Asserts test count stays above the floor. |
-| aggregate | Compiles all violations into `.lint-reports/summary.md`. |
-
-The pipeline must be 7/7 green before any change ships.
-
----
-
-## License
+## Licence
 
 MIT
