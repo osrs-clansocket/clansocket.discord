@@ -1,4 +1,23 @@
-import type { Message } from "discord.js";
+import type { FetchMessagesOptions, Message } from "discord.js";
+
+const DEFAULT_LIST_LIMIT = 50;
+const MAX_LIST_LIMIT = 100;
+
+export interface ListFlags {
+    limit?: number | undefined;
+    before?: string | undefined;
+    after?: string | undefined;
+    around?: string | undefined;
+}
+
+export function listOptions(flags: ListFlags): FetchMessagesOptions {
+    return {
+        limit: Math.min(flags.limit ?? DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT),
+        ...(flags.before ? { before: flags.before } : {}),
+        ...(flags.after ? { after: flags.after } : {}),
+        ...(flags.around ? { around: flags.around } : {}),
+    };
+}
 
 export function projectMessage(m: Message) {
     return {

@@ -15,52 +15,52 @@ What a verb declares, how a call runs and what the journal holds are `documents/
 
 Write a `.env` in the working folder:
 
-```
+```dotenv
 DISCORD_BOT_TOKEN=<your bot token>
 DISCORD_GUILD_ID=<your server id>
 DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 ```
 
 
-| Command | Entry | Does |
-|---|---|---|
-| `csdiscord <verb> [flags]` | `runtime/entrypoints/verb.entrypoint.ts` | runs one verb. `csdiscord --json-tree --pretty` lists every verb |
-| `cslisten` | `runtime/entrypoints/button.entrypoint.ts` | keeps a bot process open for button and modal handlers |
-| `csinspect [flags]` | `runtime/entrypoints/journal.entrypoint.ts` | serves a local page of the journal and the refs, updated as they change. It equals `csdiscord inspector:serve` |
+| Command                    | Entry                                       | Does                                                                                                           |
+| -------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `csdiscord <verb> [flags]` | `runtime/entrypoints/verb.entrypoint.ts`    | runs one verb. `csdiscord --json-tree --pretty` lists every verb                                               |
+| `cslisten`                 | `runtime/entrypoints/button.entrypoint.ts`  | keeps a bot process open for button and modal handlers                                                         |
+| `csinspect [flags]`        | `runtime/entrypoints/journal.entrypoint.ts` | serves a local page of the journal and the refs, updated as they change. It equals `csdiscord inspector:serve` |
 
 `runtime/entrypoints/library.entrypoint.ts` reads the server, its channels and its roles through the library and prints them. It changes nothing.
 
 ## What a verb can do
 
-| Family | Example |
-|---|---|
-| server layout | "Set up categories for Updates, Support and Community": the layout is written to `guild.declaration.json` and applied |
-| one change | "Create #releases under Updates", "Give the developer role to user 12345" |
-| tickets | "Open a private ticket for user X", "Close ticket thread Z" |
-| threads and forums | "Add a feature tag to #suggestions", "Pin this thread" |
-| messages | "Fix the typo in the welcome embed", "Delete the last 50 messages in #spam" |
-| webhooks | "Create a webhook in #git-activity", "Rename this webhook and keep its address" |
-| audit | "Audit the server for stale rights, orphan webhooks and drift from the configuration" |
-| presets | "Snapshot the server to preset-A.json", "Swap to preset-B.json" |
-| brand | "Use this palette, footer and author on audit posts" |
+| Family             | Example                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| server layout      | "Set up categories for Updates, Support and Community": the layout is written to `guild.declaration.json` and applied |
+| one change         | "Create #releases under Updates", "Give the developer role to user 12345"                                             |
+| tickets            | "Open a private ticket for user X", "Close ticket thread Z"                                                           |
+| threads and forums | "Add a feature tag to #suggestions", "Pin this thread"                                                                |
+| messages           | "Fix the typo in the welcome embed", "Delete the last 50 messages in #spam"                                           |
+| webhooks           | "Create a webhook in #git-activity", "Rename this webhook and keep its address"                                       |
+| audit              | "Audit the server for stale rights, orphan webhooks and drift from the configuration"                                 |
+| presets            | "Snapshot the server to preset-A.json", "Swap to preset-B.json"                                                       |
+| brand              | "Use this palette, footer and author on audit posts"                                                                  |
 
 The verbs Discord allows that the tool lacks are listed in `documents/work/discord-server.ongoing.work.md`.
 
 ## Layout
 
-| Folder | Holds |
-|---|---|
-| `core/` | the verb registry and types, the argument grammar, the configuration differences, the audit inspectors, the validators and the declarations of this server. No file here reaches the network, the disk or the clock |
-| `runtime/commands/` | the verbs, one file per served entity. The loader imports every `.command.ts` file |
-| `runtime/` | the bridge, the call orchestrator, the journal and refs storage, the readers, the extractors, the listener and the entry points |
-| `presentation/` | the help, the summaries, the output writers and the strings a person reads |
-| `tests/` | the tests beside each container |
+| Folder              | Holds                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/`             | the verb registry and types, the argument grammar, the configuration differences, the audit inspectors, the validators and the declarations of this server. No file here reaches the network, the disk or the clock |
+| `runtime/commands/` | the verbs, one file per served entity. The loader imports every `.command.ts` file                                                                                                                                  |
+| `runtime/`          | the bridge, the call orchestrator, the journal and refs storage, the readers, the extractors, the listener and the entry points                                                                                     |
+| `presentation/`     | the help, the summaries, the output writers and the strings a person reads                                                                                                                                          |
+| `tests/`            | the tests beside each container                                                                                                                                                                                     |
 
 A configuration is applied in this order: the configuration is validated, the server's state is read, the difference is computed against the refs, and each section's verbs run plan then apply. The refs are written after success, and a summary is posted to the audit channel.
 
 ## Command line
 
-```
+```text
 csdiscord <verb> [--flag value ...]
 csdiscord <verb> --help
 csdiscord --help
@@ -69,24 +69,24 @@ csdiscord --json-tree
 
 A flag wins over its environment variable, and the variable wins over the default. The `.env` of the working folder is loaded.
 
-| Flag | Effect |
-|---|---|
-| `--pretty` | indents the output |
-| `--apply` | applies a changing verb |
-| `--dry` | previews under the posture `yolo` |
-| `--token`, `--guild`, `--owner`, `--posture` | override the environment |
-| `--reason <text>` | stores the text in the journal entry and adds it to the audit post |
-| `@file:<path>` as a value | the value is read from the file, for text over several lines |
+| Flag                                         | Effect                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| `--pretty`                                   | indents the output                                                 |
+| `--apply`                                    | applies a changing verb                                            |
+| `--dry`                                      | previews under the posture `yolo`                                  |
+| `--token`, `--guild`, `--owner`, `--posture` | override the environment                                           |
+| `--reason <text>`                            | stores the text in the journal entry and adds it to the audit post |
+| `@file:<path>` as a value                    | the value is read from the file, for text over several lines       |
 
-| Variable | Flag | Default | Meaning |
-|---|---|---|---|
-| `DISCORD_BOT_TOKEN` | `--token` | required | the bot's token |
-| `DISCORD_GUILD_ID` | `--guild` | required | the server's id |
-| `DISCORD_OWNER_USER_ID` | `--owner` | none | the operator's user id |
-| `DISCORD_AUDIT_CHANNEL_ID` | none | none | the channel of the audit posts |
-| `DESTRUCTIVE_POSTURE` | `--posture` | `strict` | `strict` needs `--apply`, and `yolo` applies unless `--dry` |
-| `BRIDGE_LOG_LEVEL` | none | `info` | the level of diagnostics on stderr |
-| `BRAND_CONFIG_PATH` | none | found | a JSON file with a `brand` block. Without it, the working folder's `guild.declaration.json`, `core/declarations/guild.declaration.json` or `brand.json` is read |
+| Variable                   | Flag        | Default  | Meaning                                                                                                                                                         |
+| -------------------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISCORD_BOT_TOKEN`        | `--token`   | required | the bot's token                                                                                                                                                 |
+| `DISCORD_GUILD_ID`         | `--guild`   | required | the server's id                                                                                                                                                 |
+| `DISCORD_OWNER_USER_ID`    | `--owner`   | none     | the operator's user id                                                                                                                                          |
+| `DISCORD_AUDIT_CHANNEL_ID` | none        | none     | the channel of the audit posts                                                                                                                                  |
+| `DESTRUCTIVE_POSTURE`      | `--posture` | `strict` | `strict` needs `--apply`, and `yolo` applies unless `--dry`                                                                                                     |
+| `BRIDGE_LOG_LEVEL`         | none        | `info`   | the level of diagnostics on stderr                                                                                                                              |
+| `BRAND_CONFIG_PATH`        | none        | found    | a JSON file with a `brand` block. Without it, the working folder's `guild.declaration.json`, `core/declarations/guild.declaration.json` or `brand.json` is read |
 
 Every answer is one JSON line on stdout. Diagnostics go to stderr.
 
@@ -112,16 +112,16 @@ try {
 }
 ```
 
-| Field of `createBridge` | Default | Meaning |
-|---|---|---|
-| `botToken` | required | the bot's token |
-| `guildId` | required | the server's id |
-| `ownerUserId` | none | the operator's user id |
-| `auditChannelId` | none | the channel of the audit posts |
-| `posture` | `strict` | `strict` or `yolo` |
-| `logLevel` | `info` | `silent`, `error`, `info` or `debug` |
-| `brand` | found | a brand object, or the file `BRAND_CONFIG_PATH` names |
-| `intents` | the bridge's default | the `discord.js` intents |
+| Field of `createBridge` | Default              | Meaning                                               |
+| ----------------------- | -------------------- | ----------------------------------------------------- |
+| `botToken`              | required             | the bot's token                                       |
+| `guildId`               | required             | the server's id                                       |
+| `ownerUserId`           | none                 | the operator's user id                                |
+| `auditChannelId`        | none                 | the channel of the audit posts                        |
+| `posture`               | `strict`             | `strict` or `yolo`                                    |
+| `logLevel`              | `info`               | `silent`, `error`, `info` or `debug`                  |
+| `brand`                 | found                | a brand object, or the file `BRAND_CONFIG_PATH` names |
+| `intents`               | the bridge's default | the `discord.js` intents                              |
 
 The bridge logs in on the first `getClient()` or `getGuild()`. A caller ends with `await bridge.close()`. The exports are `runtime/packages/library.package.ts`.
 
@@ -136,10 +136,10 @@ The bridge logs in on the first `getClient()` or `getGuild()`. A caller ends wit
 
 ## State files
 
-| File | Holds |
-|---|---|
-| `.csd-refs.<guild>.json` | each configuration `ref` with its Discord id |
-| `mutations.<guild>.jsonl` | the journal |
+| File                      | Holds                                        |
+| ------------------------- | -------------------------------------------- |
+| `.csd-refs.<guild>.json`  | each configuration `ref` with its Discord id |
+| `mutations.<guild>.jsonl` | the journal                                  |
 
 A server per folder, each with its own `.env`, keeps its state apart. A shared folder with `--guild <id>` on each call keeps it apart too.
 
@@ -147,11 +147,11 @@ The refs make a rename an edit in place. A renamed channel, role or webhook keep
 
 ## Presets and patches
 
-| Mode | Verb | Effect |
-|---|---|---|
-| none | `csdiscord apply` | brings the server to the configuration and deletes nothing it lacks |
-| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy` |
-| `patch` | `csdiscord patch` | creates and updates only. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
+| Mode     | Verb                                       | Effect                                                                                                   |
+| -------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| none     | `csdiscord apply`                          | brings the server to the configuration and deletes nothing it lacks                                      |
+| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy`                       |
+| `patch`  | `csdiscord patch`                          | creates and updates only. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
 
 `csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection.
 

@@ -1,15 +1,12 @@
-import type { APIEmbed, FetchMessagesOptions, GuildTextBasedChannel, Message, MessageCreateOptions } from "discord.js";
+import type { APIEmbed, GuildTextBasedChannel, Message, MessageCreateOptions } from "discord.js";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
-import { projectMessage, parseJsonFlag } from "../../core/converters/message.converter.ts";
+import { listOptions, projectMessage, parseJsonFlag } from "../../core/converters/message.converter.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
 import { parseAttachFlag, loadAttachments, attachmentSummary } from "../readers/attachment.reader.ts";
 import { fetchTextChannel } from "../readers/guild.reader.ts";
 import { CONTENT_PREVIEW, previewOf, sendSuffix } from "../../core/formatters/message.formatter.ts";
 
 type Components = NonNullable<MessageCreateOptions["components"]>;
-
-const DEFAULT_LIST_LIMIT = 50;
-const MAX_LIST_LIMIT = 100;
 
 export async function fetchMessage(
     bridge: Bridge,
@@ -206,22 +203,6 @@ export const messageDelete = defineVerb({
         };
     },
 });
-
-interface ListFlags {
-    limit?: number | undefined;
-    before?: string | undefined;
-    after?: string | undefined;
-    around?: string | undefined;
-}
-
-function listOptions(flags: ListFlags): FetchMessagesOptions {
-    return {
-        limit: Math.min(flags.limit ?? DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT),
-        ...(flags.before ? { before: flags.before } : {}),
-        ...(flags.after ? { after: flags.after } : {}),
-        ...(flags.around ? { around: flags.around } : {}),
-    };
-}
 
 export const messageList = defineVerb({
     meta: {

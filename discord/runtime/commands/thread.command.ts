@@ -1,24 +1,13 @@
-import { ChannelType, ThreadAutoArchiveDuration, type AnyThreadChannel, type Guild } from "discord.js";
+import { ChannelType, type AnyThreadChannel, type Guild } from "discord.js";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { tagChannel } from "../../core/formatters/markup.formatter.ts";
 import { splitList } from "../../core/grammars/argument.grammar.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
+import { checkThreadFlags, type ThreadCreateFlags } from "../../core/validators/thread.validator.ts";
 import { safe } from "../adapters/bridge.adapter.ts";
 import { parseAttachFlag, loadAttachments, attachmentSummary } from "../readers/attachment.reader.ts";
 import { fetchThread as fetchGuildThread, fetchThreadParent } from "../readers/guild.reader.ts";
 
-const THREAD_TYPES = new Map<string, ChannelType>([
-    ["public", ChannelType.PublicThread],
-    ["private", ChannelType.PrivateThread],
-    ["announcement", ChannelType.AnnouncementThread],
-]);
-
-const ARCHIVE_DURATIONS = new Set<number>([
-    ThreadAutoArchiveDuration.OneHour,
-    ThreadAutoArchiveDuration.OneDay,
-    ThreadAutoArchiveDuration.ThreeDays,
-    ThreadAutoArchiveDuration.OneWeek,
-]);
 const DEFAULT_ARCHIVED_LIMIT = 50;
 
 const THREAD_PARENT_TYPES = new Set<ChannelType>([
@@ -101,28 +90,6 @@ async function createThread(parent: ThreadParent, plan: ThreadPlan) {
         type,
         ...(plan.invitable === null ? {} : { invitable: plan.invitable }),
     });
-}
-
-interface ThreadCreateFlags {
-    type?: string | undefined;
-    autoArchive?: number | undefined;
-    attach?: string | undefined;
-    tags?: string | undefined;
-    message?: string | undefined;
-}
-
-function checkThreadFlags(flags: ThreadCreateFlags, requiresMessage: boolean): string {
-    if (requiresMessage && !flags.message) {
-        throw new Error("forum/media channels require --message (initial post body)");
-    }
-    const threadTypeKey = flags.type ?? "public";
-    if (!requiresMessage && !THREAD_TYPES.has(threadTypeKey)) {
-        throw new Error(`--type must be public|private|announcement, got "${flags.type}"`);
-    }
-    if (flags.autoArchive !== undefined && !ARCHIVE_DURATIONS.has(flags.autoArchive)) {
-        throw new Error(`--autoArchive must be ${[...ARCHIVE_DURATIONS].join(" | ")}`);
-    }
-    return threadTypeKey;
 }
 
 function extrasOf(flags: ThreadCreateFlags) {
