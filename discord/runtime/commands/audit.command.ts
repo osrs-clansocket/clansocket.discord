@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { APIEmbed } from "discord.js";
 import { writeJson } from "./guild.capture.command.ts";
@@ -16,16 +16,8 @@ function loadConfig(configPath: string | undefined): GuildConfig | undefined {
     if (!configPath) {
         return undefined;
     }
-    const path = resolve(process.cwd(), configPath);
-    if (!existsSync(path)) {
-        return undefined;
-    }
-    try {
-        const config: GuildConfig = JSON.parse(readFileSync(path, "utf8"));
-        return config;
-    } catch {
-        return undefined;
-    }
+    const config: GuildConfig = JSON.parse(readFileSync(resolve(process.cwd(), configPath), "utf8"));
+    return config;
 }
 
 function auditStateOf(capture: CaptureState): AuditState {

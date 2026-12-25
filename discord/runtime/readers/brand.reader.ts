@@ -17,12 +17,8 @@ function tryRead(path: string): BrandConfig | null {
     if (!existsSync(path)) {
         return null;
     }
-    try {
-        const raw: BrandSource | null = JSON.parse(readFileSync(path, "utf8"));
-        return brandOf(raw);
-    } catch {
-        return null;
-    }
+    const raw: BrandSource | null = JSON.parse(readFileSync(path, "utf8"));
+    return brandOf(raw);
 }
 
 export function loadBrand(opts: { path?: string; cwd?: string } = {}): BrandConfig | null {
