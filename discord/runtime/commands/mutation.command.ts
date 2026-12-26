@@ -6,12 +6,13 @@ import type { VerbFlag } from "../../core/types/verb.types.ts";
 
 function rawFlagsOf(args: Record<string, unknown>, declared: readonly VerbFlag[]): RawFlags {
     const raw = new Map<string, string | true>();
+    const names = new Set(declared.map((flag) => flag.name));
     for (const [key, value] of Object.entries(args)) {
         if (value === undefined) {
             continue;
         }
         const carried = typeof value === "string" || typeof value === "number" || typeof value === "boolean";
-        if (!carried || !declared.some((flag) => flag.name === key)) {
+        if (!carried || !names.has(key)) {
             throw new Error(`cannot undo: the former value of "${key}" is not one the inverse command takes`);
         }
         raw.set(key, value === true ? true : String(value));
