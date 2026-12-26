@@ -99,6 +99,33 @@ describe("buildRefMap bootstrap", () => {
         expect(map.channels["rules"]).toBe("CH2");
     });
 
+    it("takes the first of two live rows with one name", () => {
+        const state = { ...baseState, roles: [...baseState.roles, { id: "R9", name: "Admin" }] };
+        const map = buildRefMap({ roles: [{ name: "Admin", ref: "admin" }] }, state, null);
+        expect(map.roles["admin"]).toBe("R1");
+    });
+
+    it("keeps channels of one name apart by their category", () => {
+        const state = {
+            ...baseState,
+            channels: [{ id: "CH3", name: "🚀release-notes", parentId: null }, ...baseState.channels],
+        };
+        const config = {
+            categories: [{ channels: [{ name: "🚀release-notes", ref: "news" }], name: "📢Updates", ref: "updates" }],
+            rootChannels: [{ name: "🚀release-notes", ref: "top" }],
+        };
+        const map = buildRefMap(config, state, null);
+        expect(map.channels).toEqual({ news: "CH1", top: "CH3" });
+    });
+
+    it("leaves a channel of an unknown category without an id", () => {
+        const config = {
+            categories: [{ channels: [{ name: "📜rules-gate", ref: "rules" }], name: "Unknown", ref: "unknown" }],
+        };
+        const map = buildRefMap(config, baseState, null);
+        expect(map.channels["rules"]).toBeUndefined();
+    });
+
     it("webhook bootstrap requires persisted parent channel ref", () => {
         const config = { webhooks: [{ channel: "news", name: "github", ref: "gh" }] };
         const persisted = { categories: {}, channels: { news: "CH1" }, roles: {}, webhooks: {} };

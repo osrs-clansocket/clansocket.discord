@@ -2,6 +2,7 @@ import { listPermissionNames } from "../converters/permission.converter.ts";
 import { isSnowflake } from "../predicates/snowflake.predicate.ts";
 import { isHexColor } from "../predicates/colour.predicate.ts";
 import { validateMode } from "./preset.validator.ts";
+import { validateKeys } from "./preset.key.validator.ts";
 import { validatePolicy } from "./orphan.validator.ts";
 import { validateBrand } from "./brand.validator.ts";
 import { FILTER_MAP, NOTIFICATIONS_MAP, VERIFICATION_MAP } from "../constants/guild.constants.ts";
@@ -208,6 +209,7 @@ export function validateConfig(config: GuildConfig | null | undefined) {
         channelRefs: new Set<string>(),
         validPerms: new Set(listPermissionNames()),
     };
+    validateKeys(config, ctx.errors);
     validateMode(config.mode, ctx.errors);
     validatePolicy(config.policy, ctx.errors);
     validateBrand(config.brand, ctx.errors);

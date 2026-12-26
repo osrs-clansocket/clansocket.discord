@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { APIEmbed } from "discord.js";
 import { writeJson } from "./guild.capture.command.ts";
+import { readConfig, requireValid } from "./guild.difference.command.ts";
+import { validateConfig } from "../../core/validators/guild.validator.ts";
 import { capField } from "../../core/formatters/markup.formatter.ts";
 import { extractFullState, type CaptureState } from "../extractors/guild.extractor.ts";
 import { runAudit } from "../../core/orchestrators/audit.orchestrator.ts";
@@ -16,7 +16,8 @@ function loadConfig(configPath: string | undefined): GuildConfig | undefined {
     if (!configPath) {
         return undefined;
     }
-    const config: GuildConfig = JSON.parse(readFileSync(resolve(process.cwd(), configPath), "utf8"));
+    const { config } = readConfig("audit:run", configPath);
+    requireValid("config", validateConfig(config));
     return config;
 }
 
