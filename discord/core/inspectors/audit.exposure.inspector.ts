@@ -50,9 +50,10 @@ export function detectMissingAutomod(state: AuditState): Finding[] {
 
 export function detectFeedChannelsWithoutWebhook(state: AuditState, config: GuildConfig | undefined): Finding[] {
     const channelHints = collectChannelHintMap(config);
+    const hooked = new Set((state.webhooks ?? []).map((w) => w.channelId));
     return state.channels
         .filter((ch) => channelHints.get(ch.id)?.webhookExpected)
-        .filter((ch) => !(state.webhooks ?? []).some((w) => w.channelId === ch.id))
+        .filter((ch) => !hooked.has(ch.id))
         .map((ch) => ({
             severity: "warning",
             check: "feed-channel-missing-webhook",
