@@ -2,8 +2,10 @@ import { encodePermissions, decodePermissions } from "../../core/converters/perm
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { tagRole } from "../../core/formatters/markup.formatter.ts";
 import { flagBoolean, isPresent, noOpEditResult } from "../../core/rules/difference.rule.ts";
-import { diffRole, hexColorOf, roleEditOptions } from "../../core/rules/role.rule.ts";
-import { fetchRole } from "../readers/guild.reader.ts";
+import { roleOverwritesOf } from "../../core/rules/permission.rule.ts";
+import { diffRole, hexColorOf, roleEditOptions, roleRecreationOf } from "../../core/rules/role.rule.ts";
+import { fetchRole, fetchRoleOverwrites } from "../readers/guild.reader.ts";
+import { placeRole } from "../writers/role.writer.ts";
 
 export const roleCreate = defineVerb({
     meta: {
@@ -26,6 +28,7 @@ export const roleCreate = defineVerb({
             { name: "hoist", type: "boolean", description: "display role separately in member list" },
             { name: "mentionable", type: "boolean", description: "allow @mentioning the role" },
             { name: "position", type: "number", description: "role position (lower = lower in hierarchy)" },
+            { name: "overwrites", type: "string", description: "JSON array of the role's overwrites by channel" },
         ],
         examples: [
             'csdiscord role:create --name "Verified User" --color "#5865F2"',
@@ -49,6 +52,7 @@ export const roleCreate = defineVerb({
             hoist: flagBoolean(flags.hoist),
             mentionable: flagBoolean(flags.mentionable),
             position: isPresent(flags.position) ? Number(flags.position) : null,
+            overwrites: flags.overwrites ? roleOverwritesOf(flags.overwrites) : [],
             description: `create role "${flags.name}"${colorSuffix}${permsSuffix}`,
         };
     },
@@ -59,13 +63,14 @@ export const roleCreate = defineVerb({
             permissions: BigInt(plan.permsBits),
             hoist: plan.hoist,
             mentionable: plan.mentionable,
-            ...(plan.color ? { color: plan.color } : {}),
-            ...(plan.position === null ? {} : { position: plan.position }),
+            ...(plan.color ? { colors: { primaryColor: plan.color } } : {}),
         });
+        const missed = await placeRole(bridge, role, plan);
+        const loss = missed.length > 0 ? ` (not set: ${missed.join("; ")})` : "";
         return {
-            result: { id: role.id, name: role.name, color: role.hexColor, position: role.position },
+            result: { id: role.id, name: role.name, color: role.hexColor, position: role.position, missed },
             inverse: { verb: "role:delete", args: { id: role.id } },
-            summary: `created role ${tagRole(role.id)} \`${role.id}\``,
+            summary: `created role ${tagRole(role.id)} \`${role.id}\`${loss}`,
         };
     },
 });
@@ -147,6 +152,7 @@ export const roleDelete = defineVerb({
             hoist: role.hoist,
             mentionable: role.mentionable,
             position: role.position,
+            overwrites: await fetchRoleOverwrites(guild, role.id),
             memberCount,
             description: `delete role "${role.name}"${memberSuffix}`,
         };
@@ -155,12 +161,10 @@ export const roleDelete = defineVerb({
         const role = await fetchRole(await bridge.getGuild(), plan.id);
         await role.delete("csdiscord role:delete");
         const canRestore = plan.memberCount === 0;
-        const { name, color, permsBits: perms, hoist, mentionable } = plan;
-        const restore = { verb: "role:create", args: { name, color, perms, hoist, mentionable } };
         const state = canRestore ? "restorable" : "no inverse: it had members";
         return {
             result: { id: plan.id, name: plan.name },
-            inverse: canRestore ? restore : null,
+            inverse: canRestore ? roleRecreationOf(plan) : null,
             summary: `deleted role \`${plan.name}\` \`${plan.id}\` (${state})`,
         };
     },

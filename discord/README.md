@@ -161,6 +161,8 @@ A verb takes rights by name, separated by commas: `csdiscord role:create --name 
 
 `channel:create` and `category:create` take the flag `--rights`, a JSON list of overwrites: `[{"targetId":"67890","targetType":"role","allowBits":"","denyBits":"ViewChannel"}]`. `targetType` is `role` or `member`. A new channel holds the rights of its category as well, and its own overwrite counts where both name one target.
 
+`role:create` takes `--overwrites`, a JSON list with `channelId`, `allowBits` and `denyBits`. The role is created first. Its position and its overwrites follow, one call each, and the result lists each one the server refused under `missed`.
+
 ## Brand
 
 A `brand` block in `guild.declaration.json`, or a `brand.json`, gives the audit posts a colour per tone, a footer, an author and a thumbnail. The tones are `default`, `info`, `success`, `warning` and `error`. Embeds a person writes in `messages[].embed` keep their own form.

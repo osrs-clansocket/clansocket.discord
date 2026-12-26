@@ -10,7 +10,8 @@ import {
     type Role,
 } from "discord.js";
 import { CHANNEL_LABELS as TYPE_LABEL } from "../../core/constants/channel.constants.ts";
-import { exactRights } from "../../core/rules/permission.rule.ts";
+import { isPresent } from "../../core/rules/difference.rule.ts";
+import { exactRights, type RoleOverwrite } from "../../core/rules/permission.rule.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
 import type {
     GuildState,
@@ -172,6 +173,15 @@ export async function fetchCategoryRights(guild: Guild, id: string | null): Prom
 
 export async function fetchExactRights(guild: Guild, ch: GuildBasedChannel): Promise<StateOverwrite[]> {
     return ch.isThread() ? [] : exactRights(await fetchCategoryRights(guild, ch.parentId), overwritesOf(ch));
+}
+
+export async function fetchRoleOverwrites(guild: Guild, roleId: string): Promise<RoleOverwrite[]> {
+    const channels = await guild.channels.fetch(undefined, { force: true });
+    return [...channels.values()].filter(isPresent).flatMap((ch) =>
+        overwritesOf(ch)
+            .filter((held) => held.targetId === roleId)
+            .map(({ allowBits, denyBits }) => ({ channelId: ch.id, allowBits, denyBits })),
+    );
 }
 
 export async function fetchPlacedChannel(

@@ -1,5 +1,6 @@
 import type { Role, RoleEditOptions } from "discord.js";
 import { FieldEdit, isPresent } from "./difference.rule.ts";
+import type { RoleOverwrite } from "./permission.rule.ts";
 import { isHexColor } from "../predicates/colour.predicate.ts";
 import type { StateRole } from "../types/guild.types.ts";
 import type { AuditRole } from "../types/audit.types.ts";
@@ -49,6 +50,22 @@ export function diffRole(flags: RoleEditFlags, role: Role, encode: (perms: strin
     return edit;
 }
 
+export interface FormerRole {
+    name: string;
+    color: string;
+    permsBits: string;
+    hoist: boolean;
+    mentionable: boolean;
+    position: number;
+    overwrites: RoleOverwrite[];
+}
+
+export function roleRecreationOf(former: FormerRole) {
+    const { name, color, permsBits: perms, hoist, mentionable, position } = former;
+    const overwrites = former.overwrites.length > 0 ? JSON.stringify(former.overwrites) : undefined;
+    return { verb: "role:create", args: { name, color, perms, hoist, mentionable, position, overwrites } };
+}
+
 export function hexColorOf(color: string | null | undefined): `#${string}` | undefined {
     if (!color) {
         return undefined;
@@ -64,7 +81,7 @@ export function roleEditOptions(changes: Partial<RoleEdit>): RoleEditOptions {
     const hex = hexColorOf(color);
     return {
         ...rest,
-        ...(hex === undefined ? {} : { color: hex }),
+        ...(hex === undefined ? {} : { colors: { primaryColor: hex } }),
         ...(permissions === undefined ? {} : { permissions: BigInt(permissions) }),
     };
 }

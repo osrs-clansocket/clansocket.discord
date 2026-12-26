@@ -15,6 +15,9 @@ export async function applyRoleCreates(ctx: ExecutorContext): Promise<void> {
         if (result?.result.id) {
             ctx.refMap.roles[r.ref] = result.result.id;
         }
+        for (const message of result?.result.missed ?? []) {
+            ctx.errors.push({ label: `role.create:${r.ref}`, verb: "role:create", message });
+        }
     }
 }
 

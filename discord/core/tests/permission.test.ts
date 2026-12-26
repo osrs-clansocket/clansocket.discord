@@ -1,5 +1,5 @@
 import { decodePermissions, encodePermissions, listPermissionNames } from "../converters/permission.converter.ts";
-import { creationRights, exactRights, rightsOf } from "../rules/permission.rule.ts";
+import { creationRights, exactRights, rightsOf, roleOverwritesOf } from "../rules/permission.rule.ts";
 import { recreationOf } from "../rules/channel.rule.ts";
 import { describe, expect, it } from "vitest";
 
@@ -84,5 +84,11 @@ describe("the rights a channel is created with", () => {
         expect(() => rightsOf(JSON.stringify([{ ...hidden, targetType: "Role" }]))).toThrow("--rights must be");
         expect(() => rightsOf('[{"targetId":"1"}]')).toThrow("--rights must be");
         expect(() => rightsOf("{}")).toThrow("--rights must be");
+    });
+
+    it("of a role by channel are read from their text, and an entry with a missing field throws", () => {
+        const held = { allowBits: "0", channelId: "CH1", denyBits: String(VIEW_CHANNEL) };
+        expect(roleOverwritesOf(JSON.stringify([held]))).toEqual([held]);
+        expect(() => roleOverwritesOf('[{"channelId":"CH1"}]')).toThrow("--overwrites must be");
     });
 });
