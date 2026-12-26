@@ -126,9 +126,7 @@ export interface ChannelTarget {
     channelId: string | null;
 }
 
-export interface PermissionSet {
-    channel: string;
-    channelId: string | null;
+export interface PermissionSet extends ChannelTarget {
     role: string;
     roleId: string | null;
     targetType: "role";
@@ -140,9 +138,7 @@ export interface PermissionSet {
     priorDeny: string | null;
 }
 
-export interface MessageSend {
-    channel: string;
-    channelId: string | null;
+export interface MessageSend extends ChannelTarget {
     content: string | null;
     embed: unknown;
     components: unknown;
@@ -169,10 +165,8 @@ export interface RoleDelete extends NamedEntity {
     reason?: string;
 }
 
-export interface WebhookCreate {
+export interface WebhookCreate extends ChannelTarget {
     ref: string;
-    channel: string;
-    channelId: string | null;
     name: string;
 }
 
