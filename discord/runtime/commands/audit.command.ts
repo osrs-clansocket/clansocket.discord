@@ -1,6 +1,7 @@
 import type { APIEmbed } from "discord.js";
 import { writeJson } from "./guild.capture.command.ts";
-import { readConfig, requireValid } from "./guild.difference.command.ts";
+import { requireValid } from "./guild.difference.command.ts";
+import { readConfig } from "../readers/preset.reader.ts";
 import { validateConfig } from "../../core/validators/guild.validator.ts";
 import { capField } from "../../core/formatters/markup.formatter.ts";
 import { extractFullState, type CaptureState } from "../extractors/guild.extractor.ts";

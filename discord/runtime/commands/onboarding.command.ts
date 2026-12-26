@@ -2,7 +2,7 @@ import type { GuildOnboardingMode, GuildOnboardingPromptData } from "discord.js"
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import type { StateOnboarding } from "../../core/types/guild.types.ts";
 import { fetchOnboarding } from "../readers/guild.reader.ts";
-import { readJsonFile } from "./guild.difference.command.ts";
+import { readJsonFile } from "../readers/preset.reader.ts";
 
 interface OnboardingPayload {
     mode?: GuildOnboardingMode;

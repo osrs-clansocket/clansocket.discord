@@ -1,8 +1,7 @@
-import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
 import { validateConfig } from "../../core/validators/guild.validator.ts";
 import { validatePatchConfig } from "../../core/validators/reference.validator.ts";
 import { fetchCurrentState } from "../readers/guild.reader.ts";
+import { readConfig } from "../readers/preset.reader.ts";
 import { computeDiff } from "../../core/builders/difference.builder.ts";
 import { executeDiff } from "../orchestrators/difference.orchestrator.ts";
 import { summarizeOps } from "../../core/formatters/operation.formatter.ts";
@@ -11,7 +10,7 @@ import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { APPLY_REFUSES_PRESET, PATCH_GATE_MODE_PATCH } from "../../presentation/strings/preset.strings.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
 import type { Diff, FailedOp } from "../../core/types/difference.types.ts";
-import type { GuildConfig, RefMap } from "../../core/types/preset.types.ts";
+import type { RefMap } from "../../core/types/preset.types.ts";
 
 interface DiffOutcome {
     valid?: boolean;
@@ -41,27 +40,6 @@ function validated(configPath: string, summary: string) {
 function converged(summary: string) {
     const result: DiffOutcome = { opsApplied: 0, errors: 0 };
     return { result, inverse: null, summary };
-}
-
-export function readJsonFile<T>(verb: string, raw: string | undefined, flag = "config"): { path: string; config: T } {
-    if (!raw) {
-        throw new Error(`${verb} requires --${flag} <path>`);
-    }
-    const path = resolve(process.cwd(), raw);
-    if (!existsSync(path)) {
-        throw new Error(`config file not found at ${path}`);
-    }
-    try {
-        const config: T = JSON.parse(readFileSync(path, "utf8"));
-        return { path, config };
-    } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        throw new Error(`config file is not valid JSON: ${reason}`, { cause: err });
-    }
-}
-
-export function readConfig(verb: string, raw: string | undefined): { path: string; config: GuildConfig } {
-    return readJsonFile<GuildConfig>(verb, raw);
 }
 
 export function requireValid(label: string, validation: { valid: boolean; errors: string[] }): void {

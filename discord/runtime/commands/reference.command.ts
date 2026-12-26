@@ -1,6 +1,6 @@
 import { collectExternalIds } from "../../core/resolvers/reference.resolver.ts";
 import { writeJson } from "./guild.capture.command.ts";
-import { readConfig } from "./guild.difference.command.ts";
+import { readConfig } from "../readers/preset.reader.ts";
 import { readRefs, refsLocation } from "../storage/reference.storage.ts";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import type { RefMap } from "../../core/types/preset.types.ts";
