@@ -10,6 +10,7 @@ import {
     type Role,
 } from "discord.js";
 import { CHANNEL_LABELS as TYPE_LABEL } from "../../core/constants/channel.constants.ts";
+import { exactRights } from "../../core/rules/permission.rule.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
 import type {
     GuildState,
@@ -156,6 +157,21 @@ export async function fetchChannel(guild: Guild, id: string, kind = "channel"): 
         throw new Error(`${kind} ${id} not found`);
     }
     return ch;
+}
+
+export async function fetchCategoryRights(guild: Guild, id: string | null): Promise<StateOverwrite[]> {
+    if (id === null) {
+        return [];
+    }
+    const category = await guild.channels.fetch(id, { force: true });
+    if (!category || category.isThread()) {
+        throw new Error(`category ${id} not found`);
+    }
+    return overwritesOf(category);
+}
+
+export async function fetchExactRights(guild: Guild, ch: GuildBasedChannel): Promise<StateOverwrite[]> {
+    return ch.isThread() ? [] : exactRights(await fetchCategoryRights(guild, ch.parentId), overwritesOf(ch));
 }
 
 export async function fetchPlacedChannel(

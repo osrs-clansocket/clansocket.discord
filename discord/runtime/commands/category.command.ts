@@ -2,7 +2,8 @@ import { ChannelType, type Guild } from "discord.js";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { tagChannel } from "../../core/formatters/markup.formatter.ts";
 import { FieldEdit, flagBoolean, isPresent, noOpEditResult } from "../../core/rules/difference.rule.ts";
-import { fetchChannel, fetchPlacedChannel } from "../readers/guild.reader.ts";
+import { creationRights, rightsOf } from "../../core/rules/permission.rule.ts";
+import { fetchCategoryRights, fetchChannel, fetchPlacedChannel } from "../readers/guild.reader.ts";
 
 export const categoryCreate = defineVerb({
     meta: {
@@ -17,6 +18,7 @@ export const categoryCreate = defineVerb({
                 description: "category name (emoji-prefixed Title Case per workspace convention)",
             },
             { name: "position", type: "number", description: "category position; defaults to end" },
+            { name: "rights", type: "string", description: "JSON array of overwrites" },
         ],
         examples: [
             'csdiscord category:create --name "📢Updates"',
@@ -33,6 +35,7 @@ export const categoryCreate = defineVerb({
             action: "create category",
             name: flags.name,
             position,
+            rights: flags.rights ? rightsOf(flags.rights) : [],
             description: `create category "${flags.name}"${positionSuffix}`,
         };
     },
@@ -42,6 +45,7 @@ export const categoryCreate = defineVerb({
             name: plan.name,
             type: ChannelType.GuildCategory,
             ...(plan.position === null ? {} : { position: plan.position }),
+            ...(plan.rights.length > 0 ? { permissionOverwrites: creationRights([], plan.rights) } : {}),
         });
         return {
             result: { id: cat.id, name: cat.name, position: cat.rawPosition },
@@ -145,6 +149,7 @@ export const categoryDelete = defineVerb({
             id: flags.id,
             name: cat.name,
             position: cat.rawPosition,
+            rights: await fetchCategoryRights(guild, cat.id),
             childCount: childIds.length,
             children: childIds,
             cascade,
@@ -161,7 +166,8 @@ export const categoryDelete = defineVerb({
         }
         const cat = await fetchChannel(guild, plan.id, "category");
         await cat.delete("csdiscord category:delete");
-        const restore = { verb: "category:create", args: { name: plan.name, position: plan.position } };
+        const rights = plan.rights.length > 0 ? JSON.stringify(plan.rights) : undefined;
+        const restore = { verb: "category:create", args: { name: plan.name, position: plan.position, rights } };
         return {
             result: { id: plan.id, name: plan.name, childrenDeleted: plan.cascade ? plan.children.length : 0 },
             inverse: plan.childCount === 0 ? restore : null,

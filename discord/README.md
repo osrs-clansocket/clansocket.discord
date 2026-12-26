@@ -159,6 +159,8 @@ The refs make a rename an edit in place. A renamed channel, role or webhook keep
 
 A verb takes rights by name, separated by commas: `csdiscord role:create --name Mod --perms ManageMessages,KickMembers --apply`. The names are those of `PermissionsBitField.Flags` in `discord.js`. `encodePermissions`, `decodePermissions` and `listPermissionNames` convert them in the library.
 
+`channel:create` and `category:create` take the flag `--rights`, a JSON list of overwrites: `[{"targetId":"67890","targetType":"role","allowBits":"","denyBits":"ViewChannel"}]`. `targetType` is `role` or `member`. A new channel holds the rights of its category as well, and its own overwrite counts where both name one target.
+
 ## Brand
 
 A `brand` block in `guild.declaration.json`, or a `brand.json`, gives the audit posts a colour per tone, a footer, an author and a thumbnail. The tones are `default`, `info`, `success`, `warning` and `error`. Embeds a person writes in `messages[].embed` keep their own form.

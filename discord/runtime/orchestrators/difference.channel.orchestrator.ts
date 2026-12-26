@@ -3,6 +3,7 @@ import { channelCreate, channelEdit } from "../commands/channel.command.ts";
 import { PENDING } from "../../core/rules/difference.rule.ts";
 import type { ChannelChanges, ExecutorContext } from "../../core/types/difference.types.ts";
 import type { RefMap } from "../../core/types/preset.types.ts";
+import { createdRights } from "./difference.permission.orchestrator.ts";
 
 export async function applyCategoryCreates(ctx: ExecutorContext): Promise<void> {
     for (const c of ctx.diff.categories.create) {
@@ -16,9 +17,20 @@ export async function applyCategoryCreates(ctx: ExecutorContext): Promise<void> 
     }
 }
 
-export async function applyChannelCreates(ctx: ExecutorContext): Promise<void> {
+export async function applyChannelCreates(ctx: ExecutorContext, unset: ReadonlySet<string>): Promise<void> {
     for (const ch of ctx.diff.channels.create) {
         const parentId = ch.parentRef ? ctx.refMap.categories[ch.parentRef] : null;
+        const rights = createdRights(ctx, ch);
+        const isCategoryReady = !ch.parentRef || (Boolean(parentId) && !unset.has(parentId ?? ""));
+        if (!rights || !isCategoryReady) {
+            const cause = rights ? `the category "${ch.parentRef}" is missing or lacks a right` : "a role is unknown";
+            ctx.errors.push({
+                label: `channel.create:${ch.ref}`,
+                verb: "channel:create",
+                message: `not created: ${cause}`,
+            });
+            continue;
+        }
         const result = await ctx.run(`channel.create:${ch.ref}`, channelCreate, {
             name: ch.name,
             type: ch.type,
@@ -26,6 +38,7 @@ export async function applyChannelCreates(ctx: ExecutorContext): Promise<void> {
             topic: ch.topic ?? undefined,
             slowmode: ch.slowmode ?? undefined,
             nsfw: ch.nsfw,
+            rights: rights.length > 0 ? JSON.stringify(rights) : undefined,
         });
         if (result?.result.id) {
             ctx.refMap.channels[ch.ref] = result.result.id;

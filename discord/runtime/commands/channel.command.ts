@@ -1,11 +1,12 @@
 import type { GuildBasedChannel } from "discord.js";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { CHANNEL_TYPES, CHANNEL_LABELS, THREAD_LABELS } from "../../core/constants/channel.constants.ts";
-import { channelEditOf, channelTypeOf } from "../../core/rules/channel.rule.ts";
+import { channelEditOf, channelTypeOf, recreationOf } from "../../core/rules/channel.rule.ts";
 import { tagChannel } from "../../core/formatters/markup.formatter.ts";
 import { flagBoolean, isPresent, noOpEditResult } from "../../core/rules/difference.rule.ts";
+import { creationRights, rightsOf } from "../../core/rules/permission.rule.ts";
 import type { ChannelEdit } from "../../core/types/difference.types.ts";
-import { fetchChannel } from "../readers/guild.reader.ts";
+import { fetchCategoryRights, fetchChannel, fetchExactRights } from "../readers/guild.reader.ts";
 
 const LIST_LABELS: Record<number, string> = { ...CHANNEL_LABELS, ...THREAD_LABELS };
 
@@ -31,6 +32,7 @@ export const channelCreate = defineVerb({
             { name: "topic", type: "string", description: "channel topic / description" },
             { name: "slowmode", type: "number", description: "slowmode rate-limit in seconds" },
             { name: "nsfw", type: "boolean", description: "mark channel as NSFW" },
+            { name: "rights", type: "string", description: "JSON array of overwrites, joined with the category's" },
         ],
         examples: [
             'csdiscord channel:create --name "🚀release-notes" --type text --parent 12345',
@@ -52,11 +54,13 @@ export const channelCreate = defineVerb({
             topic: flags.topic ?? null,
             slowmode: isPresent(flags.slowmode) ? Number(flags.slowmode) : null,
             nsfw: flagBoolean(flags.nsfw),
+            rights: flags.rights ? rightsOf(flags.rights) : [],
             description: `create ${type} channel "${flags.name}"${parentSuffix}`,
         };
     },
     async apply({ bridge, plan }) {
         const guild = await bridge.getGuild();
+        const category = plan.rights.length > 0 ? await fetchCategoryRights(guild, plan.parentId) : [];
         const ch = await guild.channels.create({
             name: plan.name,
             type: channelTypeOf(plan.type),
@@ -64,6 +68,7 @@ export const channelCreate = defineVerb({
             ...(plan.topic ? { topic: plan.topic } : {}),
             ...(plan.slowmode === null ? {} : { rateLimitPerUser: plan.slowmode }),
             ...(plan.nsfw ? { nsfw: true } : {}),
+            ...(plan.rights.length > 0 ? { permissionOverwrites: creationRights(category, plan.rights) } : {}),
         });
         return {
             result: { id: ch.id, name: ch.name, type: plan.type, parentId: ch.parentId, position: ch.rawPosition },
@@ -167,7 +172,7 @@ async function recentMessageCount(ch: GuildBasedChannel): Promise<number> {
 export const channelDelete = defineVerb({
     meta: {
         name: "channel:delete",
-        summary: "delete a channel (inverse restores topology shape; message history NOT restored)",
+        summary: "delete a channel (inverse restores its place and rights; message history NOT restored)",
         destructive: true,
         flags: [{ name: "id", type: "string", required: true, description: "channel id" }],
         examples: ["csdiscord channel:delete --id 12345", "csdiscord channel:delete --id 12345 --apply"],
@@ -176,7 +181,8 @@ export const channelDelete = defineVerb({
         if (!flags.id) {
             throw new Error("channel:delete requires --id");
         }
-        const ch = await fetchChannel(await bridge.getGuild(), flags.id);
+        const guild = await bridge.getGuild();
+        const ch = await fetchChannel(guild, flags.id);
         const messageCount = await recentMessageCount(ch);
         const history = messageCount > 0 ? " (has message history: inverse will not restore messages)" : "";
         return {
@@ -188,6 +194,7 @@ export const channelDelete = defineVerb({
             topic: "topic" in ch ? (ch.topic ?? null) : null,
             slowmode: "rateLimitPerUser" in ch ? (ch.rateLimitPerUser ?? null) : null,
             nsfw: "nsfw" in ch ? ch.nsfw : false,
+            rights: await fetchExactRights(guild, ch),
             messageCount,
             description: `delete #${ch.name}${history}`,
         };
@@ -196,22 +203,9 @@ export const channelDelete = defineVerb({
         const ch = await fetchChannel(await bridge.getGuild(), plan.id);
         await ch.delete("csdiscord channel:delete");
         const canRestore = plan.messageCount === 0;
-        const inverse = canRestore
-            ? {
-                  verb: "channel:create",
-                  args: {
-                      name: plan.name,
-                      type: plan.type,
-                      parent: plan.parentId ?? undefined,
-                      topic: plan.topic ?? undefined,
-                      slowmode: plan.slowmode ?? undefined,
-                      nsfw: plan.nsfw,
-                  },
-              }
-            : null;
         return {
             result: { id: plan.id, name: plan.name },
-            inverse,
+            inverse: canRestore ? recreationOf(plan) : null,
             summary: canRestore
                 ? `deleted channel \`${plan.name}\` \`${plan.id}\` (topology-restorable)`
                 : `deleted channel \`${plan.name}\` \`${plan.id}\` (no inverse: it had message history)`,

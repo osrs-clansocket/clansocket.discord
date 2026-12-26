@@ -50,7 +50,8 @@ function diffChannelEntry(ch: ConfigChannel, current: StateChannel, placement: P
     const desiredType = ch.type ?? "";
     const typeChanged = desiredType !== "" && desiredType !== current.type;
     if (typeChanged && !isCompatibleTypeChange(current.type, desiredType)) {
-        diff.channels.create.push(buildChannelCreate(ch, placement.parentRef, current.id));
+        const creation = buildChannelCreate(ch, placement.parentRef, current.id);
+        diff.channels.create.push({ ...creation, formerRights: current.overwrites });
         diff.delete.channels.push({
             id: current.id,
             name: current.name,

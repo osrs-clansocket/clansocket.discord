@@ -141,7 +141,11 @@ describe("channel type and parent changes", () => {
             webhooks: { gh: "WH1" },
         };
         const { diff } = computeDiff(config, state, persisted);
-        expect(diff.channels.create[0]).toMatchObject({ parentRef: "updates", replacesId: "CH1" });
+        expect(diff.channels.create[0]).toMatchObject({
+            formerRights: overwrites,
+            parentRef: "updates",
+            replacesId: "CH1",
+        });
         expect(diff.permissions.set).toHaveLength(1);
         expect(diff.permissions.set[0]).toMatchObject({ channel: "news", channelId: null, denyBits: denied });
         expect(diff.messages.send[0]).toMatchObject({ channel: "news", channelId: null });

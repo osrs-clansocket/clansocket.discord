@@ -1,7 +1,7 @@
 import type { ChannelType } from "discord.js";
 import type { Bridge } from "./bridge.types.ts";
 import type { ConfigOnboarding, PermissionList, RefMap } from "./preset.types.ts";
-import type { StateOnboarding } from "./guild.types.ts";
+import type { StateOnboarding, StateOverwrite } from "./guild.types.ts";
 import type { FlagsOf, VerbApplyResult, VerbFlag, VerbModule } from "./verb.types.ts";
 
 export interface FieldChanges {
@@ -118,6 +118,7 @@ export interface ChannelCreate {
     slowmode: number | null;
     nsfw: boolean;
     replacesId: string | null;
+    formerRights?: StateOverwrite[];
 }
 
 export interface ChannelTarget {

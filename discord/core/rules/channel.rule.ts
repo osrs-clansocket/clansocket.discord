@@ -3,7 +3,7 @@ import { CHANNEL_LABELS, CHANNEL_TYPES } from "../constants/channel.constants.ts
 import { parseJsonFlag } from "../converters/message.converter.ts";
 import { normalizeSortOrder, normalizeForumLayout, normalizeTags, normalizeReaction } from "./forum.rule.ts";
 import type { ChannelEdit, InPlaceChannelType } from "../types/difference.types.ts";
-import type { ForumReaction, ForumTag } from "../types/guild.types.ts";
+import type { ForumReaction, ForumTag, StateOverwrite } from "../types/guild.types.ts";
 import { FieldEdit } from "./difference.rule.ts";
 
 const NONE = "null";
@@ -79,6 +79,31 @@ export function channelTypeOf(label: string) {
         throw new Error(`channel:create --type must be one of: ${known}, got "${label}"`);
     }
     return type;
+}
+
+export interface FormerChannel {
+    name: string;
+    type: string;
+    parentId: string | null;
+    topic: string | null;
+    slowmode: number | null;
+    nsfw: boolean;
+    rights: StateOverwrite[];
+}
+
+export function recreationOf(former: FormerChannel) {
+    return {
+        verb: "channel:create",
+        args: {
+            name: former.name,
+            type: former.type,
+            parent: former.parentId ?? undefined,
+            topic: former.topic ?? undefined,
+            slowmode: former.slowmode ?? undefined,
+            nsfw: former.nsfw,
+            rights: former.rights.length > 0 ? JSON.stringify(former.rights) : undefined,
+        },
+    };
 }
 
 export interface ChannelEditFlags extends ForumFlags {

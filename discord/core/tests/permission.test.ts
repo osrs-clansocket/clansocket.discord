@@ -1,4 +1,6 @@
 import { decodePermissions, encodePermissions, listPermissionNames } from "../converters/permission.converter.ts";
+import { creationRights, exactRights, rightsOf } from "../rules/permission.rule.ts";
+import { recreationOf } from "../rules/channel.rule.ts";
 import { describe, expect, it } from "vitest";
 
 const NONE = BigInt(0);
@@ -52,5 +54,35 @@ describe("permission decoding", () => {
         expect(names.length).toBeGreaterThan(LEAST_FLAG_COUNT);
         expect(names).toContain("ViewChannel");
         expect(names).toContain("Administrator");
+    });
+});
+
+describe("the rights a channel is created with", () => {
+    const hidden = { allowBits: "0", denyBits: String(VIEW_CHANNEL), targetId: "1", targetType: "role" } as const;
+    const seen = { allowBits: String(VIEW_CHANNEL), denyBits: "0", targetId: "2", targetType: "member" } as const;
+
+    it("hold those of the category, and the channel's own take the place of one with the same target", () => {
+        const own = { ...seen, allowBits: "0", denyBits: String(SEND_MESSAGES) };
+        expect(creationRights([hidden, seen], [own])).toEqual([
+            { allow: NONE, deny: VIEW_CHANNEL, id: "1", type: 0 },
+            { allow: NONE, deny: SEND_MESSAGES, id: "2", type: 1 },
+        ]);
+    });
+
+    it("give a deleted channel back its own rights alone, through its text", () => {
+        const former = { name: "a", nsfw: false, parentId: "9", slowmode: null, topic: null, type: "text" };
+        const { args } = recreationOf({ ...former, rights: exactRights([seen], [hidden]) });
+        expect(creationRights([seen], rightsOf(String(args.rights)))).toEqual([
+            { allow: NONE, deny: NONE, id: "2", type: 1 },
+            { allow: NONE, deny: VIEW_CHANNEL, id: "1", type: 0 },
+        ]);
+        expect(recreationOf({ ...former, rights: [] }).args.rights).toBeUndefined();
+    });
+
+    it("are read from their text, and an entry with a missing field or an unknown target type throws", () => {
+        expect(rightsOf(JSON.stringify([hidden]))).toEqual([hidden]);
+        expect(() => rightsOf(JSON.stringify([{ ...hidden, targetType: "Role" }]))).toThrow("--rights must be");
+        expect(() => rightsOf('[{"targetId":"1"}]')).toThrow("--rights must be");
+        expect(() => rightsOf("{}")).toThrow("--rights must be");
     });
 });

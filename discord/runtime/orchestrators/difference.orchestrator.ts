@@ -14,7 +14,7 @@ import {
     applyChannelCreates,
     applyChannelUpdates,
 } from "./difference.channel.orchestrator.ts";
-import { applyPermissions } from "./difference.permission.orchestrator.ts";
+import { applyCategoryPermissions, applyChannelPermissions } from "./difference.permission.orchestrator.ts";
 import { applyGuild } from "./difference.guild.orchestrator.ts";
 import { applyOnboarding } from "./difference.onboarding.orchestrator.ts";
 import { applyMessages } from "./difference.message.orchestrator.ts";
@@ -63,27 +63,31 @@ async function persistRefsFromLive(bridge: Bridge, refMap: RefMap): Promise<void
     writeRefs(pruneRefs(refMap, liveState), { guildId: bridge.config.guildId });
 }
 
-export async function executeDiff(bridge: Bridge, diff: Diff, refMap: RefMap) {
-    const ops: AppliedOp[] = [];
-    const errors: FailedOp[] = [];
-    const run = createRunHelper(bridge, ops, errors);
-    const ctx: ExecutorContext = { bridge, diff, refMap, ops, errors, run };
-
+export async function applySections(ctx: ExecutorContext): Promise<void> {
     await applyRoleCreates(ctx);
     await applyRoleUpdates(ctx);
     await applyCategoryCreates(ctx);
     await applyCategoryUpdates(ctx);
-    await applyChannelCreates(ctx);
+    const unset = await applyCategoryPermissions(ctx);
+    await applyChannelCreates(ctx, unset);
     await applyChannelUpdates(ctx);
     await applyRolePositions(ctx);
-    await applyPermissions(ctx);
+    await applyChannelPermissions(ctx);
     await applyGuild(ctx);
     await applyOnboarding(ctx);
     await applyMessages(ctx);
     await applyWebhooks(ctx);
     await applyWebhookUpdates(ctx);
     await applyDeletes(ctx);
+}
 
+export async function executeDiff(bridge: Bridge, diff: Diff, refMap: RefMap) {
+    const ops: AppliedOp[] = [];
+    const errors: FailedOp[] = [];
+    const run = createRunHelper(bridge, ops, errors);
+    const ctx: ExecutorContext = { bridge, diff, refMap, ops, errors, run };
+
+    await applySections(ctx);
     await persistRefsFromLive(bridge, refMap);
 
     const audit = await postAuditSummary(ctx);
