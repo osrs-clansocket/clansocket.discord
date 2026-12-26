@@ -55,8 +55,8 @@ export interface ChannelEdit {
     parent?: string | null;
     type?: InPlaceChannelType;
     availableTags?: ForumTagEdit[];
-    defaultReactionEmoji?: ForumReactionEdit;
-    defaultSortOrder?: number;
+    defaultReactionEmoji?: ForumReactionEdit | null;
+    defaultSortOrder?: number | null;
     defaultForumLayout?: number;
 }
 
@@ -117,6 +117,12 @@ export interface ChannelCreate {
     topic: string | null;
     slowmode: number | null;
     nsfw: boolean;
+    replacesId: string | null;
+}
+
+export interface ChannelTarget {
+    channel: string;
+    channelId: string | null;
 }
 
 export interface PermissionSet {
@@ -150,6 +156,7 @@ export interface NamedEntity {
 export interface ChannelDelete extends NamedEntity {
     hasMessages: boolean;
     reason?: string;
+    replacedBy?: string;
 }
 
 export interface CategoryDelete extends NamedEntity {

@@ -65,10 +65,23 @@ export interface StateWebhook {
     channelId: string;
 }
 
+export interface StatePromptOption {
+    id: string;
+    title: string;
+    description: string | null;
+    emoji: string | null;
+    channelIds: string[];
+    roleIds: string[];
+}
+
 export type StatePrompt = {
     id: string;
     title: string;
     type: number;
+    singleSelect: boolean;
+    required: boolean;
+    inOnboarding: boolean;
+    options: StatePromptOption[];
 };
 
 export interface StateOnboarding {

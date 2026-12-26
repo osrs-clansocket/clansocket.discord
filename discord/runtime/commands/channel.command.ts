@@ -111,9 +111,9 @@ export const channelEdit = defineVerb({
             {
                 name: "defaultReaction",
                 type: "string",
-                description: "forum default reaction: JSON {id?, name?} (unicode: name=emoji)",
+                description: "forum default reaction: JSON {id?, name?} (unicode: name=emoji), or null for none",
             },
-            { name: "defaultSort", type: "string", description: "forum sort: latest | creation" },
+            { name: "defaultSort", type: "string", description: "forum sort: latest | creation | null for none" },
             { name: "defaultLayout", type: "string", description: "forum layout: list | gallery | notset" },
         ],
         examples: [

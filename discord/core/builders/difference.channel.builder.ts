@@ -22,7 +22,7 @@ function isCompatibleTypeChange(from: string, to: string): boolean {
     return COMPATIBLE_TYPE_PAIRS.has(`${from}>${to}`);
 }
 
-function buildChannelCreate(ch: ConfigChannel, parentRef: string | null): ChannelCreate {
+function buildChannelCreate(ch: ConfigChannel, parentRef: string | null, replacesId: string | null): ChannelCreate {
     return {
         ref: ch.ref,
         name: ch.name,
@@ -31,6 +31,7 @@ function buildChannelCreate(ch: ConfigChannel, parentRef: string | null): Channe
         topic: ch.topic ?? null,
         slowmode: ch.slowmode ?? null,
         nsfw: Boolean(ch.nsfw),
+        replacesId,
     };
 }
 
@@ -49,8 +50,14 @@ function diffChannelEntry(ch: ConfigChannel, current: StateChannel, placement: P
     const desiredType = ch.type ?? "";
     const typeChanged = desiredType !== "" && desiredType !== current.type;
     if (typeChanged && !isCompatibleTypeChange(current.type, desiredType)) {
-        diff.channels.create.push(buildChannelCreate(ch, placement.parentRef));
-        diff.delete.channels.push({ id: current.id, name: current.name, hasMessages: false, reason: "type-change" });
+        diff.channels.create.push(buildChannelCreate(ch, placement.parentRef, current.id));
+        diff.delete.channels.push({
+            id: current.id,
+            name: current.name,
+            hasMessages: false,
+            reason: "type-change",
+            replacedBy: ch.ref,
+        });
         return;
     }
     const changes = channelDiff(ch, current, placement.parentId, placement.pendingParentRef);
@@ -66,9 +73,9 @@ function diffChannels(channels: ConfigChannel[], placement: Placement, section: 
     for (const ch of channels) {
         const currentCh = findById(section.state.channels, section.refMap.channels[ch.ref]);
         if (currentCh) {
-            diffChannelEntry(ch, currentCh, { ...placement, parentRef: ch.ref }, section.diff);
+            diffChannelEntry(ch, currentCh, placement, section.diff);
         } else {
-            section.diff.channels.create.push(buildChannelCreate(ch, placement.parentRef));
+            section.diff.channels.create.push(buildChannelCreate(ch, placement.parentRef, null));
         }
     }
 }

@@ -1,7 +1,7 @@
 import { isSnowflake } from "../predicates/snowflake.predicate.ts";
 import type { ConfigEntity, GuildConfig, RefMap } from "../types/preset.types.ts";
 import type { LookupState, ParentedRow } from "../types/guild.types.ts";
-import type { NamedEntity } from "../types/difference.types.ts";
+import type { ChannelCreate, ChannelTarget, NamedEntity } from "../types/difference.types.ts";
 
 export type EntityKind = "roles" | "categories" | "channels" | "webhooks";
 
@@ -51,6 +51,11 @@ export function resolveChannel(ref: string, refMap: RefMap, state: LookupState):
     }
     const byName = state.channels.find((c) => c.name === ref) ?? state.categories.find((c) => c.name === ref);
     return byName ? byName.id : null;
+}
+
+export function followReplaced(target: ChannelTarget, created: ChannelCreate[]): ChannelTarget {
+    const made = created.find((c) => c.replacesId !== null && c.replacesId === target.channelId);
+    return made ? { channel: made.ref, channelId: null } : target;
 }
 
 export function resolveRole(ref: string, refMap: RefMap, state: LookupState): string | null {

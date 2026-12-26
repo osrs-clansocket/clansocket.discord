@@ -80,7 +80,16 @@ describe("renderApplySummary fields", () => {
         const diff = emptyDiff();
         diff.roles.create = [roleCreate("Test", "test-role")];
         diff.channels.create = [
-            { name: "test", ref: "test-ch", type: "text", parentRef: null, topic: null, slowmode: null, nsfw: false },
+            {
+                name: "test",
+                ref: "test-ch",
+                type: "text",
+                parentRef: null,
+                topic: null,
+                slowmode: null,
+                nsfw: false,
+                replacesId: null,
+            },
         ];
         const refMap = refs({ channels: { "test-ch": "456" }, roles: { "test-role": "123" } });
         const embed = renderApplySummary({ diff, errors: [], ops: [], refMap }).embeds[0];

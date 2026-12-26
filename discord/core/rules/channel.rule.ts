@@ -1,8 +1,12 @@
-import { ChannelType, type GuildBasedChannel } from "discord.js";
+import { ChannelType, ForumLayoutType, type GuildBasedChannel } from "discord.js";
 import { CHANNEL_LABELS, CHANNEL_TYPES } from "../constants/channel.constants.ts";
+import { parseJsonFlag } from "../converters/message.converter.ts";
 import { normalizeSortOrder, normalizeForumLayout, normalizeTags, normalizeReaction } from "./forum.rule.ts";
 import type { ChannelEdit, InPlaceChannelType } from "../types/difference.types.ts";
+import type { ForumReaction, ForumTag } from "../types/guild.types.ts";
 import { FieldEdit } from "./difference.rule.ts";
+
+const NONE = "null";
 
 const IN_PLACE_TYPES: ReadonlyMap<string, InPlaceChannelType> = new Map([
     ["text", ChannelType.GuildText],
@@ -16,39 +20,33 @@ export interface ForumFlags {
     defaultLayout?: string | undefined;
 }
 
-function parsedJson(value: string | undefined): unknown {
-    if (value === undefined) {
-        return null;
-    }
-    try {
-        return JSON.parse(value);
-    } catch {
-        return null;
-    }
+function formerTags(current: ForumTag[], wanted: ForumTag[]): string {
+    const kept = new Set(wanted.map((tag) => tag.id));
+    return JSON.stringify(
+        normalizeTags(current).map(({ id, ...tag }) => (id !== undefined && kept.has(id) ? { ...tag, id } : tag)),
+    );
 }
 
-function applySortAndLayout(changes: Partial<ChannelEdit>, flags: ForumFlags): void {
-    const sortVal = normalizeSortOrder(flags.defaultSort);
-    if (sortVal !== null) {
-        changes.defaultSortOrder = sortVal;
-    }
-    const layoutVal = normalizeForumLayout(flags.defaultLayout);
-    if (layoutVal !== null) {
-        changes.defaultForumLayout = layoutVal;
-    }
+function applySortAndLayout(edit: FieldEdit<ChannelEdit>, flags: ForumFlags, ch: GuildBasedChannel): void {
+    const sort = flags.defaultSort === NONE ? null : (normalizeSortOrder(flags.defaultSort) ?? undefined);
+    edit.nullable("defaultSortOrder", sort, "defaultSortOrder" in ch ? ch.defaultSortOrder : null, "defaultSort");
+    const layout = "defaultForumLayout" in ch ? ch.defaultForumLayout : ForumLayoutType.NotSet;
+    edit.field("defaultForumLayout", normalizeForumLayout(flags.defaultLayout), layout, "defaultLayout");
 }
 
-export function applyForumEdits(changes: Partial<ChannelEdit>, flags: ForumFlags): void {
-    const tags = parsedJson(flags.tags);
+export function applyForumEdits(edit: FieldEdit<ChannelEdit>, flags: ForumFlags, ch: GuildBasedChannel): void {
+    const tags = parseJsonFlag<ForumTag[]>(flags.tags, "tags");
     if (Array.isArray(tags)) {
-        changes.availableTags = normalizeTags(tags);
+        edit.changes.availableTags = normalizeTags(tags);
+        edit.prior["tags"] = formerTags("availableTags" in ch ? ch.availableTags : [], tags);
     }
-    const reaction = parsedJson(flags.defaultReaction);
-    const normalized = typeof reaction === "object" && reaction !== null ? normalizeReaction(reaction) : null;
-    if (normalized) {
-        changes.defaultReactionEmoji = { id: normalized.id, name: normalized.name };
+    if (flags.defaultReaction !== undefined) {
+        const reaction = parseJsonFlag<ForumReaction>(flags.defaultReaction, "defaultReaction");
+        const current = "defaultReactionEmoji" in ch ? ch.defaultReactionEmoji : null;
+        edit.changes.defaultReactionEmoji = normalizeReaction(reaction);
+        edit.prior["defaultReaction"] = JSON.stringify(normalizeReaction(current));
     }
-    applySortAndLayout(changes, flags);
+    applySortAndLayout(edit, flags, ch);
 }
 
 export function applyTypeEdit(edit: FieldEdit<ChannelEdit>, desired: string | undefined, currentType: number): void {
@@ -104,8 +102,8 @@ export function channelEditOf(flags: ChannelEditFlags, ch: GuildBasedChannel): F
     edit.field("rateLimitPerUser", flags.slowmode, slowmodeOf(ch), "slowmode");
     edit.field("nsfw", flags.nsfw, "nsfw" in ch ? ch.nsfw : false);
     edit.field("position", flags.position, "rawPosition" in ch ? ch.rawPosition : 0);
-    edit.nullable("parent", flags.parent === "null" ? null : flags.parent, ch.parentId);
+    edit.nullable("parent", flags.parent === NONE ? null : flags.parent, ch.parentId);
     applyTypeEdit(edit, flags.type, ch.type);
-    applyForumEdits(edit.changes, flags);
+    applyForumEdits(edit, flags, ch);
     return edit;
 }

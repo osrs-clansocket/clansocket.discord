@@ -31,7 +31,7 @@ function emptyDiff(config: GuildConfig, state: GuildState): Diff {
         channels: { create: [], update: [] },
         permissions: { set: [] },
         guild: computeGuildDiff(config, state),
-        onboarding: computeOnboardingDiff(config, state),
+        onboarding: null,
         messages: { send: [], skipped: [] },
         delete: { channels: [], categories: [], roles: [] },
         webhooks: { create: [], update: [] },
@@ -50,6 +50,7 @@ export function computeDiff(
     computeCategoriesDiff(config, state, refMap, diff);
     computeRootChannelsDiff(config, state, refMap, diff);
     computePermissionsDiff(config, state, refMap, diff);
+    computeOnboardingDiff(config, state, refMap, diff);
     computeMessagesDiff(config, state, refMap, diff);
     computeWebhooksDiff(config, state, refMap, diff);
     computeDeleteDiff(config, state, diff);

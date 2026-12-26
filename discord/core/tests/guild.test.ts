@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeDiff } from "../builders/difference.builder.ts";
 import { slugify } from "../formatters/slug.formatter.ts";
 import { stateToConfig } from "../generators/guild.generator.ts";
 import type { GuildState, StateChannel, StateGuild, StateRole } from "../types/guild.types.ts";
@@ -190,6 +191,37 @@ describe("stateToConfig options", () => {
 
     it("skipOverwrites=true omits permissions", () => {
         expect(stateToConfig(minimalState(), { includeOverwrites: false }).permissions).toHaveLength(0);
+    });
+});
+
+describe("stateToConfig onboarding", () => {
+    it("names channels and roles by reference, and differs in nothing from the server it was read from", () => {
+        const state = minimalState();
+        const answer = {
+            channelIds: ["CH1"],
+            description: "notes",
+            emoji: "💡",
+            id: "O1",
+            roleIds: ["R1"],
+            title: "Using",
+        };
+        const prompt = { inOnboarding: true, required: false, singleSelect: true, title: "Why?", type: 0 };
+        state.onboarding = {
+            defaultChannelIds: ["CH2"],
+            enabled: true,
+            mode: 0,
+            prompts: [{ ...prompt, id: "P1", options: [answer] }],
+        };
+        const config = stateToConfig(state);
+        const found = item(item(config.onboarding?.prompts).options);
+        expect(found).toEqual({
+            channels: [RELEASE_NOTES_SLUG],
+            description: "notes",
+            emoji: "💡",
+            roles: ["admin"],
+            title: "Using",
+        });
+        expect(computeDiff(config, state, null).diff.onboarding).toBeNull();
     });
 });
 

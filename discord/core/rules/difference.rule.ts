@@ -7,14 +7,10 @@ import type {
     RoleChanges,
     WebhookChanges,
 } from "../types/difference.types.ts";
-import type {
-    ConfigCategory,
-    ConfigChannel,
-    ConfigOnboarding,
-    ConfigRole,
-    ConfigWebhook,
-} from "../types/preset.types.ts";
-import type { StateCategory, StateChannel, StateOnboarding, StateRole, StateWebhook } from "../types/guild.types.ts";
+import type { ConfigCategory, ConfigChannel, ConfigRole, ConfigWebhook } from "../types/preset.types.ts";
+import type { StateCategory, StateChannel, StateRole, StateWebhook } from "../types/guild.types.ts";
+
+export const PENDING = "pending:";
 
 export function isPresent<T>(v: T | null | undefined): v is T {
     return v !== undefined && v !== null;
@@ -95,7 +91,7 @@ function parentChange(
     pendingParentRef: string | null | undefined,
 ): string | undefined {
     if (pendingParentRef) {
-        return `pending:${pendingParentRef}`;
+        return `${PENDING}${pendingParentRef}`;
     }
     if (desiredParentId !== undefined && desiredParentId !== current.parentId) {
         return desiredParentId ?? "null";
@@ -162,15 +158,4 @@ export function webhookDiff(
 
 export function labelOf(map: Record<string, number>, value: number, fallback: string): string {
     return Object.entries(map).find(([, n]) => n === value)?.[0] ?? fallback;
-}
-
-export function sameOnboarding(desired: ConfigOnboarding, current: StateOnboarding | null): boolean {
-    if (!current || desired.mode !== current.mode) {
-        return false;
-    }
-    if ((desired.prompts?.length ?? 0) !== current.prompts.length) {
-        return false;
-    }
-    const desiredDefaults = desired.defaultChannelIds ?? desired.defaultChannels ?? [];
-    return desiredDefaults.length === current.defaultChannelIds.length;
 }

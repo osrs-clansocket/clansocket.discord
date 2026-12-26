@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeDiff } from "../builders/difference.builder.ts";
+import { encodePermissions } from "../converters/permission.converter.ts";
 import type { GuildState, StateChannel, StateGuild } from "../types/guild.types.ts";
 
 const CHANNELS: StateChannel[] = [
@@ -120,6 +121,58 @@ describe("channel type and parent changes", () => {
         expect(diff.delete.channels).toHaveLength(1);
         expect(diff.delete.channels[0]?.reason).toBe("type-change");
         expect(diff.channels.update).toHaveLength(0);
+    });
+
+    it("a replaced channel keeps its category, its denied right, its message and its webhook", () => {
+        const denied = encodePermissions("ViewChannel").toString();
+        const state = baseState();
+        const overwrites = [{ allowBits: "0", denyBits: denied, targetId: "R1", targetType: "role" as const }];
+        state.channels = state.channels.map((ch) => (ch.id === "CH1" ? { ...ch, overwrites } : ch));
+        const config = {
+            ...updatesCategory({ name: "🚀release-notes", type: "forum" }),
+            messages: [{ channel: "🚀release-notes", content: "hello", idempotencyKey: "k" }],
+            permissions: [{ channel: "news", deny: "ViewChannel", role: "admin" }],
+            webhooks: [{ channel: "news", name: "github", ref: "gh" }],
+        };
+        const persisted = {
+            categories: { updates: "C1" },
+            channels: { news: "CH1" },
+            roles: { admin: "R1" },
+            webhooks: { gh: "WH1" },
+        };
+        const { diff } = computeDiff(config, state, persisted);
+        expect(diff.channels.create[0]).toMatchObject({ parentRef: "updates", replacesId: "CH1" });
+        expect(diff.permissions.set).toHaveLength(1);
+        expect(diff.permissions.set[0]).toMatchObject({ channel: "news", channelId: null, denyBits: denied });
+        expect(diff.messages.send[0]).toMatchObject({ channel: "news", channelId: null });
+        expect(diff.webhooks.update[0]?.changes.channel).toBe("pending:news");
+        expect(diff.delete.channels[0]?.replacedBy).toBe("news");
+    });
+
+    it("a new webhook waits for the replaced channel, and a neighbour keeps its own", () => {
+        const config = {
+            ...updatesCategory({ name: "🚀release-notes", type: "forum" }),
+            messages: [{ channel: "rules", content: "hello", idempotencyKey: "k" }],
+            webhooks: [
+                { channel: "news", name: "first", ref: "first" },
+                { channel: "rules", name: "second", ref: "second" },
+            ],
+        };
+        const persisted = { ...NO_REFS, categories: { updates: "C1" }, channels: { news: "CH1", rules: "CH2" } };
+        const { diff } = computeDiff(config, baseState(), persisted);
+        expect(diff.webhooks.create.map((w) => w.channelId)).toEqual([null, "CH2"]);
+        expect(diff.messages.send[0]?.channelId).toBe("CH2");
+    });
+
+    it("a guided start that names a replaced channel is sent again", () => {
+        const state = baseState();
+        state.onboarding = { defaultChannelIds: ["CH1"], enabled: true, mode: 0, prompts: [] };
+        const onboarding = { defaultChannels: ["news"], enabled: true, mode: 0, prompts: [] };
+        const persisted = { ...NO_REFS, categories: { updates: "C1" }, channels: { news: "CH1" } };
+        const planned = (type: string) =>
+            computeDiff({ ...updatesCategory({ name: "🚀release-notes", type }), onboarding }, state, persisted).diff;
+        expect(planned("text").onboarding).toBeNull();
+        expect(planned("forum").onboarding?.payload).toEqual(onboarding);
     });
 
     it("child channel ref persisted + moved to new parent → emits parent change", () => {

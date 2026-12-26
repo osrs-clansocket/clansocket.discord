@@ -2,15 +2,19 @@ import { readLastUndoable, journalLocation } from "../storage/journal.storage.ts
 import { defineVerb, getVerb } from "../../core/registries/verb.registry.ts";
 import { typedFlags } from "../../core/grammars/argument.grammar.ts";
 import type { RawFlags } from "../../core/types/argument.types.ts";
+import type { VerbFlag } from "../../core/types/verb.types.ts";
 
-function rawFlagsOf(args: Record<string, unknown>): RawFlags {
+function rawFlagsOf(args: Record<string, unknown>, declared: readonly VerbFlag[]): RawFlags {
     const raw = new Map<string, string | true>();
     for (const [key, value] of Object.entries(args)) {
-        if (value === true) {
-            raw.set(key, true);
-        } else if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-            raw.set(key, String(value));
+        if (value === undefined) {
+            continue;
         }
+        const carried = typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+        if (!carried || !declared.some((flag) => flag.name === key)) {
+            throw new Error(`cannot undo: the former value of "${key}" is not one the inverse command takes`);
+        }
+        raw.set(key, value === true ? true : String(value));
     }
     return raw;
 }
@@ -50,7 +54,8 @@ export const mutationUndo = defineVerb({
         if (typeof inverseMod.plan !== "function" || typeof inverseMod.apply !== "function") {
             throw new Error(`inverse verb "${plan.inverse.verb}" is not a mutator`);
         }
-        const flags = typedFlags(inverseMod.meta.flags ?? [], rawFlagsOf(plan.inverse.args));
+        const declared = inverseMod.meta.flags ?? [];
+        const flags = typedFlags(declared, rawFlagsOf(plan.inverse.args, declared));
         const inversePlan = await inverseMod.plan({ bridge, flags });
         const inverseResult = await inverseMod.apply({ bridge, plan: inversePlan, flags });
         return {

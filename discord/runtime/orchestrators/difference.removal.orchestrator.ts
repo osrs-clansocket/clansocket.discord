@@ -3,8 +3,14 @@ import { categoryDelete } from "../commands/category.command.ts";
 import { channelDelete } from "../commands/channel.command.ts";
 import type { ExecutorContext } from "../../core/types/difference.types.ts";
 
+const UNREPLACED = "kept: the channel that replaces it was not created";
+
 export async function applyDeletes(ctx: ExecutorContext): Promise<void> {
     for (const ch of ctx.diff.delete.channels) {
+        if (ch.replacedBy !== undefined && ctx.refMap.channels[ch.replacedBy] === ch.id) {
+            ctx.errors.push({ label: `channel.delete:${ch.name}`, verb: "channel:delete", message: UNREPLACED });
+            continue;
+        }
         await ctx.run(`channel.delete:${ch.name}`, channelDelete, { id: ch.id });
     }
     for (const cat of ctx.diff.delete.categories) {

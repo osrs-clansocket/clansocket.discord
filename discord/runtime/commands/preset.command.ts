@@ -25,9 +25,13 @@ function previewLine(label: string, items: NamedEntity[], text: string): string[
     return items.length ? [`${label} (${items.length}${text}`] : [];
 }
 
+function recreatedChannels(diff: Diff): NamedEntity[] {
+    return diff.delete.channels.filter((c) => c.reason === "type-change");
+}
+
 function buildDestructionPreview(diff: Diff): string[] {
     const { channels, categories, roles, webhooks } = diff.orphans;
-    const recreated = diff.delete.channels.filter((c) => c.reason === "type-change");
+    const recreated = recreatedChannels(diff);
     return [
         ...previewLine("channels", channels, `): ${formatChannelList(channels)}`),
         ...previewLine("categories", categories, `): ${formatCategoryList(categories)}`),
@@ -56,6 +60,7 @@ function countSwapOps(diff: Diff) {
         permSet: diff.permissions.set.length,
         webhookCreate: diff.webhooks.create.length,
         webhookUpdate: diff.webhooks.update.length,
+        channelRecreateDelete: recreatedChannels(diff).length,
         orphanChannels: diff.orphans.channels.length,
         orphanCategories: diff.orphans.categories.length,
         orphanRoles: diff.orphans.roles.length,
@@ -100,7 +105,7 @@ export const presetSwap = defineVerb({
         const { diff, refMap } = computeDiff(config, state, persisted);
         const opCount = countSwapOps(diff);
         const destructionPreview = buildDestructionPreview(diff);
-        const destructionTotal = orphanTotal(diff.orphans);
+        const destructionTotal = orphanTotal(diff.orphans) + recreatedChannels(diff).length;
         const destructionPrefix =
             destructionTotal > 0 ? `WARNING: ${destructionTotal} deletions: ${destructionPreview.join("; ")}\n` : "";
         return {

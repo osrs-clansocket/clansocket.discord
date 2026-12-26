@@ -4,7 +4,7 @@ import {
     type AnyThreadChannel,
     type Guild,
     type GuildBasedChannel,
-    type GuildOnboarding,
+    type GuildOnboardingPrompt,
     type GuildTextBasedChannel,
     type NonThreadGuildBasedChannel,
     type Role,
@@ -17,6 +17,7 @@ import type {
     StateChannel,
     StateOnboarding,
     StateOverwrite,
+    StatePrompt,
 } from "../../core/types/guild.types.ts";
 
 const IMAGE_SIZE = 1024;
@@ -54,14 +55,34 @@ function channelOf(ch: NonThreadGuildBasedChannel): StateChannel {
     };
 }
 
-function onboardingOf(onboarding: GuildOnboarding | null): StateOnboarding | null {
+function promptOf(p: GuildOnboardingPrompt): StatePrompt {
+    return {
+        id: p.id,
+        title: p.title,
+        type: p.type,
+        singleSelect: p.singleSelect,
+        required: p.required,
+        inOnboarding: p.inOnboarding,
+        options: [...p.options.values()].map((o) => ({
+            id: o.id,
+            title: o.title,
+            description: o.description ?? null,
+            emoji: o.emoji?.toString() ?? null,
+            channelIds: [...o.channels.keys()],
+            roleIds: [...o.roles.keys()],
+        })),
+    };
+}
+
+export async function fetchOnboarding(guild: Guild): Promise<StateOnboarding | null> {
+    const onboarding = await guild.fetchOnboarding().catch(() => null);
     if (!onboarding) {
         return null;
     }
     return {
         enabled: onboarding.enabled,
         mode: onboarding.mode,
-        prompts: [...onboarding.prompts.values()].map((p) => ({ id: p.id, title: p.title, type: p.type })),
+        prompts: [...onboarding.prompts.values()].map(promptOf),
         defaultChannelIds: [...onboarding.defaultChannels.keys()],
     };
 }
@@ -113,7 +134,7 @@ export async function fetchCurrentState(bridge: Bridge): Promise<GuildState> {
     const guild = await bridge.getGuild();
     await guild.channels.fetch(undefined, { force: true });
     await guild.roles.fetch(undefined, { force: true });
-    const onboarding = await guild.fetchOnboarding().catch(() => null);
+    const onboarding = await fetchOnboarding(guild);
     const webhooksMap = await guild.fetchWebhooks().catch(() => null);
     const webhooks = [...(webhooksMap?.values() ?? [])].map((w) => ({
         id: w.id,
@@ -125,7 +146,7 @@ export async function fetchCurrentState(bridge: Bridge): Promise<GuildState> {
         roles: rolesOf(guild),
         ...placedChannels(guild),
         webhooks,
-        onboarding: onboardingOf(onboarding),
+        onboarding,
     };
 }
 

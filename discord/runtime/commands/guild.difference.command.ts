@@ -82,6 +82,7 @@ function patchCounts(diff: Diff) {
         messages: diff.messages.send.length,
         webhookCreate: diff.webhooks.create.length,
         webhookUpdate: diff.webhooks.update.length,
+        channelDelete: diff.delete.channels.length,
     };
 }
 

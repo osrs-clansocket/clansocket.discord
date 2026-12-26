@@ -5,12 +5,13 @@ import type {
     ConfigChannel,
     ConfigOnboarding,
     ConfigPermission,
+    ConfigPromptOption,
     ConfigRole,
     ConfigWebhook,
     GuildConfig,
     Mode,
 } from "../types/preset.types.ts";
-import type { GuildState, StateCategory, StateChannel } from "../types/guild.types.ts";
+import type { GuildState, StateCategory, StateChannel, StatePromptOption } from "../types/guild.types.ts";
 
 interface SnapshotOptions {
     mode?: Mode;
@@ -143,6 +144,16 @@ function buildWebhooks(snap: Snapshot): ConfigWebhook[] {
     });
 }
 
+function buildAnswer(option: StatePromptOption, reverse: ReverseRefMap): ConfigPromptOption {
+    return {
+        title: option.title,
+        description: option.description,
+        emoji: option.emoji,
+        channels: option.channelIds.map((id) => reverse.channelIdToRef[id] ?? id),
+        roles: option.roleIds.map((id) => reverse.roleIdToRef[id] ?? id),
+    };
+}
+
 function buildOnboarding(state: GuildState, reverse: ReverseRefMap): ConfigOnboarding | null {
     if (!state.onboarding) {
         return null;
@@ -154,7 +165,10 @@ function buildOnboarding(state: GuildState, reverse: ReverseRefMap): ConfigOnboa
         mode: state.onboarding.mode,
         enabled: state.onboarding.enabled,
         defaultChannels,
-        prompts: state.onboarding.prompts,
+        prompts: state.onboarding.prompts.map((prompt) => ({
+            ...prompt,
+            options: prompt.options.map((option) => buildAnswer(option, reverse)),
+        })),
     };
 }
 

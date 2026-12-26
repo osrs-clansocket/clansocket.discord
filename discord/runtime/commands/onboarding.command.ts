@@ -1,5 +1,7 @@
-import type { GuildOnboarding, GuildOnboardingMode, GuildOnboardingPromptData } from "discord.js";
+import type { GuildOnboardingMode, GuildOnboardingPromptData } from "discord.js";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
+import type { StateOnboarding } from "../../core/types/guild.types.ts";
+import { fetchOnboarding } from "../readers/guild.reader.ts";
 import { readJsonFile } from "./guild.difference.command.ts";
 
 interface OnboardingPayload {
@@ -31,25 +33,27 @@ function loadConfig(flags: OnboardingFlags): OnboardingPayload {
     return readJsonFile<OnboardingPayload>("guild:onboarding", flags.configJsonPath, "configJsonPath").config;
 }
 
-function priorOf(current: GuildOnboarding | null) {
+function named({ defaultChannelIds, ...config }: OnboardingPayload): OnboardingPayload {
+    const defaultChannels = config.defaultChannels ?? defaultChannelIds;
+    return defaultChannels ? { ...config, defaultChannels } : config;
+}
+
+function priorOf(current: StateOnboarding | null): OnboardingPayload | null {
     if (!current) {
         return null;
     }
     return {
         prompts: current.prompts.map((p) => ({
-            id: p.id,
-            title: p.title,
-            type: p.type,
-            options: p.options.map((o) => ({
-                id: o.id,
-                title: o.title,
-                channelIds: [...o.channels.keys()],
-                roleIds: [...o.roles.keys()],
+            ...p,
+            options: p.options.map(({ channelIds, roleIds, ...shown }) => ({
+                ...shown,
+                channels: channelIds,
+                roles: roleIds,
             })),
         })),
-        defaultChannelIds: [...current.defaultChannels.keys()],
+        defaultChannels: current.defaultChannelIds,
         enabled: current.enabled,
-        mode: current.mode,
+        ...(current.mode === null ? {} : { mode: current.mode }),
     };
 }
 
@@ -77,10 +81,9 @@ export default defineVerb({
         ],
     },
     async plan({ bridge, flags }) {
-        const config = loadConfig(flags);
-        const guild = await bridge.getGuild();
-        const current = await guild.fetchOnboarding().catch(() => null);
-        const defaultCount = config.defaultChannels?.length ?? config.defaultChannelIds?.length ?? 0;
+        const config = named(loadConfig(flags));
+        const current = await fetchOnboarding(await bridge.getGuild());
+        const defaultCount = config.defaultChannels?.length ?? 0;
         const promptCount = config.prompts?.length ?? 0;
         return {
             action: "set guild onboarding",

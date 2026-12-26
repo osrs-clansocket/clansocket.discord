@@ -153,9 +153,9 @@ export const messageEdit = defineVerb({
                 args: {
                     channel: plan.channelId,
                     id: plan.messageId,
-                    content: plan.prior.content,
-                    embed: plan.prior.embeds.length > 0 ? JSON.stringify(plan.prior.embeds) : undefined,
-                    components: plan.prior.components.length > 0 ? JSON.stringify(plan.prior.components) : undefined,
+                    content: plan.newContent === null ? undefined : plan.prior.content,
+                    embed: plan.newEmbed ? JSON.stringify(plan.prior.embeds) : undefined,
+                    components: plan.newComponents ? JSON.stringify(plan.prior.components) : undefined,
                 },
             },
             summary: `edited message ${plan.messageId} in #${plan.channelName}`,

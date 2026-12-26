@@ -94,7 +94,6 @@ function webhookEditOf(flags: WebhookEditFlags, wh: { name: string; channelId: s
     const avatarPath = avatarFile(flags.avatar);
     if (avatarPath) {
         edit.changes.avatar = avatarPath;
-        edit.prior["avatar"] = null;
     }
     return edit;
 }
@@ -140,10 +139,12 @@ export const webhookEdit = defineVerb({
         const guild = await bridge.getGuild();
         const wh = await guild.client.fetchWebhook(plan.id);
         await wh.edit(webhookEditOptions(plan.changes));
+        const restore = { verb: "webhook:edit", args: { id: plan.id, ...plan.prior } };
+        const loss = plan.changes.avatar ? " (no inverse for the avatar: the former picture is not kept)" : "";
         return {
             result: { id: wh.id, name: wh.name, changed: Object.keys(plan.changes) },
-            inverse: { verb: "webhook:edit", args: { id: plan.id, ...plan.prior } },
-            summary: `edited webhook "${wh.name}" (id=${wh.id}): changed \`${Object.keys(plan.changes).join("`, `")}\``,
+            inverse: Object.keys(plan.prior).length > 0 ? restore : null,
+            summary: `edited webhook "${wh.name}" (id=${wh.id}): changed \`${Object.keys(plan.changes).join("`, `")}\`${loss}`,
         };
     },
 });

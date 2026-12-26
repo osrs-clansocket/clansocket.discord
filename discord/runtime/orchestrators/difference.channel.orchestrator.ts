@@ -1,9 +1,8 @@
 import { categoryCreate, categoryEdit } from "../commands/category.command.ts";
 import { channelCreate, channelEdit } from "../commands/channel.command.ts";
+import { PENDING } from "../../core/rules/difference.rule.ts";
 import type { ChannelChanges, ExecutorContext } from "../../core/types/difference.types.ts";
 import type { RefMap } from "../../core/types/preset.types.ts";
-
-const PENDING = "pending:";
 
 export async function applyCategoryCreates(ctx: ExecutorContext): Promise<void> {
     for (const c of ctx.diff.categories.create) {
