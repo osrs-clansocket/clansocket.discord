@@ -196,7 +196,7 @@ export interface OnboardingDiff {
 
 export interface OrphanLists {
     channels: NamedEntity[];
-    categories: (NamedEntity & { children: NamedEntity[] })[];
+    categories: NamedEntity[];
     roles: NamedEntity[];
     webhooks: (NamedEntity & { channelId: string })[];
 }
@@ -209,7 +209,7 @@ export interface Diff {
     guild: GuildDiff | null;
     onboarding: OnboardingDiff | null;
     messages: { send: MessageSend[]; skipped: MessageSend[] };
-    delete: { channels: ChannelDelete[]; categories: CategoryDelete[]; roles: RoleDelete[] };
+    delete: { channels: ChannelDelete[]; categories: CategoryDelete[]; roles: RoleDelete[]; webhooks: NamedEntity[] };
     webhooks: { create: WebhookCreate[]; update: Updated<WebhookChanges>[] };
     orphans: OrphanLists;
 }

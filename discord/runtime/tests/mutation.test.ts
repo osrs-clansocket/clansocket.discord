@@ -7,6 +7,7 @@ type Edited = Parameters<NonNullable<typeof messageEdit.apply>>[0];
 type Undone = Parameters<NonNullable<typeof mutationUndo.apply>>[0];
 type Rehung = Parameters<NonNullable<typeof webhookEdit.apply>>[0];
 
+const EDIT = "message:edit";
 const EMBED = { title: "new" };
 
 const channelWith = function channelWith(message: { components: object[]; content: string; embeds: object[] }) {
@@ -30,7 +31,7 @@ const channelWith = function channelWith(message: { components: object[]; conten
     };
     const channel = { isTextBased: () => true, messages: { fetch: async () => Promise.resolve(msg) }, name: "news" };
     const guild = { channels: { fetch: async () => Promise.resolve(channel) } };
-    return { bridge: { getGuild: async () => Promise.resolve(guild) }, sent };
+    return { bridge: { config: { posture: "strict" }, getGuild: async () => Promise.resolve(guild) }, sent };
 };
 
 const editThenUndo = async function editThenUndo(message: Parameters<typeof channelWith>[0], change: object) {
@@ -38,8 +39,8 @@ const editThenUndo = async function editThenUndo(message: Parameters<typeof chan
     const context = { bridge, flags: { channel: "CH1", id: "M1", ...change } } as unknown as Edited;
     const plan = await messageEdit.plan?.(context);
     const edited = await messageEdit.apply?.({ ...context, plan } as unknown as Edited);
-    const undo = { inverse: JSON.parse(JSON.stringify(edited?.inverse)), undoOf: { ts: "0", verb: "message:edit" } };
-    await mutationUndo.apply?.({ bridge, flags: {}, plan: undo } as unknown as Undone);
+    const undo = { inverse: JSON.parse(JSON.stringify(edited?.inverse)), undoOf: { ts: "0", verb: EDIT } };
+    await mutationUndo.apply?.({ bridge, flags: { entry: "0" }, plan: undo } as unknown as Undone);
     return sent[1];
 };
 
@@ -63,11 +64,33 @@ describe("an undo that cannot carry a former value", () => {
         ["a name the command does not take", { colour: "red" }],
     ])("refuses %s and sends nothing", async (_case, args) => {
         const { bridge, sent } = channelWith({ components: [], content: "text", embeds: [] });
-        const inverse = { args: { channel: "CH1", id: "M1", ...args }, verb: "message:edit" };
-        const plan = { inverse, undoOf: { ts: "0", verb: "message:edit" } };
-        const undone = mutationUndo.apply?.({ bridge, flags: {}, plan } as unknown as Undone);
+        const inverse = { args: { channel: "CH1", id: "M1", ...args }, verb: EDIT };
+        const plan = { inverse, undoOf: { ts: "0", verb: EDIT } };
+        const undone = mutationUndo.apply?.({ bridge, flags: { entry: "0" }, plan } as unknown as Undone);
         await expect(undone).rejects.toThrow("cannot undo");
         expect(sent).toHaveLength(0);
+    });
+});
+
+describe("an undo whose newest change is not the one its preview showed", () => {
+    const undoWith = (entry: string | undefined, posture: string) => {
+        const { bridge, sent } = channelWith({ components: [], content: "text", embeds: [] });
+        const inverse = { args: { channel: "CH1", content: "former", id: "M1" }, verb: EDIT };
+        const plan = { inverse, undoOf: { ts: "2", verb: EDIT } };
+        const context = { bridge: { ...bridge, config: { posture } }, flags: { entry }, plan };
+        return { sent, undone: mutationUndo.apply?.(context as unknown as Undone) };
+    };
+
+    it.each([["1"], [undefined]])("sends nothing for the entry %s", async (entry) => {
+        const { sent, undone } = undoWith(entry, "strict");
+        await expect(undone).rejects.toThrow("message:edit (ts=2)");
+        expect(sent).toHaveLength(0);
+    });
+
+    it("needs no entry under the yolo posture", async () => {
+        const { sent, undone } = undoWith(undefined, "yolo");
+        await undone;
+        expect(sent).toEqual([{ content: "former" }]);
     });
 });
 

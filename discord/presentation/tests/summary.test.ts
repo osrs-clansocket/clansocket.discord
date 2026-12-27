@@ -20,7 +20,7 @@ const emptyDiff = function emptyDiff(): Diff {
         guild: null,
         onboarding: null,
         messages: { send: [], skipped: [] },
-        delete: { channels: [], categories: [], roles: [] },
+        delete: { channels: [], categories: [], roles: [], webhooks: [] },
         webhooks: { create: [], update: [] },
         orphans: { channels: [], categories: [], roles: [], webhooks: [] },
     };
@@ -96,6 +96,18 @@ describe("renderApplySummary fields", () => {
         const fieldNames = embed?.fields?.map((f) => f.name);
         expect(fieldNames).toContain("Roles created (1)");
         expect(fieldNames).toContain("Channels created (1)");
+    });
+});
+
+const fieldsOf = (diff: Diff) => renderApplySummary({ diff, errors: [], ops: [], refMap: refs() }).embeds[0]?.fields;
+
+describe("renderApplySummary deletions", () => {
+    it("names a deleted webhook, and holds no field where nothing was deleted", () => {
+        const diff = emptyDiff();
+        expect(fieldsOf(diff)).toEqual([]);
+        diff.delete.webhooks = [{ id: "WH1", name: "stale" }];
+        expect(fieldsOf(diff)).toMatchObject([{ name: "Deleted (1)" }]);
+        expect(fieldsOf(diff)?.[0]?.value).toContain("stale");
     });
 });
 

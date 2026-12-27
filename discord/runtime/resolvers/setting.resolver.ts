@@ -79,6 +79,10 @@ export function resolveConfig(input: BridgeInput = {}): Readonly<BridgeConfig> {
 
 export const VALID_POSTURES = POSTURES;
 
+export function needsPreview({ posture }: Pick<BridgeConfig, "posture">): boolean {
+    return posture !== "yolo";
+}
+
 export function guildFilePath(stem: string, ext: string, opts: { dir?: string; guildId?: string } = {}): string {
     const name = opts.guildId ? `${stem}.${opts.guildId}.${ext}` : `${stem}.${ext}`;
     return resolve(opts.dir ?? process.cwd(), name);

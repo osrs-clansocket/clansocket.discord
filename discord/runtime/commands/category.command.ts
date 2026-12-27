@@ -2,9 +2,11 @@ import { ChannelType, RESTJSONErrorCodes, type Guild } from "discord.js";
 import { absentOn } from "../adapters/bridge.adapter.ts";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { tagChannel } from "../../core/formatters/markup.formatter.ts";
-import { FieldEdit, flagBoolean, isPresent, noOpEditResult } from "../../core/rules/difference.rule.ts";
+import { FieldEdit, flagBoolean, isPresent, noOpEditResult, requireNamed } from "../../core/rules/difference.rule.ts";
 import { creationRights, rightsOf } from "../../core/rules/permission.rule.ts";
 import { fetchCategoryRights, fetchChannel, fetchPlacedChannel } from "../readers/guild.reader.ts";
+import { needsPreview } from "../resolvers/setting.resolver.ts";
+import type { NamedEntity } from "../../core/types/difference.types.ts";
 
 export const categoryCreate = defineVerb({
     meta: {
@@ -117,6 +119,27 @@ function childrenOf(guild: Guild, parentId: string) {
     return [...children.values()].map((c) => ({ id: c.id, name: c.name, type: c.type }));
 }
 
+function admitChildren(subject: string, count: number, cascade: boolean): void {
+    if (count > 0 && !cascade) {
+        throw new Error(`${subject} has ${count} children; pass --cascade to delete them too`);
+    }
+}
+
+async function deleteChildren(guild: Guild, categoryId: string, children: NamedEntity[]): Promise<number> {
+    const deleted: string[] = [];
+    try {
+        for (const child of children) {
+            const c = await guild.channels.fetch(child.id).catch(absentOn(RESTJSONErrorCodes.UnknownChannel));
+            await c?.delete(`cascade delete via csdiscord category:delete ${categoryId}`);
+            deleted.push(...(c ? [`#${child.name} (${child.id})`] : []));
+        }
+    } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        throw new Error(`${reason}. Channels already deleted: ${deleted.join(", ") || "none"}`, { cause: err });
+    }
+    return deleted.length;
+}
+
 export const categoryDelete = defineVerb({
     meta: {
         name: "category:delete",
@@ -129,8 +152,16 @@ export const categoryDelete = defineVerb({
                 type: "boolean",
                 description: "also delete child channels (irreversible for those children)",
             },
+            {
+                name: "deletes",
+                type: "string",
+                description: "deletes of the preview, required with --cascade --apply",
+            },
         ],
-        examples: ["csdiscord category:delete --id 12345", "csdiscord category:delete --id 12345 --cascade --apply"],
+        examples: [
+            "csdiscord category:delete --id 12345",
+            "csdiscord category:delete --id 12345 --cascade --deletes 678,679 --apply",
+        ],
     },
     async plan({ bridge, flags }) {
         if (!flags.id) {
@@ -141,9 +172,7 @@ export const categoryDelete = defineVerb({
         const childIds = childrenOf(guild, cat.id);
         const cascade = flagBoolean(flags.cascade);
         const subject = `category "${cat.name}"`;
-        if (childIds.length > 0 && !cascade) {
-            throw new Error(`${subject} has ${childIds.length} children; pass --cascade to delete them too`);
-        }
+        admitChildren(subject, childIds.length, cascade);
         const withChildren = cascade && childIds.length > 0;
         return {
             action: withChildren ? "delete category + children" : "delete category",
@@ -153,20 +182,17 @@ export const categoryDelete = defineVerb({
             rights: await fetchCategoryRights(guild, cat.id),
             childCount: childIds.length,
             children: childIds,
+            deletes: childIds.map((c) => c.id).join(","),
             cascade,
             description: withChildren ? `delete ${subject} and ${childIds.length} children` : `delete ${subject}`,
         };
     },
-    async apply({ bridge, plan }) {
-        const guild = await bridge.getGuild();
-        let childrenDeleted = 0;
-        if (plan.cascade) {
-            for (const child of plan.children) {
-                const c = await guild.channels.fetch(child.id).catch(absentOn(RESTJSONErrorCodes.UnknownChannel));
-                await c?.delete(`cascade delete via csdiscord category:delete ${plan.id}`);
-                childrenDeleted += c ? 1 : 0;
-            }
+    async apply({ bridge, plan, flags }) {
+        if (needsPreview(bridge.config)) {
+            requireNamed(new Map(plan.children.map((c) => [c.id, `#${c.name}`])), flags.deletes);
         }
+        const guild = await bridge.getGuild();
+        const childrenDeleted = plan.cascade ? await deleteChildren(guild, plan.id, plan.children) : 0;
         const cat = await fetchChannel(guild, plan.id, "category");
         await cat.delete("csdiscord category:delete");
         const rights = plan.rights.length > 0 ? JSON.stringify(plan.rights) : undefined;

@@ -1,7 +1,7 @@
 import { parseArgs, typedFlags } from "../../core/grammars/argument.grammar.ts";
 import type { FlagsOf, VerbFlag, VerbModule } from "../../core/types/verb.types.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
-import { loadEnvFile } from "../resolvers/setting.resolver.ts";
+import { loadEnvFile, needsPreview } from "../resolvers/setting.resolver.ts";
 import { readFileArguments } from "../readers/argument.reader.ts";
 import { emitOk, emitFail } from "../../presentation/writers/result.writer.ts";
 import { renderGlobalHelp, renderVerbHelp } from "../../presentation/reporters/help.reporter.ts";
@@ -85,7 +85,7 @@ async function runMutator({ mod, bridge, verbFlags, positional, flags }: Invocat
         return emitFail("E_VERB_SHAPE", `mutator ${mod.meta.name} must export both plan() and apply()`);
     }
     const plan = await mod.plan({ bridge, flags: verbFlags, positional });
-    const shouldApply = flags.apply === true || (bridge.config.posture === "yolo" && flags.dry !== true);
+    const shouldApply = flags.apply === true || (!needsPreview(bridge.config) && flags.dry !== true);
     if (!shouldApply) {
         emitOk({ dryRun: true, plan }, { pretty: Boolean(flags.pretty) });
         return;

@@ -3,7 +3,7 @@
 A command line and a library that manage one Discord server through a bot. A person or an AI assistant states a change, and the tool makes it through `discord.js` 14.
 
 1. **A preview first.** A verb that changes the server prints its plan. Nothing changes until `--apply`.
-2. **A journal with undo.** Each applied change is written to `mutations.<guild>.jsonl` with its opposite. `csdiscord undo --apply` takes back the newest one.
+2. **A journal with undo.** Each applied change is written to `mutations.<guild>.jsonl` with its opposite. `csdiscord undo` shows the newest one, and `csdiscord undo --entry <ts> --apply` takes it back.
 3. **An audit post.** Each applied change posts an embed to the audit channel, in the brand's colours.
 
 One bot serves one server per bridge. Several servers share a working folder through `--guild <id>`, as every state file names its server.
@@ -96,7 +96,9 @@ Every answer is one JSON line on stdout. Diagnostics go to stderr.
 {"ok":false,"code":"E_RUNTIME","message":"..."}
 ```
 
-The failure codes are `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE` and `E_RUNTIME`.
+The failure codes are `E_ARGS`, `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE` and `E_RUNTIME`.
+
+`message:purge` and `channel:clean` cannot be undone. Under the posture `strict` their `--apply` needs what the preview prints. `message:purge` takes `deletes` as `--deletes`, and deletes no message outside that list. `channel:clean` takes `newestId` as `--newest`, and messages posted later stay. A layout that deletes channels, roles or webhooks also takes the preview's `deletes` as `--deletes`, and so does `category:delete` with `--cascade`. A category that a preset lacks stays, with an error, while it still holds a channel.
 
 ## Library
 
@@ -147,11 +149,11 @@ The refs make a rename an edit in place. A renamed channel, role or webhook keep
 
 ## Presets and patches
 
-| Mode     | Verb                                       | Effect                                                                                                   |
-| -------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| none     | `csdiscord apply`                          | brings the server to the configuration and deletes nothing it lacks                                      |
-| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy`                       |
-| `patch`  | `csdiscord patch`                          | creates and updates only. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
+| Mode     | Verb                                       | Effect                                                                                                                            |
+| -------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| none     | `csdiscord apply`                          | brings the server to the configuration and deletes nothing it lacks                                                               |
+| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy`                                                |
+| `patch`  | `csdiscord patch`                          | creates, updates, and deletes what `delete` names. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
 
 `csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection. A section Discord refuses is left out and named under `unread` with its reason. `audit:run` skips the checks over such a section and names it.
 

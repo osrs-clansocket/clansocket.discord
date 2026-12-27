@@ -22,7 +22,7 @@ const right = (channel: string) => ({
 const plannedDiff = () => ({
     categories: { create: [{ name: "staff", position: null, ref: "staff" }], update: [] },
     channels: { create: [{ name: "plans", parentRef: "staff", ref: "plans", type: "text" }], update: [] },
-    delete: { categories: [], channels: [], roles: [] },
+    delete: { categories: [], channels: [], roles: [], webhooks: [] },
     guild: null,
     messages: { send: [], skipped: [] },
     onboarding: null,

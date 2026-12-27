@@ -6,21 +6,25 @@ import { computePermissionsDiff } from "./difference.permission.builder.ts";
 import { computeOnboardingDiff } from "./difference.onboarding.builder.ts";
 import { computeMessagesDiff } from "./difference.message.builder.ts";
 import { computeWebhooksDiff } from "./difference.webhook.builder.ts";
-import { computeDeleteDiff } from "./difference.removal.builder.ts";
+import { computeDeleteDiff, unlisted } from "./difference.removal.builder.ts";
 import { detectOrphans, mergePolicy } from "../inspectors/orphan.inspector.ts";
 import type { Diff, OrphanLists } from "../types/difference.types.ts";
 import type { GuildConfig, RefMap } from "../types/preset.types.ts";
 import type { GuildState } from "../types/guild.types.ts";
 
 function mergeOrphansIntoDelete(orphans: OrphanLists, diff: Diff): void {
-    for (const ch of orphans.channels) {
-        diff.delete.channels.push({ id: ch.id, name: ch.name, reason: "orphan" });
+    const { channels, categories, roles, webhooks } = diff.delete;
+    for (const { id, name } of unlisted(orphans.channels, channels)) {
+        channels.push({ id, name, reason: "orphan" });
     }
-    for (const cat of orphans.categories) {
-        diff.delete.categories.push({ id: cat.id, name: cat.name, children: cat.children, reason: "orphan" });
+    for (const { id, name } of unlisted(orphans.categories, categories)) {
+        categories.push({ id, name, children: [], reason: "orphan" });
     }
-    for (const r of orphans.roles) {
-        diff.delete.roles.push({ id: r.id, name: r.name, reason: "orphan" });
+    for (const { id, name } of unlisted(orphans.roles, roles)) {
+        roles.push({ id, name, reason: "orphan" });
+    }
+    for (const { id, name } of orphans.webhooks) {
+        webhooks.push({ id, name });
     }
 }
 
@@ -33,7 +37,7 @@ function emptyDiff(config: GuildConfig, state: GuildState): Diff {
         guild: computeGuildDiff(config, state),
         onboarding: null,
         messages: { send: [], skipped: [] },
-        delete: { channels: [], categories: [], roles: [] },
+        delete: { channels: [], categories: [], roles: [], webhooks: [] },
         webhooks: { create: [], update: [] },
         orphans: { channels: [], categories: [], roles: [], webhooks: [] },
     };

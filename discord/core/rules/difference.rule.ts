@@ -48,6 +48,15 @@ export class FieldEdit<T extends object = FieldChanges> {
     }
 }
 
+export function requireNamed(lost: Map<string, string>, deletes: string | undefined): void {
+    const named = new Set((deletes ?? "").split(","));
+    const unnamed = [...lost].filter(([id]) => !named.has(id));
+    if (unnamed.length > 0) {
+        const listed = unnamed.map(([id, name]) => `${name} (${id})`).join(", ");
+        throw new Error(`--deletes does not name each deletion: ${listed}. Pass deletes from a new preview`);
+    }
+}
+
 export interface EditPlan {
     id: string;
     currentName: string;

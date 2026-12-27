@@ -3,7 +3,7 @@ import type { OrphanState } from "../types/guild.types.ts";
 
 type OrphanRole = OrphanState["roles"][number];
 import type { OrphanLists } from "../types/difference.types.ts";
-import { childrenOf, collectExternalIds, eachConfigEntity } from "../resolvers/reference.resolver.ts";
+import { collectExternalIds, eachConfigEntity } from "../resolvers/reference.resolver.ts";
 
 const DEFAULT_POLICY: Policy = {
     orphanRoles: "keep",
@@ -58,9 +58,7 @@ export function detectOrphans(
             state.channels.filter((ch) => free(ch.id)).map((ch) => ({ id: ch.id, name: ch.name })),
         ),
         categories: deleting(policy.orphanCategories, () =>
-            state.categories
-                .filter((c) => free(c.id))
-                .map((c) => ({ id: c.id, name: c.name, children: childrenOf(state, c.id) })),
+            state.categories.filter((c) => free(c.id)).map((c) => ({ id: c.id, name: c.name })),
         ),
         roles: deleting(policy.orphanRoles, () => detectRoleOrphans(state, claims)),
         webhooks: deleting(policy.orphanWebhooks, () =>

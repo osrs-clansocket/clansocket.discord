@@ -8,21 +8,24 @@ interface Ran {
     flags: object;
 }
 
+const replacing = () => ({
+    delete: {
+        categories: [],
+        channels: [{ id: "OLD", name: "news", reason: "type-change", replacedBy: "news" }],
+        roles: [],
+        webhooks: [],
+    },
+    webhooks: {
+        create: [],
+        update: [{ changes: { channel: "pending:news" }, id: "WH1", name: "g", ref: "gh" }],
+    },
+});
+
 const contextOf = function contextOf(channelId: string) {
     const ran: Ran[] = [];
     const errors: { label: string }[] = [];
     const stub = {
-        diff: {
-            delete: {
-                categories: [],
-                channels: [{ id: "OLD", name: "news", reason: "type-change", replacedBy: "news" }],
-                roles: [],
-            },
-            webhooks: {
-                create: [],
-                update: [{ changes: { channel: "pending:news" }, id: "WH1", name: "g", ref: "gh" }],
-            },
-        },
+        diff: replacing(),
         errors,
         refMap: { categories: {}, channels: { news: channelId }, roles: {}, webhooks: {} },
         run: async (label: string, _verb: unknown, flags: object) => {
@@ -33,6 +36,29 @@ const contextOf = function contextOf(channelId: string) {
     };
     return { context: stub as unknown as ExecutorContext, errors, ran };
 };
+
+describe("a category a layout deletes", () => {
+    it("takes along the channels it was named with, and an unlisted one takes none", async () => {
+        const { context, ran } = contextOf("NEW");
+        const named = { children: [{ id: "C9", name: "logs" }], id: "K1", name: "named" };
+        const unlisted = { children: [], id: "K2", name: "unlisted", reason: "orphan" };
+        context.diff.delete = { categories: [named, unlisted], channels: [], roles: [], webhooks: [] };
+        await applyDeletes(context);
+        expect(ran.map((step) => step.flags)).toEqual([
+            { cascade: true, deletes: "C9", id: "K1" },
+            { cascade: false, deletes: "", id: "K2" },
+        ]);
+    });
+});
+
+describe("a webhook a layout deletes", () => {
+    it("leaves ahead of the channel it posts to", async () => {
+        const { context, ran } = contextOf("NEW");
+        context.diff.delete.webhooks = [{ id: "WH9", name: "stale" }];
+        await applyDeletes(context);
+        expect(ran.map((step) => step.label)).toEqual(["webhook.delete:stale", "channel.delete:news"]);
+    });
+});
 
 describe("a channel replaced for its type", () => {
     it("leaves once the new one stands, and its webhook lands on the new one", async () => {

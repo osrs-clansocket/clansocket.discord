@@ -144,10 +144,6 @@ function webhooksField(items: WebhookCreate[]): Field | null {
 }
 
 function deletesField(diffDelete: Diff["delete"]): Field | null {
-    const total = diffDelete.channels.length + diffDelete.categories.length + diffDelete.roles.length;
-    if (!total) {
-        return null;
-    }
     const lines = [
         ...diffDelete.channels.map((c) => `channel \`${c.name}\` ${inlineCode(c.id)}`),
         ...diffDelete.categories.map((cat) => {
@@ -155,8 +151,9 @@ function deletesField(diffDelete: Diff["delete"]): Field | null {
             return `category \`${cat.name}\` ${inlineCode(cat.id)}${childSuffix}`;
         }),
         ...diffDelete.roles.map((r) => `role \`${r.name}\` ${inlineCode(r.id)}`),
+        ...diffDelete.webhooks.map((w) => `webhook \`${w.name}\` ${inlineCode(w.id)}`),
     ];
-    return fieldOf(`Deleted (${total})`, joinBullets(lines));
+    return lines.length > 0 ? fieldOf(`Deleted (${lines.length})`, joinBullets(lines)) : null;
 }
 
 function errorsField(errors: FailedOp[]): Field | null {

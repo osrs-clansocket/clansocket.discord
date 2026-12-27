@@ -61,18 +61,18 @@ describe("detectOrphans under the default policy", () => {
     });
 });
 
-describe("detectOrphans exclusions and children", () => {
+describe("detectOrphans exclusions", () => {
     it("never orphans _external entries", () => {
         const config = { categories: [{ _external: true, id: "C2", name: "Old Cat", ref: "extCat" }] };
         const orphans = detectOrphans(config, state(), refMapWithAdminOnly);
         expect(orphans.categories.map((c) => c.id)).not.toContain("C2");
     });
 
-    it("attaches category children for cascade preview", () => {
-        const orphans = detectOrphans(configWithAdminOnly, state(), refMapWithAdminOnly);
-        const catC2 = orphans.categories.find((c) => c.id === "C2");
-        expect(catC2?.children).toHaveLength(1);
-        expect(catC2?.children[0]?.id).toBe("CH2");
+    it("leaves a channel out when the policy keeps it and deletes its category", () => {
+        const policy = mergePolicy({ orphanChannels: "keep" });
+        const orphans = detectOrphans(configWithAdminOnly, state(), refMapWithAdminOnly, policy);
+        expect(orphans.categories).toEqual([{ id: "C2", name: "Old Cat" }]);
+        expect(orphans.channels).toHaveLength(0);
     });
 });
 

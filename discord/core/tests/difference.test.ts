@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { computeDiff } from "../builders/difference.builder.ts";
 import { encodePermissions } from "../converters/permission.converter.ts";
+import { countOps } from "../formatters/operation.formatter.ts";
+import type { GuildConfig } from "../types/preset.types.ts";
 import type { GuildState, StateChannel, StateGuild } from "../types/guild.types.ts";
 
 const RELEASE_NOTES = "🚀release-notes";
@@ -68,6 +70,46 @@ const NO_REFS = { categories: {}, channels: {}, roles: {}, webhooks: {} };
 
 const updatesCategory = (channel: { name: string; type: string }) => ({
     categories: [{ channels: [{ ...channel, ref: "news" }], name: "📢Updates", ref: "updates" }],
+});
+
+const COUNTED: [string, GuildConfig][] = [
+    ["categoryDelete=1", { delete: { categories: ["C1"] } }],
+    ["roleDelete=1", { delete: { roles: ["R1"] } }],
+    ["guild=1", { guild: { description: "new" } }],
+    ["channelDelete=2, categoryDelete=1", { mode: "preset" }],
+    ["channelDelete=2, categoryDelete=1", { mode: "preset", delete: { channels: ["CH1", "CH1"], categories: ["C1"] } }],
+    ["none", {}],
+];
+
+describe("the count a preview shows", () => {
+    it.each(COUNTED)("holds %s", (summary, config) => {
+        const { diff } = computeDiff(config, baseState(), NO_REFS);
+        expect(countOps(diff).summary).toBe(summary);
+    });
+});
+
+describe("a webhook no preset names", () => {
+    it.each([
+        ["delete" as const, [{ id: "WH1", name: "github" }]],
+        ["keep" as const, []],
+    ])("is listed for deletion by the policy alone: %s", (orphanWebhooks, listed) => {
+        const { diff } = computeDiff({ mode: "preset", policy: { orphanWebhooks } }, baseState(), NO_REFS);
+        expect(diff.delete.webhooks).toEqual(listed);
+    });
+});
+
+describe("the channels a deleted category takes along", () => {
+    it("are none when the category is only unlisted and the policy keeps its channels", () => {
+        const config = { mode: "preset" as const, policy: { orphanChannels: "keep" as const } };
+        const { diff } = computeDiff(config, baseState(), NO_REFS);
+        expect(diff.delete.channels).toEqual([]);
+        expect(diff.delete.categories).toMatchObject([{ children: [], id: "C1" }]);
+    });
+
+    it("are all of them when the category is named for deletion", () => {
+        const { diff } = computeDiff({ delete: { categories: ["C1"] } }, baseState(), NO_REFS);
+        expect(diff.delete.categories).toMatchObject([{ children: [{ id: "CH1" }], id: "C1" }]);
+    });
 });
 
 describe("rename detection for roles", () => {

@@ -34,7 +34,8 @@ const bridgeWith = function bridgeWith(overwrites: object[]) {
         },
         fetch: async () => Promise.resolve(category),
     };
-    return { bridge: { getGuild: async () => Promise.resolve({ channels }) }, created };
+    const config = { posture: "strict" };
+    return { bridge: { config, getGuild: async () => Promise.resolve({ channels }) }, created };
 };
 
 const deleteThenUndo = async function deleteThenUndo(overwrites: object[]) {
@@ -49,15 +50,15 @@ const deleteThenUndo = async function deleteThenUndo(overwrites: object[]) {
     return created;
 };
 
-const cascadeWith = function cascadeWith(code: number) {
+const cascadeWith = function cascadeWith(code: number, deletes = "KEPT,LOST", posture = "strict") {
     const deleted: string[] = [];
     const placed = (id: string) => ({ delete: async () => Promise.resolve(deleted.push(id)), id, name: id });
     const fetch = async (id: string) =>
         id === "LOST" ? Promise.reject(Object.assign(new Error("refused"), { code })) : Promise.resolve(placed(id));
-    const bridge = { getGuild: async () => Promise.resolve({ channels: { fetch } }) };
-    const children = [{ id: "KEPT" }, { id: "LOST" }];
+    const bridge = { config: { posture }, getGuild: async () => Promise.resolve({ channels: { fetch } }) };
+    const children = ["KEPT", "LOST"].map((id) => ({ id, name: id.toLowerCase() }));
     const plan = { cascade: true, childCount: 2, children, id: "C1", name: "staff", position: 2, rights: [] };
-    const run = categoryDelete.apply?.({ bridge, flags: {}, plan } as unknown as Deleted);
+    const run = categoryDelete.apply?.({ bridge, flags: { deletes }, plan } as unknown as Deleted);
     return { deleted, run };
 };
 
@@ -68,10 +69,22 @@ describe("the deletion of a category with its children", () => {
         expect(deleted).toEqual(["KEPT", "C1"]);
     });
 
-    it("keeps the category while a child cannot be read", async () => {
+    it("keeps the category while a child cannot be read, and names the ones already gone", async () => {
         const { deleted, run } = cascadeWith(MISSING_ACCESS);
-        await expect(run).rejects.toThrow("refused");
+        await expect(run).rejects.toThrow("refused. Channels already deleted: #kept (KEPT)");
         expect(deleted).toEqual(["KEPT"]);
+    });
+
+    it("deletes nothing when the preview did not name each child", async () => {
+        const { deleted, run } = cascadeWith(UNKNOWN_CHANNEL, "KEPT");
+        await expect(run).rejects.toThrow("#lost (LOST)");
+        expect(deleted).toEqual([]);
+    });
+
+    it("needs no name under the yolo posture", async () => {
+        const { deleted, run } = cascadeWith(UNKNOWN_CHANNEL, "", "yolo");
+        await run;
+        expect(deleted).toEqual(["KEPT", "C1"]);
     });
 });
 

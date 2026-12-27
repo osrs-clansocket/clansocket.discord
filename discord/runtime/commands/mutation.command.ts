@@ -1,4 +1,5 @@
 import { readLastUndoable, journalLocation } from "../storage/journal.storage.ts";
+import { needsPreview } from "../resolvers/setting.resolver.ts";
 import { defineVerb, getVerb } from "../../core/registries/verb.registry.ts";
 import { typedFlags } from "../../core/grammars/argument.grammar.ts";
 import type { RawFlags } from "../../core/types/argument.types.ts";
@@ -25,10 +26,10 @@ export const mutationUndo = defineVerb({
         name: "undo",
         summary: "reverse the most recent un-undone mutation in mutations.jsonl",
         destructive: true,
-        flags: [],
+        flags: [{ name: "entry", type: "string", description: "undoOf.ts of the preview, required with --apply" }],
         examples: [
             "csdiscord undo                  # dry-run: show what would be undone",
-            "csdiscord undo --apply          # apply the undo",
+            "csdiscord undo --entry 2026-01-31T12:00:00.000Z --apply",
         ],
     },
     async plan({ bridge }) {
@@ -47,7 +48,11 @@ export const mutationUndo = defineVerb({
             description: `revert ${entry.verb} (ts=${entry.ts}) by running ${entry.inverse.verb}`,
         };
     },
-    async apply({ bridge, plan }) {
+    async apply({ bridge, plan, flags: { entry } }) {
+        if (needsPreview(bridge.config) && entry !== plan.undoOf.ts) {
+            const { ts, verb } = plan.undoOf;
+            throw new Error(`--entry does not name the newest change: ${verb} (ts=${ts}). Run the preview again`);
+        }
         const inverseMod = getVerb(plan.inverse.verb);
         if (!inverseMod) {
             throw new Error(`inverse verb "${plan.inverse.verb}" not in registry`);
