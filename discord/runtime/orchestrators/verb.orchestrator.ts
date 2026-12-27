@@ -1,4 +1,4 @@
-import { parseArgs, typedFlags } from "../../core/grammars/argument.grammar.ts";
+import { parseArgs, requireDeclared, typedFlags } from "../../core/grammars/argument.grammar.ts";
 import type { FlagsOf, VerbFlag, VerbModule } from "../../core/types/verb.types.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
 import { loadEnvFile, needsPreview } from "../resolvers/setting.resolver.ts";
@@ -33,7 +33,6 @@ interface Invocation {
     mod: VerbModule;
     bridge: Bridge;
     verbFlags: FlagsOf<readonly VerbFlag[]>;
-    positional: string[];
     flags: GlobalFlags;
 }
 
@@ -72,19 +71,19 @@ async function moduleOf(cmdName: string, flags: GlobalFlags): Promise<VerbModule
     return mod;
 }
 
-async function runRead({ mod, bridge, verbFlags, positional, flags }: Invocation): Promise<void> {
+async function runRead({ mod, bridge, verbFlags, flags }: Invocation): Promise<void> {
     if (!mod.run) {
         return emitFail("E_VERB_SHAPE", `read-only verb ${mod.meta.name} must export run()`);
     }
-    const data = await mod.run({ bridge, flags: verbFlags, positional });
+    const data = await mod.run({ bridge, flags: verbFlags });
     emitOk(data, { pretty: Boolean(flags.pretty) });
 }
 
-async function runMutator({ mod, bridge, verbFlags, positional, flags }: Invocation): Promise<void> {
+async function runMutator({ mod, bridge, verbFlags, flags }: Invocation): Promise<void> {
     if (typeof mod.plan !== "function" || typeof mod.apply !== "function") {
         return emitFail("E_VERB_SHAPE", `mutator ${mod.meta.name} must export both plan() and apply()`);
     }
-    const plan = await mod.plan({ bridge, flags: verbFlags, positional });
+    const plan = await mod.plan({ bridge, flags: verbFlags });
     const shouldApply = flags.apply === true || (!needsPreview(bridge.config) && flags.dry !== true);
     if (!shouldApply) {
         emitOk({ dryRun: true, plan }, { pretty: Boolean(flags.pretty) });
@@ -110,15 +109,20 @@ export async function dispatch(argv: string[]) {
     const parsed = parseArgs(argv);
     const raw = readFileArguments(parsed.flags);
     const flags = orFail(() => typedFlags(GLOBAL_FLAGS, raw), "E_ARGS");
-    const cmdName = parsed.positional[0];
+    const [cmdName, ...stray] = parsed.positional;
     if (!cmdName) {
         return printTopLevel(flags);
     }
+    if (stray.length > 0) {
+        return emitFail("E_ARGS", `no such argument: ${stray.join(", ")}`);
+    }
     loadEnvFile();
     const mod = await moduleOf(cmdName, flags);
-    const verbFlags = orFail(() => typedFlags(mod.meta.flags ?? [], raw), "E_ARGS");
+    const declared = mod.meta.flags ?? [];
+    orFail(() => requireDeclared([...GLOBAL_FLAGS, ...declared], raw), "E_ARGS");
+    const verbFlags = orFail(() => typedFlags(declared, raw), "E_ARGS");
     const { createBridge } = await import("../adapters/bridge.adapter.ts");
     const input = { botToken: flags.token, guildId: flags.guild, ownerUserId: flags.owner, posture: flags.posture };
     const bridge = orFail(() => createBridge(input), "E_CONFIG");
-    await execute({ mod, bridge, verbFlags, positional: parsed.positional.slice(1), flags });
+    await execute({ mod, bridge, verbFlags, flags });
 }

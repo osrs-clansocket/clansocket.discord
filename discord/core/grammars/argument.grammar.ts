@@ -55,6 +55,15 @@ function converted(flag: VerbFlag, value: string | true): string | number | bool
     }
 }
 
+export function requireDeclared(declared: readonly VerbFlag[], raw: RawFlags): void {
+    const names = new Set(declared.map((flag) => flag.name));
+    const unknown = [...raw.keys()].filter((name) => !names.has(name));
+    if (unknown.length > 0) {
+        const named = unknown.map((name) => `--${name}`).join(", ");
+        throw new Error(`no such flag: ${named}`);
+    }
+}
+
 export function typedFlags<const Fs extends readonly VerbFlag[]>(declared: Fs, raw: RawFlags): FlagsOf<Fs> {
     const out: Record<string, string | number | boolean> = {};
     for (const flag of declared) {

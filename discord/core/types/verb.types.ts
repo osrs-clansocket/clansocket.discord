@@ -25,7 +25,6 @@ export interface VerbMeta<Fs extends readonly VerbFlag[] = readonly VerbFlag[]> 
 export interface VerbContext<Fs extends readonly VerbFlag[] = readonly VerbFlag[]> {
     bridge: Bridge;
     flags: FlagsOf<Fs>;
-    positional?: string[] | undefined;
 }
 
 export interface VerbApplyContext<Fs extends readonly VerbFlag[] = readonly VerbFlag[], P = unknown> {

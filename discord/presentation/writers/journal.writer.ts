@@ -24,7 +24,7 @@ function escapeForAttr(s: string): string {
 }
 
 function escapeForScript(s: string): string {
-    return s.split("</script").join("<\\/script").split("</SCRIPT").join("<\\/SCRIPT");
+    return s.replaceAll("<", "\\u003c");
 }
 
 function buildGuildOptions(guilds: GuildSlice[], activeGuildId: string): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseArgs, typedFlags } from "../grammars/argument.grammar.ts";
+import { parseArgs, requireDeclared, typedFlags } from "../grammars/argument.grammar.ts";
 
 const DECLARED = [
     { name: "name", type: "string", description: "a text" },
@@ -13,6 +13,19 @@ describe("parseArgs", () => {
         expect(parsed.positional).toEqual(["guild:info", "rest"]);
         expect(parsed.flags.get("apply")).toBe(true);
         expect(parsed.flags.get("name")).toBe("x");
+    });
+});
+
+describe("requireDeclared", () => {
+    it("names each flag no declaration holds", () => {
+        const { flags } = parseArgs(["channel:clean", "--name", "x", "--limt", "5", "--aply"]);
+        expect(() => requireDeclared(DECLARED, flags)).toThrow("no such flag: --limt, --aply");
+    });
+
+    it("passes declared flags and an empty call", () => {
+        const { flags } = parseArgs(["channel:clean", "--name", "x", "--limit", "5", "--apply"]);
+        expect(() => requireDeclared(DECLARED, flags)).not.toThrow();
+        expect(() => requireDeclared(DECLARED, new Map())).not.toThrow();
     });
 });
 
