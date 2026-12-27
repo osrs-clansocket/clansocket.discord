@@ -38,10 +38,7 @@ function named({ defaultChannelIds, ...config }: OnboardingPayload): OnboardingP
     return defaultChannels ? { ...config, defaultChannels } : config;
 }
 
-function priorOf(current: StateOnboarding | null): OnboardingPayload | null {
-    if (!current) {
-        return null;
-    }
+function priorOf(current: StateOnboarding): OnboardingPayload {
     return {
         prompts: current.prompts.map((p) => ({
             ...p,
@@ -95,11 +92,10 @@ export default defineVerb({
     async apply({ bridge, plan }) {
         const guild = await bridge.getGuild();
         await guild.editOnboarding(plan.newConfig);
-        const prior = plan.priorConfig ? "captured" : "none existed";
         return {
             result: { applied: true, promptCount: plan.newConfig.prompts?.length ?? 0 },
             inverse: null,
-            summary: `guild onboarding configured with no inverse. To restore, run it again with plan.priorConfig (${prior})`,
+            summary: "guild onboarding configured with no inverse. To restore, run it again with plan.priorConfig",
         };
     },
 });

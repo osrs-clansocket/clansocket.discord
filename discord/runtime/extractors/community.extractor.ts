@@ -1,5 +1,4 @@
 import type { Guild, GuildEmoji, GuildScheduledEvent, Invite, SoundboardSound, Sticker } from "discord.js";
-import { safe } from "../adapters/bridge.adapter.ts";
 
 const EMOJI_SIZE = 256;
 
@@ -29,8 +28,7 @@ function projectInvite(i: Invite) {
 }
 
 export async function extractInvites(guild: Guild) {
-    const invites = await safe(() => guild.invites.fetch(), null);
-    return [...(invites?.values() ?? [])].map(projectInvite);
+    return [...(await guild.invites.fetch()).values()].map(projectInvite);
 }
 
 function projectEmoji(e: GuildEmoji) {
@@ -47,8 +45,7 @@ function projectEmoji(e: GuildEmoji) {
 }
 
 export async function extractEmojis(guild: Guild) {
-    const emojis = await safe(() => guild.emojis.fetch(), null);
-    return [...(emojis?.values() ?? [])].map(projectEmoji);
+    return [...(await guild.emojis.fetch()).values()].map(projectEmoji);
 }
 
 function projectSticker(s: Sticker) {
@@ -65,8 +62,7 @@ function projectSticker(s: Sticker) {
 }
 
 export async function extractStickers(guild: Guild) {
-    const stickers = await safe(() => guild.stickers.fetch(), null);
-    return [...(stickers?.values() ?? [])].map(projectSticker);
+    return [...(await guild.stickers.fetch()).values()].map(projectSticker);
 }
 
 function projectSound(s: SoundboardSound) {
@@ -81,8 +77,7 @@ function projectSound(s: SoundboardSound) {
 }
 
 export async function extractSoundboardSounds(guild: Guild) {
-    const sounds = await safe(() => guild.soundboardSounds.fetch(), null);
-    return [...(sounds?.values() ?? [])].map(projectSound);
+    return [...(await guild.soundboardSounds.fetch()).values()].map(projectSound);
 }
 
 function projectEvent(e: GuildScheduledEvent) {
@@ -103,6 +98,5 @@ function projectEvent(e: GuildScheduledEvent) {
 }
 
 export async function extractScheduledEvents(guild: Guild) {
-    const events = await safe(() => guild.scheduledEvents.fetch(), null);
-    return [...(events?.values() ?? [])].map(projectEvent);
+    return [...(await guild.scheduledEvents.fetch()).values()].map(projectEvent);
 }

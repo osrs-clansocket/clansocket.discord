@@ -55,7 +55,6 @@ function diffChannelEntry(ch: ConfigChannel, current: StateChannel, placement: P
         diff.delete.channels.push({
             id: current.id,
             name: current.name,
-            hasMessages: false,
             reason: "type-change",
             replacedBy: ch.ref,
         });

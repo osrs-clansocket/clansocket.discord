@@ -1,4 +1,5 @@
-import { ChannelType, type Guild } from "discord.js";
+import { ChannelType, RESTJSONErrorCodes, type Guild } from "discord.js";
+import { absentOn } from "../adapters/bridge.adapter.ts";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { tagChannel } from "../../core/formatters/markup.formatter.ts";
 import { FieldEdit, flagBoolean, isPresent, noOpEditResult } from "../../core/rules/difference.rule.ts";
@@ -158,10 +159,12 @@ export const categoryDelete = defineVerb({
     },
     async apply({ bridge, plan }) {
         const guild = await bridge.getGuild();
+        let childrenDeleted = 0;
         if (plan.cascade) {
             for (const child of plan.children) {
-                const c = await guild.channels.fetch(child.id).catch(() => null);
+                const c = await guild.channels.fetch(child.id).catch(absentOn(RESTJSONErrorCodes.UnknownChannel));
                 await c?.delete(`cascade delete via csdiscord category:delete ${plan.id}`);
+                childrenDeleted += c ? 1 : 0;
             }
         }
         const cat = await fetchChannel(guild, plan.id, "category");
@@ -169,11 +172,11 @@ export const categoryDelete = defineVerb({
         const rights = plan.rights.length > 0 ? JSON.stringify(plan.rights) : undefined;
         const restore = { verb: "category:create", args: { name: plan.name, position: plan.position, rights } };
         return {
-            result: { id: plan.id, name: plan.name, childrenDeleted: plan.cascade ? plan.children.length : 0 },
+            result: { id: plan.id, name: plan.name, childrenDeleted },
             inverse: plan.childCount === 0 ? restore : null,
             summary:
                 plan.cascade && plan.childCount > 0
-                    ? `deleted category \`${plan.name}\` \`${plan.id}\` + ${plan.childCount} children (no inverse)`
+                    ? `deleted category \`${plan.name}\` \`${plan.id}\` + ${childrenDeleted} children (no inverse)`
                     : `deleted category \`${plan.name}\` \`${plan.id}\``,
         };
     },

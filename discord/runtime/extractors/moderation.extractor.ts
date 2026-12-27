@@ -1,5 +1,4 @@
 import type { AutoModerationRule, Guild, GuildAuditLogsEntry, GuildMember, Integration } from "discord.js";
-import { safe } from "../adapters/bridge.adapter.ts";
 
 const BAN_PAGE = 1000;
 const AUDIT_PAGE = 100;
@@ -21,8 +20,7 @@ function projectRule(r: AutoModerationRule) {
 }
 
 export async function extractAutomodRules(guild: Guild) {
-    const rules = await safe(() => guild.autoModerationRules.fetch(), null);
-    return [...(rules?.values() ?? [])].map(projectRule);
+    return [...(await guild.autoModerationRules.fetch()).values()].map(projectRule);
 }
 
 interface BanRow {
@@ -36,8 +34,8 @@ export async function extractBans(guild: Guild, max: number): Promise<BanRow[]> 
     let after: string | undefined;
     while (out.length < max) {
         const limit = Math.min(BAN_PAGE, max - out.length);
-        const page = await safe(() => guild.bans.fetch({ limit, ...(after ? { after } : {}), cache: false }), null);
-        const bans = [...(page?.values() ?? [])];
+        const page = await guild.bans.fetch({ limit, ...(after ? { after } : {}), cache: false });
+        const bans = [...page.values()];
         out.push(...bans.map((b) => ({ userId: b.user.id, userTag: b.user.tag ?? null, reason: b.reason ?? null })));
         after = bans.at(-1)?.user.id;
         if (bans.length < limit) {
@@ -64,8 +62,8 @@ export async function extractAuditLog(guild: Guild, max: number) {
     let before: string | undefined;
     while (out.length < max) {
         const limit = Math.min(AUDIT_PAGE, max - out.length);
-        const page = await safe(() => guild.fetchAuditLogs({ limit, ...(before ? { before } : {}) }), null);
-        const entries = [...(page?.entries.values() ?? [])];
+        const page = await guild.fetchAuditLogs({ limit, ...(before ? { before } : {}) });
+        const entries = [...page.entries.values()];
         out.push(...entries.map(projectAuditEntry));
         before = entries.at(-1)?.id;
         if (entries.length < limit) {
@@ -94,8 +92,7 @@ function projectIntegration(i: Integration) {
 }
 
 export async function extractIntegrations(guild: Guild) {
-    const integrations = await safe(() => guild.fetchIntegrations(), null);
-    return [...(integrations?.values() ?? [])].map(projectIntegration);
+    return [...(await guild.fetchIntegrations()).values()].map(projectIntegration);
 }
 
 function projectMember(m: GuildMember) {
@@ -111,6 +108,6 @@ function projectMember(m: GuildMember) {
 }
 
 export async function extractMembers(guild: Guild, max: number) {
-    const members = await safe(() => guild.members.fetch({ limit: Math.min(max, MEMBER_PAGE) }), null);
-    return [...(members?.values() ?? [])].slice(0, max).map(projectMember);
+    const members = await guild.members.fetch({ limit: Math.min(max, MEMBER_PAGE) });
+    return [...members.values()].slice(0, max).map(projectMember);
 }

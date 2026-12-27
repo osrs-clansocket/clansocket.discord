@@ -3,6 +3,8 @@ import { applySections } from "../orchestrators/difference.orchestrator.ts";
 import type { ExecutorContext } from "../../core/types/difference.types.ts";
 
 const VIEW_CHANNEL = "1024";
+const CATEGORY_CREATED = "category.create:staff";
+const RIGHT_SET = "perm.set:staff/all";
 const HIDDEN = { allowBits: "0", denyBits: VIEW_CHANNEL, targetId: "R1", targetType: "role" };
 
 const right = (channel: string) => ({
@@ -17,22 +19,24 @@ const right = (channel: string) => ({
     targetType: "role",
 });
 
+const plannedDiff = () => ({
+    categories: { create: [{ name: "staff", position: null, ref: "staff" }], update: [] },
+    channels: { create: [{ name: "plans", parentRef: "staff", ref: "plans", type: "text" }], update: [] },
+    delete: { categories: [], channels: [], roles: [] },
+    guild: null,
+    messages: { send: [], skipped: [] },
+    onboarding: null,
+    permissions: { set: [right("plans"), right("staff")] },
+    roles: { create: [], position: [], update: [] },
+    webhooks: { create: [], update: [] },
+});
+
 const contextOf = function contextOf(refused: string | null, roles: Record<string, string> = { all: "R1" }) {
     const ran: string[] = [];
     const given: unknown[] = [];
     const errors: { label: string }[] = [];
     const stub = {
-        diff: {
-            categories: { create: [{ name: "staff", position: null, ref: "staff" }], update: [] },
-            channels: { create: [{ name: "plans", parentRef: "staff", ref: "plans", type: "text" }], update: [] },
-            delete: { categories: [], channels: [], roles: [] },
-            guild: null,
-            messages: { send: [], skipped: [] },
-            onboarding: null,
-            permissions: { set: [right("plans"), right("staff")] },
-            roles: { create: [], position: [], update: [] },
-            webhooks: { create: [], update: [] },
-        },
+        diff: plannedDiff(),
         errors,
         refMap: { categories: {}, channels: {}, roles, webhooks: {} },
         run: async (label: string, _verb: unknown, flags: { rights?: string }) => {
@@ -51,7 +55,7 @@ describe("the rights of a new category", () => {
     it("are set before a channel is created under it, and the creation carries the channel's own", async () => {
         const { context, errors, given, ran } = contextOf(null);
         await applySections(context);
-        expect(ran).toEqual(["category.create:staff", "perm.set:staff/all", "channel.create:plans"]);
+        expect(ran).toEqual([CATEGORY_CREATED, RIGHT_SET, "channel.create:plans"]);
         expect(given).toEqual([[HIDDEN]]);
         expect(errors).toHaveLength(0);
     });
@@ -65,25 +69,27 @@ describe("the rights of a new category", () => {
         await applySections(context);
         expect(given).toEqual([[former, HIDDEN]]);
     });
+});
 
+describe("the rights of a new category that are not set", () => {
     it("hold back its channels when the category was not created", async () => {
-        const { context, errors, ran } = contextOf("category.create:staff");
+        const { context, errors, ran } = contextOf(CATEGORY_CREATED);
         await applySections(context);
-        expect(ran).toEqual(["category.create:staff"]);
-        expect(errors.map((error) => error.label)).toEqual(["channel.create:plans", "perm.set:staff/all"]);
+        expect(ran).toEqual([CATEGORY_CREATED]);
+        expect(errors.map((error) => error.label)).toEqual(["channel.create:plans", RIGHT_SET]);
     });
 
     it("hold back its channels when one of them was not set", async () => {
-        const { context, errors, ran } = contextOf("perm.set:staff/all");
+        const { context, errors, ran } = contextOf(RIGHT_SET);
         await applySections(context);
-        expect(ran).toEqual(["category.create:staff", "perm.set:staff/all"]);
+        expect(ran).toEqual([CATEGORY_CREATED, RIGHT_SET]);
         expect(errors.map((error) => error.label)).toEqual(["channel.create:plans"]);
     });
 
     it("hold back a channel when the role of a right is unknown", async () => {
         const { context, errors, ran } = contextOf(null, {});
         await applySections(context);
-        expect(ran).toEqual(["category.create:staff"]);
-        expect(errors.map((error) => error.label)).toEqual(["perm.set:staff/all", "channel.create:plans"]);
+        expect(ran).toEqual([CATEGORY_CREATED]);
+        expect(errors.map((error) => error.label)).toEqual([RIGHT_SET, "channel.create:plans"]);
     });
 });

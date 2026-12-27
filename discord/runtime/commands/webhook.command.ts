@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { WebhookEditOptions } from "discord.js";
+import { RESTJSONErrorCodes, type WebhookEditOptions } from "discord.js";
+import { absentOn } from "../adapters/bridge.adapter.ts";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { FieldEdit, noOpEditResult } from "../../core/rules/difference.rule.ts";
 import { fetchChannel } from "../readers/guild.reader.ts";
@@ -116,7 +117,7 @@ export const webhookEdit = defineVerb({
             throw new Error("webhook:edit requires --id");
         }
         const guild = await bridge.getGuild();
-        const wh = await guild.client.fetchWebhook(flags.id).catch(() => null);
+        const wh = await guild.client.fetchWebhook(flags.id).catch(absentOn(RESTJSONErrorCodes.UnknownWebhook));
         if (!wh) {
             throw new Error(`webhook ${flags.id} not found`);
         }
@@ -162,7 +163,7 @@ export const webhookDelete = defineVerb({
             throw new Error("webhook:delete requires --id");
         }
         const client = await bridge.getClient();
-        const wh = await client.fetchWebhook(flags.id).catch(() => null);
+        const wh = await client.fetchWebhook(flags.id).catch(absentOn(RESTJSONErrorCodes.UnknownWebhook));
         if (!wh) {
             throw new Error(`webhook ${flags.id} not found`);
         }

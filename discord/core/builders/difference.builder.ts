@@ -14,7 +14,7 @@ import type { GuildState } from "../types/guild.types.ts";
 
 function mergeOrphansIntoDelete(orphans: OrphanLists, diff: Diff): void {
     for (const ch of orphans.channels) {
-        diff.delete.channels.push({ id: ch.id, name: ch.name, hasMessages: false, reason: "orphan" });
+        diff.delete.channels.push({ id: ch.id, name: ch.name, reason: "orphan" });
     }
     for (const cat of orphans.categories) {
         diff.delete.categories.push({ id: cat.id, name: cat.name, children: cat.children, reason: "orphan" });

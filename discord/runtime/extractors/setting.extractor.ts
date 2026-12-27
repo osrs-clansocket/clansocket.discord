@@ -1,5 +1,10 @@
-import type { Guild, GuildOnboardingPrompt, GuildOnboardingPromptOption } from "discord.js";
-import { safe } from "../adapters/bridge.adapter.ts";
+import {
+    RESTJSONErrorCodes,
+    type Guild,
+    type GuildOnboardingPrompt,
+    type GuildOnboardingPromptOption,
+} from "discord.js";
+import { absentOn } from "../adapters/bridge.adapter.ts";
 
 const IMAGE_SIZE = 1024;
 
@@ -79,10 +84,7 @@ function projectPrompt(p: GuildOnboardingPrompt) {
 }
 
 export async function extractOnboarding(guild: Guild) {
-    const onboarding = await safe(() => guild.fetchOnboarding(), null);
-    if (!onboarding) {
-        return null;
-    }
+    const onboarding = await guild.fetchOnboarding();
     return {
         enabled: onboarding.enabled,
         mode: onboarding.mode,
@@ -92,7 +94,7 @@ export async function extractOnboarding(guild: Guild) {
 }
 
 export async function extractWelcomeScreen(guild: Guild) {
-    const ws = await safe(() => guild.fetchWelcomeScreen(), null);
+    const ws = await guild.fetchWelcomeScreen().catch(absentOn(RESTJSONErrorCodes.UnknownGuildWelcomeScreen));
     if (!ws) {
         return null;
     }
@@ -108,6 +110,6 @@ export async function extractWelcomeScreen(guild: Guild) {
 }
 
 export async function extractWidget(guild: Guild) {
-    const widget = await safe(() => guild.fetchWidgetSettings(), null);
-    return widget ? { enabled: widget.enabled, channelId: widget.channel?.id ?? null } : null;
+    const widget = await guild.fetchWidgetSettings();
+    return { enabled: widget.enabled, channelId: widget.channel?.id ?? null };
 }

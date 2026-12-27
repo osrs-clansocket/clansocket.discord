@@ -31,17 +31,15 @@ const standing = {
     prompts: [{ ...prompt, options: [{ ...answer, channels: ["CH1"], roles: ["R1"] }] }],
 };
 
-const serverWith = function serverWith(onboarding: object | null) {
+const serverWith = function serverWith(onboarding: object) {
     const sent: unknown[] = [];
     const guild = {
         editOnboarding: async (payload: unknown) => {
             await Promise.resolve();
             sent.push(payload);
         },
-        fetchOnboarding: async () => {
-            await Promise.resolve();
-            return onboarding;
-        },
+        fetchOnboarding: async () =>
+            onboarding instanceof Error ? Promise.reject(onboarding) : Promise.resolve(onboarding),
     };
     const bridge = { getGuild: async () => Promise.resolve(guild) };
     const planned = async (payload: object) =>
@@ -59,13 +57,14 @@ describe("guild:onboarding", () => {
     });
 
     it("sends default channels a file names by id", async () => {
-        const { applied, planned, sent } = serverWith(null);
+        const { applied, planned, sent } = serverWith(live);
         await applied(await planned({ defaultChannelIds: ["CH9"], mode: 0 }));
         expect(sent).toEqual([{ defaultChannels: ["CH9"], mode: 0 }]);
     });
 
-    it("holds no prior record where the server has none", async () => {
-        const change = await serverWith(null).planned({ mode: 0 });
-        expect(change?.priorConfig).toBeNull();
+    it("plans no change while the present guided start cannot be read", async () => {
+        const { planned, sent } = serverWith(new Error("refused"));
+        await expect(planned({ mode: 0 })).rejects.toThrow("refused");
+        expect(sent).toEqual([]);
     });
 });

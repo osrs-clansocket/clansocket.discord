@@ -19,7 +19,7 @@ export function computeDeleteDiff(config: GuildConfig, state: GuildState, diff: 
         return;
     }
     for (const [id, ch] of present(spec.channels, state.channels)) {
-        diff.delete.channels.push({ id, name: ch.name, hasMessages: false });
+        diff.delete.channels.push({ id, name: ch.name });
     }
     for (const [id, cat] of present(spec.categories, state.categories)) {
         diff.delete.categories.push({ id, name: cat.name, children: childrenOf(state, id) });

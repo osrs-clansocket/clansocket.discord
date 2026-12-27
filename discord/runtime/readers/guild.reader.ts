@@ -76,11 +76,8 @@ function promptOf(p: GuildOnboardingPrompt): StatePrompt {
     };
 }
 
-export async function fetchOnboarding(guild: Guild): Promise<StateOnboarding | null> {
-    const onboarding = await guild.fetchOnboarding().catch(() => null);
-    if (!onboarding) {
-        return null;
-    }
+export async function fetchOnboarding(guild: Guild): Promise<StateOnboarding> {
+    const onboarding = await guild.fetchOnboarding();
     return {
         enabled: onboarding.enabled,
         mode: onboarding.mode,
@@ -137,8 +134,7 @@ export async function fetchCurrentState(bridge: Bridge): Promise<GuildState> {
     await guild.channels.fetch(undefined, { force: true });
     await guild.roles.fetch(undefined, { force: true });
     const onboarding = await fetchOnboarding(guild);
-    const webhooksMap = await guild.fetchWebhooks().catch(() => null);
-    const webhooks = [...(webhooksMap?.values() ?? [])].map((w) => ({
+    const webhooks = [...(await guild.fetchWebhooks()).values()].map((w) => ({
         id: w.id,
         name: w.name,
         channelId: w.channelId,

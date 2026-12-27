@@ -3,6 +3,8 @@ import { buildRefMap } from "../builders/reference.builder.ts";
 import { validatePatchConfig } from "../validators/reference.validator.ts";
 import { pruneRefs } from "../rules/reference.rule.ts";
 
+const RELEASE_NOTES = "🚀release-notes";
+
 const STALE_REFS = {
     categories: { meta: "333" },
     channels: { general: "444" },
@@ -38,7 +40,7 @@ describe("pruneRefs", () => {
 const baseState = {
     categories: [{ id: "C1", name: "📢Updates" }],
     channels: [
-        { id: "CH1", name: "🚀release-notes", parentId: "C1" },
+        { id: "CH1", name: RELEASE_NOTES, parentId: "C1" },
         { id: "CH2", name: "📜rules-gate", parentId: null },
     ],
     guild: { id: "GUILD" },
@@ -88,7 +90,7 @@ describe("buildRefMap persisted refs", () => {
 describe("buildRefMap bootstrap", () => {
     it("bootstrap fires when persisted is null — seeds by name", () => {
         const config = {
-            categories: [{ channels: [{ name: "🚀release-notes", ref: "news" }], name: "📢Updates", ref: "updates" }],
+            categories: [{ channels: [{ name: RELEASE_NOTES, ref: "news" }], name: "📢Updates", ref: "updates" }],
             roles: [{ name: "Admin", ref: "admin" }],
             rootChannels: [{ name: "📜rules-gate", ref: "rules" }],
         };
@@ -104,15 +106,17 @@ describe("buildRefMap bootstrap", () => {
         const map = buildRefMap({ roles: [{ name: "Admin", ref: "admin" }] }, state, null);
         expect(map.roles["admin"]).toBe("R1");
     });
+});
 
+describe("buildRefMap channels by category", () => {
     it("keeps channels of one name apart by their category", () => {
         const state = {
             ...baseState,
-            channels: [{ id: "CH3", name: "🚀release-notes", parentId: null }, ...baseState.channels],
+            channels: [{ id: "CH3", name: RELEASE_NOTES, parentId: null }, ...baseState.channels],
         };
         const config = {
-            categories: [{ channels: [{ name: "🚀release-notes", ref: "news" }], name: "📢Updates", ref: "updates" }],
-            rootChannels: [{ name: "🚀release-notes", ref: "top" }],
+            categories: [{ channels: [{ name: RELEASE_NOTES, ref: "news" }], name: "📢Updates", ref: "updates" }],
+            rootChannels: [{ name: RELEASE_NOTES, ref: "top" }],
         };
         const map = buildRefMap(config, state, null);
         expect(map.channels).toEqual({ news: "CH1", top: "CH3" });
@@ -125,7 +129,9 @@ describe("buildRefMap bootstrap", () => {
         const map = buildRefMap(config, baseState, null);
         expect(map.channels["rules"]).toBeUndefined();
     });
+});
 
+describe("buildRefMap webhooks", () => {
     it("webhook bootstrap requires persisted parent channel ref", () => {
         const config = { webhooks: [{ channel: "news", name: "github", ref: "gh" }] };
         const persisted = { categories: {}, channels: { news: "CH1" }, roles: {}, webhooks: {} };

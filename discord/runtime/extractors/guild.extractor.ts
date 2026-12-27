@@ -84,6 +84,7 @@ export interface CaptureState extends CaptureSections {
     guildId: string;
     sectionsIncluded: string[];
     maskSecrets: boolean;
+    unread: Record<string, string>;
 }
 
 type Runner = (g: Guild) => Promise<CaptureSections>;
@@ -137,8 +138,16 @@ function runnersOf(opts: ExtractOptions): Record<string, Runner> {
 }
 
 async function ensurePopulated(guild: Guild): Promise<void> {
-    await guild.channels.fetch(undefined, { force: true }).catch(() => null);
-    await guild.roles.fetch(undefined, { force: true }).catch(() => null);
+    await guild.channels.fetch(undefined, { force: true });
+    await guild.roles.fetch(undefined, { force: true });
+}
+
+async function runSection(name: string, read: () => Promise<CaptureSections>, out: CaptureState): Promise<void> {
+    try {
+        Object.assign(out, await read());
+    } catch (error) {
+        out.unread[name] = error instanceof Error ? error.message : String(error);
+    }
 }
 
 export async function extractFullState(bridge: Bridge, opts: ExtractOptions = {}): Promise<CaptureState> {
@@ -151,11 +160,12 @@ export async function extractFullState(bridge: Bridge, opts: ExtractOptions = {}
         guildId: guild.id,
         sectionsIncluded: [...wanted],
         maskSecrets: opts.maskSecrets ?? true,
+        unread: {},
     };
     for (const name of ALL_SECTIONS) {
         const run = runners[name];
         if (run && wanted.has(name)) {
-            Object.assign(out, await run(guild));
+            await runSection(name, async () => run(guild), out);
         }
     }
     return out;

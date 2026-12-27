@@ -97,7 +97,9 @@ describe("renderApplySummary fields", () => {
         expect(fieldNames).toContain("Roles created (1)");
         expect(fieldNames).toContain("Channels created (1)");
     });
+});
 
+describe("renderApplySummary field length", () => {
     it("caps each field value at 1024 chars", () => {
         const diff = emptyDiff();
         const indexes = Array.from({ length: MANY_ROLES }, (_, i) => i);

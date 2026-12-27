@@ -151,7 +151,6 @@ export interface NamedEntity {
 }
 
 export interface ChannelDelete extends NamedEntity {
-    hasMessages: boolean;
     reason?: string;
     replacedBy?: string;
 }

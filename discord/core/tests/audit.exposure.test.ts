@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectFeedChannelsWithoutWebhook } from "../inspectors/audit.exposure.inspector.ts";
+import { runAudit } from "../orchestrators/audit.orchestrator.ts";
 
 const channel = (id: string) => ({
     id,
@@ -36,14 +37,34 @@ const config = {
 const reported = (webhooks: ReturnType<typeof hook>[] | undefined) =>
     detectFeedChannelsWithoutWebhook({ ...state, webhooks }, config).map((finding) => finding.entityId);
 
+describe("an audit over sections that were not read", () => {
+    it("draws no finding from them and names no check over them", () => {
+        const report = runAudit(state, "2026-12-27T00:00:00.000Z", { config });
+        expect(report.checks).not.toContain("missing-automod");
+        expect(report.checks).not.toContain("orphan-webhooks");
+        expect(report.checks).toContain("missing-topics");
+        expect(report.findings.map((finding) => finding.check)).not.toContain("missing-automod-spam");
+    });
+
+    it("names each check once every section was read", () => {
+        const report = runAudit({ ...state, automod: [], invites: [], webhooks: [] }, "2026-12-27T00:00:00.000Z");
+        expect(report.checks).toContain("missing-automod");
+        expect(report.checks).toContain("unused-invites");
+        expect(report.findings.map((finding) => finding.check)).toContain("missing-automod-spam");
+    });
+});
+
 describe("detectFeedChannelsWithoutWebhook", () => {
     it("reports an expected feed channel that no webhook names", () => {
         expect(reported([hook("CH1"), hook("CH1"), hook(null)])).toEqual(["CH2"]);
     });
 
-    it("reports each expected feed channel when the webhooks were not read or are none", () => {
-        expect(reported(undefined)).toEqual(["CH1", "CH2"]);
+    it("reports each expected feed channel when there are no webhooks", () => {
         expect(reported([])).toEqual(["CH1", "CH2"]);
+    });
+
+    it("reports nothing over webhooks that were not read", () => {
+        expect(reported(undefined)).toEqual([]);
     });
 
     it("passes when each expected channel has a webhook", () => {

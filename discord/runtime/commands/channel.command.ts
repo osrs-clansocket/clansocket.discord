@@ -157,16 +157,23 @@ export const channelEdit = defineVerb({
     },
 });
 
-async function recentMessageCount(ch: GuildBasedChannel): Promise<number> {
-    if (!ch.isTextBased()) {
-        return 0;
-    }
+async function heldMessageCount(ch: GuildBasedChannel): Promise<number | null> {
     try {
-        const recent = await ch.messages.fetch({ limit: 1 });
-        return recent.size;
+        if (ch.isThreadOnly()) {
+            const [active, archived] = await Promise.all([ch.threads.fetchActive(), ch.threads.fetchArchived()]);
+            return active.threads.size + archived.threads.size;
+        }
+        return ch.isTextBased() ? (await ch.messages.fetch({ limit: 1 })).size : 0;
     } catch {
-        return 0;
+        return null;
     }
+}
+
+function historyNoteOf(messageCount: number | null): string {
+    if (messageCount === null) {
+        return " (its message history could not be read: inverse will not restore the channel or its messages)";
+    }
+    return messageCount > 0 ? " (has message history: inverse will not restore messages)" : "";
 }
 
 export const channelDelete = defineVerb({
@@ -183,8 +190,7 @@ export const channelDelete = defineVerb({
         }
         const guild = await bridge.getGuild();
         const ch = await fetchChannel(guild, flags.id);
-        const messageCount = await recentMessageCount(ch);
-        const history = messageCount > 0 ? " (has message history: inverse will not restore messages)" : "";
+        const messageCount = await heldMessageCount(ch);
         return {
             action: "delete channel",
             id: flags.id,
@@ -196,19 +202,20 @@ export const channelDelete = defineVerb({
             nsfw: "nsfw" in ch ? ch.nsfw : false,
             rights: await fetchExactRights(guild, ch),
             messageCount,
-            description: `delete #${ch.name}${history}`,
+            description: `delete #${ch.name}${historyNoteOf(messageCount)}`,
         };
     },
     async apply({ bridge, plan }) {
         const ch = await fetchChannel(await bridge.getGuild(), plan.id);
         await ch.delete("csdiscord channel:delete");
         const canRestore = plan.messageCount === 0;
+        const kept = plan.messageCount === null ? "its message history could not be read" : "it had message history";
         return {
             result: { id: plan.id, name: plan.name },
             inverse: canRestore ? recreationOf(plan) : null,
             summary: canRestore
                 ? `deleted channel \`${plan.name}\` \`${plan.id}\` (topology-restorable)`
-                : `deleted channel \`${plan.name}\` \`${plan.id}\` (no inverse: it had message history)`,
+                : `deleted channel \`${plan.name}\` \`${plan.id}\` (no inverse: ${kept})`,
         };
     },
 });

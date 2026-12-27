@@ -1,4 +1,11 @@
-import type { APIEmbed, GuildTextBasedChannel, Message, MessageCreateOptions } from "discord.js";
+import {
+    RESTJSONErrorCodes,
+    type APIEmbed,
+    type GuildTextBasedChannel,
+    type Message,
+    type MessageCreateOptions,
+} from "discord.js";
+import { absentOn } from "../adapters/bridge.adapter.ts";
 import { defineVerb } from "../../core/registries/verb.registry.ts";
 import { listOptions, projectMessage, parseJsonFlag } from "../../core/converters/message.converter.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
@@ -179,7 +186,7 @@ export const messageDelete = defineVerb({
             throw new Error("message:delete requires --channel and --id");
         }
         const ch = await fetchTextChannel(await bridge.getGuild(), flags.channel);
-        const msg = await ch.messages.fetch(flags.id).catch(() => null);
+        const msg = await ch.messages.fetch(flags.id).catch(absentOn(RESTJSONErrorCodes.UnknownMessage));
         if (!msg) {
             throw new Error(`message ${flags.id} not found in #${ch.name}`);
         }

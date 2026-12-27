@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits, type Guild } from "discord.js";
+import { Client, GatewayIntentBits, type Guild, type RESTJSONErrorCodes } from "discord.js";
 import { type BridgeInput, resolveConfig } from "../resolvers/setting.resolver.ts";
 import type { Bridge, BridgeConfig } from "../../core/types/bridge.types.ts";
 
@@ -9,12 +9,13 @@ const DEFAULT_INTENTS = [
     GatewayIntentBits.MessageContent,
 ];
 
-export async function safe<T, F = null>(fn: () => Promise<T>, fallback: F): Promise<T | F> {
-    try {
-        return await fn();
-    } catch {
-        return fallback;
-    }
+export function absentOn(code: RESTJSONErrorCodes): (error: unknown) => null {
+    return (error) => {
+        if (error instanceof Error && "code" in error && error.code === code) {
+            return null;
+        }
+        throw error;
+    };
 }
 
 class DiscordBridge implements Bridge {

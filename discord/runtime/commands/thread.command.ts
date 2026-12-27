@@ -4,7 +4,6 @@ import { tagChannel } from "../../core/formatters/markup.formatter.ts";
 import { splitList } from "../../core/grammars/argument.grammar.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
 import { checkThreadFlags, type ThreadCreateFlags } from "../../core/validators/thread.validator.ts";
-import { safe } from "../adapters/bridge.adapter.ts";
 import { parseAttachFlag, loadAttachments, attachmentSummary } from "../readers/attachment.reader.ts";
 import { fetchThread as fetchGuildThread, fetchThreadParent } from "../readers/guild.reader.ts";
 
@@ -24,13 +23,11 @@ export async function fetchThread(bridge: Bridge, id: string): Promise<AnyThread
 }
 
 async function fetchArchivedForChannel(parent: ThreadParent, limit: number): Promise<AnyThreadChannel[]> {
-    const page = await safe(() => parent.threads.fetchArchived({ limit }), null);
-    return page ? [...page.threads.values()] : [];
+    return [...(await parent.threads.fetchArchived({ limit })).threads.values()];
 }
 
 async function fetchActiveThreads(guild: Guild): Promise<AnyThreadChannel[]> {
-    const active = await safe(() => guild.channels.fetchActiveThreads(), null);
-    return active ? [...active.threads.values()] : [];
+    return [...(await guild.channels.fetchActiveThreads()).threads.values()];
 }
 
 function projectThread(t: AnyThreadChannel, parentName: string) {

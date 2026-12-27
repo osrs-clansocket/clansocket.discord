@@ -42,7 +42,9 @@ describe("the former values a channel edit records", () => {
         const back = editOf({ defaultReaction: "null", defaultSort: "null" });
         expect(back.changes).toEqual({ defaultReactionEmoji: null, defaultSortOrder: null });
     });
+});
 
+describe("the tags and the unchanged values of a channel edit", () => {
     it("keeps the id of a tag that stays, and gives a removed one back without its id", () => {
         const { prior } = editOf({ tags: JSON.stringify([{ ...idea, name: "ideas" }]) });
         expect(JSON.parse(String(prior["tags"]))).toEqual([

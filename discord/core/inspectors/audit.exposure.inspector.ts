@@ -29,8 +29,11 @@ export function detectUnusedInvites(state: AuditState): Finding[] {
 }
 
 export function detectMissingAutomod(state: AuditState): Finding[] {
+    if (!state.automod) {
+        return [];
+    }
     const findings: Finding[] = [];
-    const types = new Set((state.automod ?? []).map((r) => r.triggerType));
+    const types = new Set(state.automod.map((r) => r.triggerType));
     if (!types.has(AUTOMOD_KEYWORD)) {
         findings.push({
             severity: "info",
@@ -49,8 +52,11 @@ export function detectMissingAutomod(state: AuditState): Finding[] {
 }
 
 export function detectFeedChannelsWithoutWebhook(state: AuditState, config: GuildConfig | undefined): Finding[] {
+    if (!state.webhooks) {
+        return [];
+    }
     const channelHints = collectChannelHintMap(config);
-    const hooked = new Set((state.webhooks ?? []).map((w) => w.channelId));
+    const hooked = new Set(state.webhooks.map((w) => w.channelId));
     return state.channels
         .filter((ch) => channelHints.get(ch.id)?.webhookExpected)
         .filter((ch) => !hooked.has(ch.id))

@@ -57,10 +57,10 @@ describe("permission decoding", () => {
     });
 });
 
-describe("the rights a channel is created with", () => {
-    const hidden = { allowBits: "0", denyBits: String(VIEW_CHANNEL), targetId: "1", targetType: "role" } as const;
-    const seen = { allowBits: String(VIEW_CHANNEL), denyBits: "0", targetId: "2", targetType: "member" } as const;
+const hidden = { allowBits: "0", denyBits: String(VIEW_CHANNEL), targetId: "1", targetType: "role" } as const;
+const seen = { allowBits: String(VIEW_CHANNEL), denyBits: "0", targetId: "2", targetType: "member" } as const;
 
+describe("the rights a channel is created with", () => {
     it("hold those of the category, and the channel's own take the place of one with the same target", () => {
         const own = { ...seen, allowBits: "0", denyBits: String(SEND_MESSAGES) };
         expect(creationRights([hidden, seen], [own])).toEqual([
@@ -78,7 +78,9 @@ describe("the rights a channel is created with", () => {
         ]);
         expect(recreationOf({ ...former, rights: [] }).args.rights).toBeUndefined();
     });
+});
 
+describe("the rights a command names", () => {
     it("are read from their text, and an entry with a missing field or an unknown target type throws", () => {
         expect(rightsOf(JSON.stringify([hidden]))).toEqual([hidden]);
         expect(() => rightsOf(JSON.stringify([{ ...hidden, targetType: "Role" }]))).toThrow("--rights must be");

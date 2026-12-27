@@ -62,10 +62,13 @@ function ofSeverity(report: AuditReport, severity: Severity): Finding[] {
     return report.findings.filter((f) => f.severity === severity);
 }
 
-function buildAuditEmbed(report: AuditReport): APIEmbed {
+function buildAuditEmbed(report: AuditReport, unread: string[]): APIEmbed {
     const bullets = SEVERITY_FIELDS.map(([severity, name]) => bulletField(name, ofSeverity(report, severity)));
     const fields = bullets.filter((f) => f !== null);
     fields.push({ name: "Coverage", value: capField(`${report.checks.length} checks: ${report.checks.join(" · ")}`) });
+    if (unread.length > 0) {
+        fields.push({ name: "Not read", value: capField(unread.join(" · ")) });
+    }
     const { total, critical, warning, info } = report.counts;
     return {
         title: AUDIT_TITLE_RUN,
@@ -123,14 +126,15 @@ export default defineVerb({
         const capture = await extractFullState(bridge, { sections: ["all"] });
         const options = { config: loadConfig(flags.config), botRoleNameHint: flags.botRoleName };
         const full = runAudit(auditStateOf(capture), new Date().toISOString(), options);
-        const report = bySeverity(full, flags.severity);
+        const report = { ...bySeverity(full, flags.severity), unread: capture.unread };
         if (flags.out) {
             writeJson(flags.out, report);
         }
         let posted: AuditPostResult = { posted: false, reason: "not-requested" };
         if (flags.post && bridge.config.auditChannelId) {
             const tone = pickTone(report.counts.critical, report.counts.warning);
-            posted = await auditPost(bridge, { embeds: [buildAuditEmbed(report)] }, { tone });
+            const embed = buildAuditEmbed(report, Object.keys(capture.unread));
+            posted = await auditPost(bridge, { embeds: [embed] }, { tone });
         }
         return { ...report, audit: posted };
     },

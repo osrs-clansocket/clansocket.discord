@@ -153,7 +153,7 @@ The refs make a rename an edit in place. A renamed channel, role or webhook keep
 | `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy`                       |
 | `patch`  | `csdiscord patch`                          | creates and updates only. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
 
-`csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection.
+`csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection. A section Discord refuses is left out and named under `unread` with its reason. `audit:run` skips the checks over such a section and names it.
 
 ## Rights
 

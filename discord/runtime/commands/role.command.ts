@@ -75,6 +75,10 @@ export const roleCreate = defineVerb({
     },
 });
 
+function editDescriptionOf(name: string, changed: string[]): string {
+    return changed.length === 0 ? `no-op on ${name}` : `edit role ${name}: ${changed.join(", ")}`;
+}
+
 export const roleEdit = defineVerb({
     meta: {
         name: "role:edit",
@@ -103,10 +107,7 @@ export const roleEdit = defineVerb({
             currentName: role.name,
             changes,
             prior,
-            description:
-                Object.keys(changes).length === 0
-                    ? `no-op on ${role.name}`
-                    : `edit role ${role.name}: ${Object.keys(changes).join(", ")}`,
+            description: editDescriptionOf(role.name, Object.keys(changes)),
         };
     },
     async apply({ bridge, plan }) {
@@ -122,6 +123,10 @@ export const roleEdit = defineVerb({
         };
     },
 });
+
+function memberSuffixOf(count: number): string {
+    return count > 0 ? ` (carried by ${count} member(s): assignments will not be restored on inverse)` : "";
+}
 
 export const roleDelete = defineVerb({
     meta: {
@@ -139,10 +144,6 @@ export const roleDelete = defineVerb({
         const role = await fetchRole(guild, flags.id);
         await guild.members.fetch();
         const memberCount = guild.members.cache.filter((m) => m.roles.cache.has(role.id)).size;
-        const memberSuffix =
-            memberCount > 0
-                ? ` (carried by ${memberCount} member(s): assignments will not be restored on inverse)`
-                : "";
         return {
             action: "delete role",
             id: flags.id,
@@ -154,7 +155,7 @@ export const roleDelete = defineVerb({
             position: role.position,
             overwrites: await fetchRoleOverwrites(guild, role.id),
             memberCount,
-            description: `delete role "${role.name}"${memberSuffix}`,
+            description: `delete role "${role.name}"${memberSuffixOf(memberCount)}`,
         };
     },
     async apply({ bridge, plan }) {

@@ -117,7 +117,9 @@ describe("the undo of a deleted role", () => {
         });
         expect(again?.inverse).toEqual({ args: { id: "R2" }, verb: "role:delete" });
     });
+});
 
+describe("the undo of a role with members", () => {
     it("does not exist for a role a member had", async () => {
         const { bridge } = serverWith(1);
         expect((await deleted(bridge))?.inverse).toBeNull();

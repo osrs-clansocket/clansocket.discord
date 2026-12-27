@@ -1,7 +1,6 @@
 import { ChannelType, type AnyThreadChannel, type Guild, type GuildBasedChannel } from "discord.js";
 import { decodeOverwrites } from "../../core/extractors/role.extractor.ts";
 import { CHANNEL_LABELS as TYPE_LABEL } from "../../core/constants/channel.constants.ts";
-import { safe } from "../adapters/bridge.adapter.ts";
 
 const ARCHIVED_LIMIT = 50;
 
@@ -90,13 +89,12 @@ async function archivedThreadsOf(ch: GuildBasedChannel): Promise<AnyThreadChanne
     if (ch.isThread() || !("threads" in ch)) {
         return [];
     }
-    const result = await safe(() => ch.threads.fetchArchived({ limit: ARCHIVED_LIMIT }), null);
-    return [...(result?.threads.values() ?? [])];
+    return [...(await ch.threads.fetchArchived({ limit: ARCHIVED_LIMIT })).threads.values()];
 }
 
 export async function extractThreads(guild: Guild) {
-    const active = await safe(() => guild.channels.fetchActiveThreads(), null);
-    const out = [...(active?.threads.values() ?? [])].map(projectThread);
+    const active = await guild.channels.fetchActiveThreads();
+    const out = [...active.threads.values()].map(projectThread);
     const parents = [...guild.channels.cache.values()].filter((ch) => THREAD_PARENT_TYPES.has(ch.type));
     for (const parent of parents) {
         out.push(...(await archivedThreadsOf(parent)).map(projectThread));
@@ -105,8 +103,7 @@ export async function extractThreads(guild: Guild) {
 }
 
 export async function extractWebhooksDetailed(guild: Guild, maskSecrets: boolean) {
-    const webhooks = await safe(() => guild.fetchWebhooks(), null);
-    return [...(webhooks?.values() ?? [])].map((w) => ({
+    return [...(await guild.fetchWebhooks()).values()].map((w) => ({
         id: w.id,
         name: w.name,
         type: w.type,

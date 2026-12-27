@@ -27,7 +27,12 @@ function sectionCount(value: unknown): number | string {
 
 function countsOf(dump: CaptureState): Record<string, number | string> {
     const values = new Map<string, unknown>(Object.entries(dump));
-    return Object.fromEntries(dump.sectionsIncluded.map((section) => [section, sectionCount(values.get(section))]));
+    return Object.fromEntries(
+        dump.sectionsIncluded.map((section) => [
+            section,
+            section in dump.unread ? "unread" : sectionCount(values.get(section)),
+        ]),
+    );
 }
 
 export const guildExtract = defineVerb({
@@ -70,7 +75,7 @@ export const guildExtract = defineVerb({
             maxMembers: flags.maxMembers || undefined,
         });
         const path = writeJson(flags.out, dump);
-        return { writtenTo: path, maskSecrets: dump.maskSecrets, counts: countsOf(dump) };
+        return { writtenTo: path, maskSecrets: dump.maskSecrets, counts: countsOf(dump), unread: dump.unread };
     },
 });
 

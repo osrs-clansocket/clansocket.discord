@@ -27,7 +27,9 @@ describe("validateConfig keys", () => {
         expect(errors).toHaveLength(1);
         expect(errors[0]).toContain("permissions[0].denny is not a known key");
     });
+});
 
+describe("validateConfig keys inside a list", () => {
     it("names the place of an unknown key inside a category", () => {
         const category = { channels: [{ ...CHANNEL, topc: "x" }], name: "Updates", ref: "updates" };
         const { errors } = validateConfig(parsed({ categories: [category] }));

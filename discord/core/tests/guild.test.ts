@@ -194,23 +194,24 @@ describe("stateToConfig options", () => {
     });
 });
 
+const ANSWER = {
+    channelIds: ["CH1"],
+    description: "notes",
+    emoji: "💡",
+    id: "O1",
+    roleIds: ["R1"],
+    title: "Using",
+};
+
 describe("stateToConfig onboarding", () => {
     it("names channels and roles by reference, and differs in nothing from the server it was read from", () => {
         const state = minimalState();
-        const answer = {
-            channelIds: ["CH1"],
-            description: "notes",
-            emoji: "💡",
-            id: "O1",
-            roleIds: ["R1"],
-            title: "Using",
-        };
         const prompt = { inOnboarding: true, required: false, singleSelect: true, title: "Why?", type: 0 };
         state.onboarding = {
             defaultChannelIds: ["CH2"],
             enabled: true,
             mode: 0,
-            prompts: [{ ...prompt, id: "P1", options: [answer] }],
+            prompts: [{ ...prompt, id: "P1", options: [ANSWER] }],
         };
         const config = stateToConfig(state);
         const found = item(item(config.onboarding?.prompts).options);

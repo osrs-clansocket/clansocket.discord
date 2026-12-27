@@ -38,6 +38,21 @@ const CHECK_NAMES = [
     "announcement-open-posting",
 ];
 
+const SECTION_OF_CHECK = new Map<string, "webhooks" | "invites" | "automod">([
+    ["orphan-webhooks", "webhooks"],
+    ["duplicate-webhooks", "webhooks"],
+    ["feed-channels-missing-webhook", "webhooks"],
+    ["unused-invites", "invites"],
+    ["missing-automod", "automod"],
+]);
+
+function checksOver(state: AuditState): string[] {
+    return CHECK_NAMES.filter((name) => {
+        const section = SECTION_OF_CHECK.get(name);
+        return section === undefined || state[section] !== undefined;
+    });
+}
+
 function countBySeverity(findings: Finding[]): AuditReport["counts"] {
     const counts = { critical: 0, warning: 0, info: 0, total: findings.length };
     for (const f of findings) {
@@ -68,6 +83,6 @@ export function runAudit(state: AuditState, auditedAt: string, opts: AuditOption
         guildId: state.guild.id,
         counts: countBySeverity(findings),
         findings,
-        checks: CHECK_NAMES,
+        checks: checksOver(state),
     };
 }

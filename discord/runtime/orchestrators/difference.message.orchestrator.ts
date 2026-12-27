@@ -1,6 +1,7 @@
+import { absentOn } from "../adapters/bridge.adapter.ts";
 import { messageSend } from "../commands/message.command.ts";
 import { readJournal } from "../storage/journal.storage.ts";
-import type { APIEmbed, Message } from "discord.js";
+import { RESTJSONErrorCodes, type APIEmbed, type Message } from "discord.js";
 import type { ExecutorContext, MessageSend } from "../../core/types/difference.types.ts";
 import type { JournalEntry } from "../../core/types/journal.types.ts";
 
@@ -47,16 +48,34 @@ function sentMessageId(entries: JournalEntry[], channelId: string, key: string):
 async function checkAlreadySent(channelId: string, m: MessageSend, ctx: ExecutorContext): Promise<boolean> {
     const sentId = sentMessageId(readJournal({ guildId: ctx.bridge.config.guildId }), channelId, m.idempotencyKey);
     const guild = await ctx.bridge.getGuild();
-    const ch = await guild.channels.fetch(channelId).catch(() => null);
+    const ch = await guild.channels.fetch(channelId).catch(absentOn(RESTJSONErrorCodes.UnknownChannel));
     if (!ch?.isTextBased()) {
         return sentId !== null;
     }
-    if (sentId && (await ch.messages.fetch(sentId).catch(() => null))) {
+    if (sentId && (await ch.messages.fetch(sentId).catch(absentOn(RESTJSONErrorCodes.UnknownMessage)))) {
         return true;
     }
     const botId = guild.client.user.id;
-    const recent = await ch.messages.fetch({ limit: RECENT_MESSAGE_LIMIT }).catch(() => null);
-    return Boolean(recent?.some((msg) => msg.author.id === botId && sameMessage(msg, m)));
+    const recent = await ch.messages.fetch({ limit: RECENT_MESSAGE_LIMIT });
+    return recent.some((msg) => msg.author.id === botId && sameMessage(msg, m));
+}
+
+async function sentState(channelId: string, m: MessageSend, ctx: ExecutorContext): Promise<boolean | string> {
+    try {
+        return await checkAlreadySent(channelId, m, ctx);
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
+function sendingOf(m: MessageSend, channel: string) {
+    return {
+        channel,
+        content: m.content ?? undefined,
+        embed: m.embed ? JSON.stringify(m.embed) : undefined,
+        components: m.components ? JSON.stringify(m.components) : undefined,
+        idempotencyKey: m.idempotencyKey,
+    };
 }
 
 async function applyMessage(m: MessageSend, ctx: ExecutorContext): Promise<void> {
@@ -66,18 +85,18 @@ async function applyMessage(m: MessageSend, ctx: ExecutorContext): Promise<void>
         ctx.errors.push({ label, verb: "message:send", message: `unresolved channel ref ${m.channel}` });
         return;
     }
-    if (await checkAlreadySent(channelId, m, ctx)) {
+    const sent = await sentState(channelId, m, ctx);
+    if (typeof sent === "string") {
+        const message = `not sent: the channel's messages could not be read: ${sent}`;
+        ctx.errors.push({ label, verb: "message:send", message });
+        return;
+    }
+    if (sent) {
         const summary = `idempotent skip (key=${m.idempotencyKey})`;
         ctx.ops.push({ label, verb: "message:send", skipped: true, summary });
         return;
     }
-    await ctx.run(label, messageSend, {
-        channel: channelId,
-        content: m.content ?? undefined,
-        embed: m.embed ? JSON.stringify(m.embed) : undefined,
-        components: m.components ? JSON.stringify(m.components) : undefined,
-        idempotencyKey: m.idempotencyKey,
-    });
+    await ctx.run(label, messageSend, sendingOf(m, channelId));
 }
 
 export async function applyMessages(ctx: ExecutorContext): Promise<void> {

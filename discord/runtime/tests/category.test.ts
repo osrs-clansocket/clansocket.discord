@@ -8,6 +8,8 @@ type Created = Parameters<NonNullable<typeof categoryCreate.apply>>[0];
 const NONE = BigInt(0);
 const VIEW_CHANNEL = BigInt("0x0000000000000400");
 const CATEGORY_TYPE = 4;
+const UNKNOWN_CHANNEL = 10_003;
+const MISSING_ACCESS = 50_001;
 
 const HIDDEN = { allow: { bitfield: NONE }, deny: { bitfield: VIEW_CHANNEL }, id: "R1", type: 0 };
 
@@ -46,6 +48,32 @@ const deleteThenUndo = async function deleteThenUndo(overwrites: object[]) {
     await categoryCreate.apply?.({ ...creation, plan: again } as unknown as Created);
     return created;
 };
+
+const cascadeWith = function cascadeWith(code: number) {
+    const deleted: string[] = [];
+    const placed = (id: string) => ({ delete: async () => Promise.resolve(deleted.push(id)), id, name: id });
+    const fetch = async (id: string) =>
+        id === "LOST" ? Promise.reject(Object.assign(new Error("refused"), { code })) : Promise.resolve(placed(id));
+    const bridge = { getGuild: async () => Promise.resolve({ channels: { fetch } }) };
+    const children = [{ id: "KEPT" }, { id: "LOST" }];
+    const plan = { cascade: true, childCount: 2, children, id: "C1", name: "staff", position: 2, rights: [] };
+    const run = categoryDelete.apply?.({ bridge, flags: {}, plan } as unknown as Deleted);
+    return { deleted, run };
+};
+
+describe("the deletion of a category with its children", () => {
+    it("passes over a child that is gone and counts the ones it deleted", async () => {
+        const { deleted, run } = cascadeWith(UNKNOWN_CHANNEL);
+        expect((await run)?.result).toMatchObject({ childrenDeleted: 1 });
+        expect(deleted).toEqual(["KEPT", "C1"]);
+    });
+
+    it("keeps the category while a child cannot be read", async () => {
+        const { deleted, run } = cascadeWith(MISSING_ACCESS);
+        await expect(run).rejects.toThrow("refused");
+        expect(deleted).toEqual(["KEPT"]);
+    });
+});
 
 describe("the undo of a deleted category", () => {
     it("creates it with the rights it had", async () => {

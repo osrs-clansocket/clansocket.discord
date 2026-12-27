@@ -3,10 +3,12 @@ import type { ChannelCreate, ExecutorContext, PermissionSet } from "../../core/t
 import type { StateOverwrite } from "../../core/types/guild.types.ts";
 import type { PermissionList, RefMap } from "../../core/types/preset.types.ts";
 
-function resolvePermissionTarget(
-    p: PermissionSet,
-    refMap: RefMap,
-): { channelId: string | null; roleId: string | null } {
+interface PermissionTarget {
+    channelId: string | null;
+    roleId: string | null;
+}
+
+function resolvePermissionTarget(p: PermissionSet, refMap: RefMap): PermissionTarget {
     const channelId = p.channelId ?? refMap.channels[p.channel] ?? refMap.categories[p.channel] ?? null;
     const roleId = p.roleId ?? refMap.roles[p.role] ?? null;
     return { channelId, roleId };
@@ -28,6 +30,24 @@ export function createdRights(ctx: ExecutorContext, ch: ChannelCreate): StateOve
     return rights.every((right) => right.targetId !== "") ? [...(ch.formerRights ?? []), ...rights] : null;
 }
 
+async function setPermission(ctx: ExecutorContext, p: PermissionSet, target: PermissionTarget): Promise<boolean> {
+    const { channelId, roleId } = target;
+    const label = `perm.set:${p.channel}/${p.role}`;
+    if (!channelId || !roleId) {
+        const message = `unresolved ref (channelId=${channelId}, roleId=${roleId})`;
+        ctx.errors.push({ label, verb: "channel:permission:set", message });
+        return false;
+    }
+    const result = await ctx.run(label, channelPermissionSet, {
+        channel: channelId,
+        target: roleId,
+        targetType: "role",
+        allow: permissionText(p.allowNames),
+        deny: permissionText(p.denyNames),
+    });
+    return Boolean(result);
+}
+
 async function applyPermissions(ctx: ExecutorContext, onCategory: boolean): Promise<Set<string>> {
     const categories = new Set(Object.values(ctx.refMap.categories));
     const created = new Set(ctx.diff.channels.create.map((ch) => ch.ref));
@@ -36,28 +56,13 @@ async function applyPermissions(ctx: ExecutorContext, onCategory: boolean): Prom
         if (!p.channelId && created.has(p.channel)) {
             continue;
         }
-        const { channelId, roleId } = resolvePermissionTarget(p, ctx.refMap);
-        if (categories.has(channelId ?? "") !== onCategory) {
+        const target = resolvePermissionTarget(p, ctx.refMap);
+        if (categories.has(target.channelId ?? "") !== onCategory) {
             continue;
         }
-        if (!channelId || !roleId) {
-            failed.add(channelId ?? p.channel);
-            ctx.errors.push({
-                label: `perm.set:${p.channel}/${p.role}`,
-                verb: "channel:permission:set",
-                message: `unresolved ref (channelId=${channelId}, roleId=${roleId})`,
-            });
-            continue;
-        }
-        const result = await ctx.run(`perm.set:${p.channel}/${p.role}`, channelPermissionSet, {
-            channel: channelId,
-            target: roleId,
-            targetType: "role",
-            allow: permissionText(p.allowNames),
-            deny: permissionText(p.denyNames),
-        });
-        if (!result) {
-            failed.add(channelId);
+        const isSet = await setPermission(ctx, p, target);
+        if (!isSet) {
+            failed.add(target.channelId ?? p.channel);
         }
     }
     return failed;

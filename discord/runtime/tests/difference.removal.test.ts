@@ -15,7 +15,7 @@ const contextOf = function contextOf(channelId: string) {
         diff: {
             delete: {
                 categories: [],
-                channels: [{ hasMessages: false, id: "OLD", name: "news", reason: "type-change", replacedBy: "news" }],
+                channels: [{ id: "OLD", name: "news", reason: "type-change", replacedBy: "news" }],
                 roles: [],
             },
             webhooks: {
