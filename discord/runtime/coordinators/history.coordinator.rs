@@ -9,7 +9,7 @@ use crate::generators::history::{saved, standing};
 use crate::readers::history::{formers, tracked};
 use crate::readers::reference::kept;
 use crate::resolvers::argument::Server;
-use crate::types::argument::Refusal;
+use crate::types::refusal::Refusal;
 use crate::types::history_guild::{Row, Slice};
 use crate::types::request::{Method, Reply, Request};
 use durability::stamped;

@@ -12,7 +12,8 @@ use crate::resolvers::argument::Server;
 use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;
 use crate::storage::mutation::Journal;
-use crate::types::argument::{Order, PARTED, Refusal};
+use crate::types::argument::Order;
+use crate::types::refusal::{PARTED, Refusal};
 use crate::types::kind::Kinds;
 use crate::types::notice::Notices;
 

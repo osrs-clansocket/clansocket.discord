@@ -1,4 +1,3 @@
-use durability::{read_stamp, stamped};
 use serde_json::{Value, json};
 
 const LEAST: usize = 17;
@@ -28,10 +27,6 @@ pub(crate) fn identities(word: &str, most: usize) -> Option<Value> {
 pub(crate) fn made_at(id: &str) -> Option<u64> {
     let id: u64 = id.parse().ok()?;
     Some((id >> BELOW_TIME) + EPOCH_MS)
-}
-
-pub(crate) fn read_whole_stamp(text: &str) -> Option<u64> {
-    read_stamp(text).filter(|at_ms| stamped(*at_ms) == text)
 }
 
 pub(crate) fn made_id(at_ms: u64, count: u64) -> String {

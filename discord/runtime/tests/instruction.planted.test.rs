@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::orchestrators::instruction::{FILE, Places, Told, instructed, told};
 use crate::tests::request_planted::Failure;
-use crate::types::argument::Refusal;
+use crate::types::refusal::Refusal;
 
 const GUILD: &str = "100000000000000001";
 const SET: &str = "DISCORD_BOT_TOKEN=planted\nDISCORD_GUILD_ID=100000000000000001\n";

@@ -3,7 +3,8 @@ use crate::grammars::argument::read;
 use crate::readers::history::pasts;
 use crate::resolvers::argument::{Proposal, Server};
 use crate::resolvers::mutation::gone;
-use crate::types::argument::{Order, Refusal};
+use crate::types::argument::Order;
+use crate::types::refusal::Refusal;
 use crate::types::history::Past;
 use durability::stamped;
 

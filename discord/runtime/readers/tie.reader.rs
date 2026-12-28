@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 
 use crate::adapters::request::Client;
 use crate::builders::request::looked;
-use crate::readers::kind::{GUILD_ID, given, owned, taken};
+use crate::readers::answer::{GUILD_ID, given, owned, taken};
 use crate::types::fault::Fault;
 use crate::types::kind::Kinds;
 use crate::types::request::Reply;

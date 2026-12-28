@@ -3,8 +3,9 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 
 use crate::builders::request::{first, further, reason};
+use crate::resolvers::identity::made_since;
 use crate::resolvers::kind::declared;
-use crate::resolvers::request::{answered, made_since, rest};
+use crate::resolvers::request::{answered, rest};
 use crate::types::fault::Fault;
 use crate::types::mutation::{Act, Step};
 use crate::types::request::{Method, Reply, Request};

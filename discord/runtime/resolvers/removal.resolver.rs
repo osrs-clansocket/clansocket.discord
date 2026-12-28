@@ -6,11 +6,13 @@ use crate::builders::removal::delete;
 use crate::builders::removal_message::swept;
 use crate::readers::guild::queried;
 use crate::readers::image;
-use crate::readers::kind::{Thing, content, housed, inside};
+use crate::readers::kind::{Thing, housed};
 use crate::readers::message::gathered;
+use crate::readers::removal::{content, inside};
 use crate::resolvers::argument::Server;
 use crate::resolvers::instruction::of_noun;
-use crate::types::argument::{Refusal, Within, Words};
+use crate::types::argument::{Within, Words};
+use crate::types::refusal::Refusal;
 use crate::types::mutation::{Content, Mutation, Part};
 use crate::types::removal::{Sweep, Swept};
 

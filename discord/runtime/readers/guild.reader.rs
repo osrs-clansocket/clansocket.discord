@@ -1,18 +1,14 @@
-use std::collections::BTreeMap;
-
 use serde_json::{Map, Value, json};
 
 use crate::adapters::request::Client;
 use crate::builders::request::{listing, looked};
 use crate::converters::field::converted;
-use crate::converters::identity::made_at;
-use crate::readers::kind::{ID, PARENT, TYPE, Thing, fitting, given, housed, raised};
+use crate::readers::answer::{ID, PARENT, TYPE, given};
+use crate::readers::kind::{Thing, fitting, housed, raised};
 use crate::readers::thread::{Shut, shut};
 use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::kind::Kinds;
-use crate::types::request::Of;
-use durability::stamped;
 
 const POSITION: &str = "position";
 const PLACES: &str = "/guilds/{guild}/channels";
@@ -122,31 +118,4 @@ pub fn list<'held>(
         unread: closed.unread,
         more: closed.more,
     })
-}
-
-fn fact(answer: &Value, of: &Of) -> Option<Value> {
-    match of {
-        Of::Count => Some(json!(answer.as_array()?.len())),
-        Of::Made => Some(json!(stamped(made_at(answer.get(ID)?.as_str()?)?))),
-        Of::Key(key) => answer.get(key).cloned(),
-    }
-}
-
-pub fn facts(
-    client: &mut Client,
-    thing: &Thing<'_>,
-    guild: &str,
-) -> Result<Map<String, Value>, Fault> {
-    let mut answers: BTreeMap<&str, Value> = BTreeMap::new();
-    let mut found = Map::new();
-    for row in &thing.kind.facts {
-        if !answers.contains_key(row.path.as_str()) {
-            let request = looked(&row.name, &row.path, guild, &Map::new())?;
-            answers.insert(&row.path, given(client, &request, &row.name)?);
-        }
-        let value = answers.get(row.path.as_str());
-        let value = value.and_then(|answer| fact(answer, &row.of));
-        found.insert(row.name.clone(), value.unwrap_or_default());
-    }
-    Ok(found)
 }

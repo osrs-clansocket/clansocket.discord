@@ -2,7 +2,8 @@ use serde_json::json;
 
 use crate::adapters::request::Client;
 use crate::readers::guild::list;
-use crate::readers::kind::{Thing, content, read};
+use crate::readers::kind::{Thing, read};
+use crate::readers::removal::content;
 use crate::resolvers::kind::declared;
 use crate::tests::request_planted::{Answer, Failure, TOKEN, planted};
 use crate::types::argument::Words;

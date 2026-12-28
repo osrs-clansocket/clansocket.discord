@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 
 use crate::adapters::request::Client;
 use crate::builders::request::looked;
-use crate::readers::kind::{ID, PARENT, TYPE, given};
+use crate::readers::answer::{ID, PARENT, TYPE, given};
 use crate::types::fault::Fault;
 use crate::types::request::Closed;
 

@@ -6,7 +6,8 @@ use crate::readers::guild::queried;
 use crate::readers::reference::kept;
 use crate::readers::tie::needed;
 use crate::resolvers::argument::Server;
-use crate::types::argument::{Refusal, Words};
+use crate::types::argument::Words;
+use crate::types::refusal::Refusal;
 use crate::types::mutation::{Act, Part};
 use crate::types::tie::Tie;
 

@@ -7,7 +7,7 @@ use crate::resolvers::argument::Server;
 use crate::resolvers::kind::declared;
 use crate::storage::mutation::Journal;
 use crate::tests::request_planted::{Answer, Failure, TOKEN, planted};
-use crate::types::argument::Refusal;
+use crate::types::refusal::Refusal;
 use crate::types::notice::Notices;
 
 const GUILD: &str = "100000000000000001";

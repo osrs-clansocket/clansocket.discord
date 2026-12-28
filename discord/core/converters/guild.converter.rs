@@ -1,6 +1,6 @@
 use serde_json::{Map, Value};
 
-use crate::converters::record::spoken;
+use crate::converters::value::spoken;
 use crate::converters::tie::valued;
 use crate::types::argument::Words;
 use crate::types::fault::Fault;

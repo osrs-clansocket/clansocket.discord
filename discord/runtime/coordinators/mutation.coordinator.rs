@@ -6,12 +6,13 @@ use crate::builders::notice::changed;
 use crate::converters::image::told;
 use crate::converters::kind::shown;
 use crate::orchestrators::mutation::apply;
-use crate::readers::guild::{facts, list};
-use crate::readers::kind::read;
+use crate::readers::guild::list;
+use crate::readers::kind::{facts, read};
 use crate::resolvers::argument::{Proposal, Server};
 use crate::resolvers::mutation::undone;
 use crate::storage::reference::{follow, keep};
-use crate::types::argument::{Ask, Order, Refusal};
+use crate::types::argument::{Ask, Order};
+use crate::types::refusal::Refusal;
 use crate::types::mutation::{Act, Entry, Undo};
 use crate::writers::notice::posted;
 

@@ -6,7 +6,7 @@ use crate::adapters::request::Client;
 use crate::builders::request::looked;
 use crate::converters::section::{fitting, masked, spelled};
 use crate::readers::guild::list;
-use crate::readers::kind::given;
+use crate::readers::answer::given;
 use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::kind::Kinds;

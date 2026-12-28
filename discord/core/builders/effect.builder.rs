@@ -1,7 +1,7 @@
 use execution::{Effect, Plan, Repeat, VERSION};
 
 use crate::builders::request::{first, further, tied};
-use crate::resolvers::mutation::{made, settled};
+use crate::resolvers::identity::{made, settled};
 use crate::types::fault::Fault;
 use crate::types::kind::{Kind, Kinds};
 use crate::types::mutation::{Act, Entry, Part, Step};

@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 
 use crate::adapters::request::Client;
 use crate::builders::request::listing;
-use crate::readers::kind::given;
+use crate::readers::answer::given;
 use crate::types::fault::Fault;
 use crate::types::kind::{Kind, Kinds};
 use crate::types::removal::Sweep;

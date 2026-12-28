@@ -7,13 +7,16 @@ use crate::builders::guild::Making;
 use crate::builders::reference::{matched, refs_of};
 use crate::builders::request::looked;
 use crate::converters::guild::worded;
+use crate::readers::answer::given;
 use crate::readers::file::filed;
 use crate::readers::guild::list;
 use crate::readers::image;
-use crate::readers::kind::{Thing, content, given};
+use crate::readers::kind::Thing;
 use crate::readers::reference::kept;
+use crate::readers::removal::content;
 use crate::resolvers::argument::Server;
-use crate::types::argument::{Order, Refusal, Words};
+use crate::types::argument::{Order, Words};
+use crate::types::refusal::Refusal;
 use crate::types::field::Form;
 use crate::types::guild::{
     CATEGORIES, CHANNELS, Command, Compared, Given, Layout, Live, ROLES, Row, SERVER, START,

@@ -1,6 +1,6 @@
+use durability::{read_stamp, stamped};
 use serde_json::{Map, Value};
 
-use crate::converters::identity::read_whole_stamp;
 use crate::types::history::{Past, Renaming};
 
 const TIME: &str = "/ts";
@@ -12,6 +12,10 @@ const UNDO: &str = "undo";
 const CHANNEL: &str = "/plan/channelId";
 const KEY: &str = "/plan/idempotencyKey";
 const MESSAGE: &str = "/result/messageId";
+
+pub(crate) fn read_whole_stamp(text: &str) -> Option<u64> {
+    read_stamp(text).filter(|at_ms| stamped(*at_ms) == text)
+}
 
 pub(crate) fn past(line: &str) -> Result<Past, String> {
     let row: Value = serde_json::from_str(line).map_err(|error| error.to_string())?;

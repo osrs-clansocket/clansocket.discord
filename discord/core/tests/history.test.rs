@@ -1,7 +1,6 @@
 use serde_json::{Map, Value, json};
 
-use crate::converters::history::{past, renamed};
-use crate::converters::identity::read_whole_stamp;
+use crate::converters::history::{past, read_whole_stamp, renamed};
 use crate::grammars::argument::read;
 use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;

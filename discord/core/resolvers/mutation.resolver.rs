@@ -1,46 +1,7 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use serde_json::{Map, Value};
-
-use crate::types::mutation::{Act, Entry, Held, Mutation, Part, Step, Undo};
-
-pub(crate) fn made(
-    entry: &Entry,
-    answer: impl Fn(usize) -> Option<String>,
-) -> BTreeMap<String, String> {
-    let parts = entry.parts.iter().enumerate();
-    let ids = parts.filter_map(|(at, part)| Some((part.replaces.clone()?, answer(at)?)));
-    ids.collect()
-}
-
-fn renamed(value: &Value, ids: &BTreeMap<String, String>) -> Value {
-    match value {
-        Value::String(text) => Value::String(ids.get(text).unwrap_or(text).clone()),
-        Value::Array(rows) => rows.iter().map(|row| renamed(row, ids)).collect(),
-        Value::Object(rows) => Value::Object(all(rows, ids)),
-        Value::Null | Value::Bool(_) | Value::Number(_) => value.clone(),
-    }
-}
-
-fn all(rows: &Map<String, Value>, ids: &BTreeMap<String, String>) -> Map<String, Value> {
-    let rows = rows.iter();
-    rows.map(|(key, value)| (key.clone(), renamed(value, ids)))
-        .collect()
-}
-
-#[must_use]
-pub(crate) fn settled(step: &Step, ids: &BTreeMap<String, String>) -> Step {
-    let id = step.id.as_ref();
-    let is_kept = step.act == Act::Delete;
-    let taken = id.map(|id| ids.get(id).filter(|_| !is_kept).unwrap_or(id).clone());
-    Step {
-        act: step.act,
-        kind: step.kind.clone(),
-        id: taken,
-        fields: all(&step.fields, ids),
-        apart: all(&step.apart, ids),
-    }
-}
+use crate::resolvers::identity::{made, settled};
+use crate::types::mutation::{Act, Held, Mutation, Part, Undo};
 
 fn reversed(row: &Held) -> (Vec<Part>, Vec<String>) {
     let entry = &row.entry;

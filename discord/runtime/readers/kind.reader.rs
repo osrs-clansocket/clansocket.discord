@@ -1,41 +1,25 @@
+use std::collections::BTreeMap;
+
+use durability::stamped;
 use serde_json::{Map, Value, json};
 
 use crate::adapters::request::Client;
 use crate::builders::request::{asked, looked, seen};
+use crate::converters::identity::made_at;
+use crate::readers::answer::{GUILD_ID, ID, PARENT, TYPE, given, owned};
 use crate::types::fault::Fault;
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Act, Content, Step};
-use crate::types::request::{Gather, Look, Reply, Request, Routes};
+use crate::types::mutation::{Act, Step};
+use crate::types::request::{Gather, Of, Routes};
 
-pub(crate) const ID: &str = "id";
-pub(crate) const TYPE: &str = "type";
-pub(crate) const PARENT: &str = "parent_id";
 const ROOT: &str = "/channels/{parent_id}";
 const HOUSE: &str = "/channels/{id}";
 const HOUSED: &str = "channel";
-pub(crate) const GUILD_ID: &str = "guild_id";
-const OTHER: &str = "it stands on another server";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Thing<'held> {
     pub kind: &'held Kind,
     pub held: Map<String, Value>,
-}
-
-pub(crate) fn taken(reply: Reply, name: &str) -> Result<Value, Fault> {
-    let reason = match reply {
-        Reply::Given(value) => return Ok(value),
-        Reply::Absent(reason) | Reply::Refused(reason) | Reply::Unsure(reason) => reason,
-        Reply::Limited(wait) => format!("Discord takes this call in {} s", wait.as_secs()),
-    };
-    Err(Fault::Unread {
-        name: name.to_string(),
-        reason,
-    })
-}
-
-pub(crate) fn given(client: &mut Client, request: &Request, name: &str) -> Result<Value, Fault> {
-    taken(client.send(request, None), name)
 }
 
 pub(crate) fn raised(held: &mut Map<String, Value>, routes: Option<&Routes>) {
@@ -147,91 +131,30 @@ pub fn read<'held>(
     Ok(Thing { kind, held })
 }
 
-pub(crate) fn inside<'held>(
-    kinds: &'held Kinds,
+fn fact(answer: &Value, of: &Of) -> Option<Value> {
+    match of {
+        Of::Count => Some(json!(answer.as_array()?.len())),
+        Of::Made => Some(json!(stamped(made_at(answer.get(ID)?.as_str()?)?))),
+        Of::Key(key) => answer.get(key).cloned(),
+    }
+}
+
+pub fn facts(
     client: &mut Client,
     thing: &Thing<'_>,
     guild: &str,
-    id: &str,
-) -> Result<Vec<Thing<'held>>, Fault> {
-    let name = format!("the content of the {} {id}", thing.kind.name);
-    let unread = |reason: String| Fault::Unread {
-        name: name.clone(),
-        reason,
-    };
-    let mut found = Vec::new();
-    for look in &thing.kind.looks {
-        let Some(key) = &look.by else { continue };
-        let request = asked(thing.kind, &look.path, guild, id)?;
-        let Value::Array(rows) = given(client, &request, &name)? else {
-            return Err(unread("the answer is no list".to_string()));
-        };
-        for row in rows {
-            let Value::Object(held) = row else { continue };
-            if held.get(key).and_then(Value::as_str) != Some(id) {
-                continue;
-            }
-            let code = held.get(TYPE).and_then(Value::as_i64);
-            let mut alike = kinds.rows.iter();
-            let kind = alike.find(|kind| kind.routes == thing.kind.routes && kind.code == code);
-            let kind =
-                kind.ok_or_else(|| unread(format!("no declared kind has its type {code:?}")))?;
-            found.push(Thing { kind, held });
+) -> Result<Map<String, Value>, Fault> {
+    let mut answers: BTreeMap<&str, Value> = BTreeMap::new();
+    let mut found = Map::new();
+    for row in &thing.kind.facts {
+        if !answers.contains_key(row.path.as_str()) {
+            let request = looked(&row.name, &row.path, guild, &Map::new())?;
+            answers.insert(&row.path, given(client, &request, &row.name)?);
         }
+        let value = answers.get(row.path.as_str());
+        let value = value.and_then(|answer| fact(answer, &row.of));
+        found.insert(row.name.clone(), value.unwrap_or_default());
     }
     Ok(found)
 }
 
-pub(crate) fn owned(place: Option<&Value>, guild: &str, name: &str) -> Result<(), Fault> {
-    if place.is_some_and(|place| place.as_str() != Some(guild)) {
-        return Err(Fault::Foreign {
-            kind: name.to_string(),
-            reason: OTHER.to_string(),
-        });
-    }
-    Ok(())
-}
-
-fn counted(answer: &Value, look: &Look, id: &str) -> Option<u64> {
-    let rows = match &look.under {
-        Some(key) => answer.get(key)?,
-        None => answer,
-    };
-    if let Value::Object(counts) = rows {
-        return counts.get(id).map_or(Some(0), Value::as_u64);
-    }
-    let rows = rows.as_array()?;
-    let count = match &look.by {
-        Some(key) => {
-            let is_of = |row: &&Value| row.get(key).and_then(Value::as_str) == Some(id);
-            rows.iter().filter(is_of).count()
-        }
-        None => rows.len(),
-    };
-    u64::try_from(count).ok()
-}
-
-pub fn content(
-    client: &mut Client,
-    thing: &Thing<'_>,
-    guild: &str,
-    id: &str,
-) -> Result<Content, Fault> {
-    let Thing { kind, held } = thing;
-    let is_denied = |look: &Look| {
-        let mark = look.denied.as_ref().and_then(|key| held.get(key));
-        mark.is_some_and(|mark| !mark.is_null())
-    };
-    let mut content = Content::Empty;
-    for look in &kind.looks {
-        let request = asked(kind, &look.path, guild, id)?;
-        let answer = given(client, &request, &kind.name).ok();
-        match answer.and_then(|answer| counted(&answer, look, id)) {
-            Some(0) if is_denied(look) => content = Content::Unread,
-            Some(0) => {}
-            Some(count) => return Ok(Content::Holds(look.whole.then_some(count))),
-            None => content = Content::Unread,
-        }
-    }
-    Ok(content)
-}
