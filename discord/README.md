@@ -1,6 +1,6 @@
-# @clansocket/discord
+# The Discord tool of ClanSocket
 
-A command line and a library that manage one Discord server through a bot. A person or an AI assistant states a change, and the tool makes it through `discord.js` 14.
+A command line that manages one Discord server through a bot. A person or an AI assistant states a change, and the tool makes it through `discord.js` 14.
 
 1. **A preview first.** A verb that changes the server prints its plan. Nothing changes until `--apply`.
 2. **A journal with undo.** Each applied change is written to `mutations.<guild>.jsonl` with its opposite. `csdiscord undo` shows the newest one, and `csdiscord undo --entry <ts> --apply` takes it back.
@@ -22,13 +22,11 @@ DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 ```
 
 
-| Command                    | Entry                                       | Does                                                                                                           |
-| -------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `csdiscord <verb> [flags]` | `runtime/entrypoints/verb.entrypoint.ts`    | runs one verb. `csdiscord --json-tree --pretty` lists every verb                                               |
-| `cslisten`                 | `runtime/entrypoints/button.entrypoint.ts`  | keeps a bot process open for button and modal handlers                                                         |
-| `csinspect [flags]`        | `runtime/entrypoints/journal.entrypoint.ts` | serves a local page of the journal and the refs, updated as they change. It equals `csdiscord inspector:serve` |
-
-`runtime/entrypoints/library.entrypoint.ts` reads the server, its channels and its roles through the library and prints them. It changes nothing.
+| Command                    | Does                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `csdiscord <verb> [flags]` | runs one verb. `csdiscord --json-tree --pretty` lists every verb                                               |
+| `cslisten`                 | keeps a bot process open. It holds no handler and answers no button                                            |
+| `csinspect [flags]`        | serves a local page of the journal and the refs, updated as they change. It equals `csdiscord inspector:serve` |
 
 ## What a verb can do
 
@@ -45,16 +43,6 @@ DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 | brand              | "Use this palette, footer and author on audit posts"                                                                  |
 
 The verbs Discord allows that the tool lacks are listed in `documents/work/discord-server.ongoing.work.md`.
-
-## Layout
-
-| Folder              | Holds                                                                                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/`             | the verb registry and types, the argument grammar, the configuration differences, the audit inspectors, the validators and the declarations of this server. No file here reaches the network, the disk or the clock |
-| `runtime/commands/` | the verbs, one file per served entity. The loader imports every `.command.ts` file                                                                                                                                  |
-| `runtime/`          | the bridge, the call orchestrator, the journal and refs storage, the readers, the extractors, the listener and the entry points                                                                                     |
-| `presentation/`     | the help, the summaries, the output writers and the strings a person reads                                                                                                                                          |
-| `tests/`            | the tests beside each container                                                                                                                                                                                     |
 
 A configuration is applied in this order: the configuration is validated, the server's state is read, the difference is computed against the refs, and each section's verbs run plan then apply. The refs are written after success, and a summary is posted to the audit channel.
 
@@ -100,33 +88,6 @@ The failure codes are `E_ARGS`, `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE` 
 
 `message:purge` and `channel:clean` cannot be undone. Under the posture `strict` their `--apply` needs what the preview prints. `message:purge` takes `deletes` as `--deletes`, and deletes no message outside that list. `channel:clean` takes `newestId` as `--newest`, and messages posted later stay. A layout that deletes channels, roles or webhooks also takes the preview's `deletes` as `--deletes`, and so does `category:delete` with `--cascade`. A category that a preset lacks stays, with an error, while it still holds a channel.
 
-## Library
-
-```ts
-import { createBridge, loadVerbs, getVerb } from "@clansocket/discord";
-
-const bridge = createBridge({ botToken, guildId, auditChannelId });
-await loadVerbs();
-try {
-    const info = await getVerb("guild:info")!.run!({ bridge, flags: {} });
-} finally {
-    await bridge.close();
-}
-```
-
-| Field of `createBridge` | Default              | Meaning                                               |
-| ----------------------- | -------------------- | ----------------------------------------------------- |
-| `botToken`              | required             | the bot's token                                       |
-| `guildId`               | required             | the server's id                                       |
-| `ownerUserId`           | none                 | the operator's user id                                |
-| `auditChannelId`        | none                 | the channel of the audit posts                        |
-| `posture`               | `strict`             | `strict` or `yolo`                                    |
-| `logLevel`              | `info`               | `silent`, `error`, `info` or `debug`                  |
-| `brand`                 | found                | a brand object, or the file `BRAND_CONFIG_PATH` names |
-| `intents`               | the bridge's default | the `discord.js` intents                              |
-
-The bridge logs in on the first `getClient()` or `getGuild()`. A caller ends with `await bridge.close()`. The exports are `runtime/packages/library.package.ts`.
-
 ## Bot setup
 
 1. Make an application at https://discord.com/developers/applications.
@@ -159,7 +120,7 @@ The refs make a rename an edit in place. A renamed channel, role or webhook keep
 
 ## Rights
 
-A verb takes rights by name, separated by commas: `csdiscord role:create --name Mod --perms ManageMessages,KickMembers --apply`. The names are those of `PermissionsBitField.Flags` in `discord.js`. `encodePermissions`, `decodePermissions` and `listPermissionNames` convert them in the library.
+A verb takes rights by name, separated by commas: `csdiscord role:create --name Mod --perms ManageMessages,KickMembers --apply`. The names are those of `PermissionsBitField.Flags` in `discord.js`.
 
 `channel:create` and `category:create` take the flag `--rights`, a JSON list of overwrites: `[{"targetId":"67890","targetType":"role","allowBits":"","denyBits":"ViewChannel"}]`. `targetType` is `role` or `member`. A new channel holds the rights of its category as well, and its own overwrite counts where both name one target.
 
@@ -168,17 +129,6 @@ A verb takes rights by name, separated by commas: `csdiscord role:create --name 
 ## Brand
 
 A `brand` block in `guild.declaration.json`, or a `brand.json`, gives the audit posts a colour per tone, a footer, an author and a thumbnail. The tones are `default`, `info`, `success`, `warning` and `error`. Embeds a person writes in `messages[].embed` keep their own form.
-
-## Adding a verb
-
-1. Name it a singular noun and an action, such as `channel:create`.
-2. Add it with `defineVerb` to the command file of its served entity in `runtime/commands/`, or make that file. The loader finds it.
-3. A changing verb returns its opposite where one exists, and `null` where none does.
-4. A verb that writes rights takes names through `encodePermissions`.
-5. Check its `--help`, its dry run, its `--apply` and its undo.
-
-## Checks
-
 
 ## Licence
 

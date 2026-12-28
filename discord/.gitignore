@@ -5,6 +5,7 @@
 /**/.DS_Store
 /**/dist/
 /**/.cache/
+/journal/
 /**/mutations.jsonl
 /**/mutations.*.jsonl
 /**/.csd-refs.json

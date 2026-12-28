@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "rights": {
+    "CreateInstantInvite": 0, "KickMembers": 1, "BanMembers": 2, "Administrator": 3, "ManageChannels": 4,
+    "ManageGuild": 5, "AddReactions": 6, "ViewAuditLog": 7, "PrioritySpeaker": 8, "Stream": 9, "ViewChannel": 10,
+    "SendMessages": 11, "SendTTSMessages": 12, "ManageMessages": 13, "EmbedLinks": 14, "AttachFiles": 15,
+    "ReadMessageHistory": 16, "MentionEveryone": 17, "UseExternalEmojis": 18, "ViewGuildInsights": 19, "Connect": 20,
+    "Speak": 21, "MuteMembers": 22, "DeafenMembers": 23, "MoveMembers": 24, "UseVAD": 25, "ChangeNickname": 26,
+    "ManageNicknames": 27, "ManageRoles": 28, "ManageWebhooks": 29, "ManageEmojisAndStickers": 30,
+    "ManageGuildExpressions": 30, "UseApplicationCommands": 31, "RequestToSpeak": 32, "ManageEvents": 33,
+    "ManageThreads": 34, "CreatePublicThreads": 35, "CreatePrivateThreads": 36, "UseExternalStickers": 37,
+    "SendMessagesInThreads": 38, "UseEmbeddedActivities": 39, "ModerateMembers": 40,
+    "ViewCreatorMonetizationAnalytics": 41, "UseSoundboard": 42, "CreateGuildExpressions": 43, "CreateEvents": 44,
+    "UseExternalSounds": 45, "SendVoiceMessages": 46, "SetVoiceChannelStatus": 48, "SendPolls": 49,
+    "UseExternalApps": 50, "PinMessages": 51, "BypassSlowmode": 52
+  },
+  "routes": {
+    "role": {"all": "/guilds/{guild}/roles", "one": "/guilds/{guild}/roles/{id}"},
+    "channel": {"all": "/guilds/{guild}/channels", "one": "/channels/{id}"},
+    "webhook": {"all": "/channels/{channel_id}/webhooks", "one": "/webhooks/{id}"},
+    "thread": {
+      "all": "/channels/{parent_id}/threads",
+      "one": "/channels/{id}",
+      "look": {"path": "/guilds/{guild}/threads/active", "under": "threads"},
+      "within": "thread_metadata"
+    }
+  },
+  "fields": {
+    "role.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 100}}, "says": "the role's name", "required": true},
+    "role.color": {"name": "color", "key": "colors", "form": "colours", "says": "the role's first colour"},
+    "role.perms": {"name": "perms", "key": "permissions", "form": "permissions", "says": "the role's rights by name, separated by commas"},
+    "role.hoist": {"name": "hoist", "key": "hoist", "form": "switch", "says": "whether its members are listed apart"},
+    "role.mentionable": {"name": "mentionable", "key": "mentionable", "form": "switch", "says": "whether every member can mention the role"},
+    "role.position": {"name": "position", "key": "position", "form": {"number": {"least": 1, "most": 250}}, "says": "the role's place, counted from the lowest"},
+    "role.overwrites": {
+      "name": "overwrites",
+      "key": "overwrites",
+      "says": "a JSON list of the role's rights in single channels",
+      "at": "creation",
+      "form": {"records": {
+        "most": 500,
+        "by": "channel_id",
+        "disjoint": ["allow", "deny"],
+        "fields": [
+          {"name": "channelId", "key": "channel_id", "form": "identity", "says": "the id of the channel", "required": true},
+          {"name": "allowBits", "key": "allow", "form": "permissions", "says": "the rights that are given"},
+          {"name": "denyBits", "key": "deny", "form": "permissions", "says": "the rights that are taken"}
+        ]
+      }}
+    },
+    "channel.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 100}}, "says": "the channel's name", "required": true},
+    "channel.position": {"name": "position", "key": "position", "form": {"number": {"least": 0, "most": 500}}, "says": "the place among its neighbours"},
+    "channel.parent": {"name": "parent", "key": "parent_id", "form": "identity", "says": "the id of its category, or null for none", "clears": true},
+    "channel.topic": {"name": "topic", "key": "topic", "form": {"text": {"least": 1, "most": 1024}}, "says": "the channel's topic", "clears": true},
+    "forum.topic": {"name": "topic", "key": "topic", "form": {"text": {"least": 1, "most": 4096}}, "says": "the forum's guidelines", "clears": true},
+    "channel.nsfw": {"name": "nsfw", "key": "nsfw", "form": "switch", "says": "whether the channel is for adults alone"},
+    "channel.slowmode": {"name": "slowmode", "key": "rate_limit_per_user", "form": {"number": {"least": 0, "most": 21600}}, "says": "the seconds between two messages of one person"},
+    "channel.rights": {
+      "name": "rights",
+      "key": "permission_overwrites",
+      "says": "a JSON list of the rights that differ here, one entry for each role or member",
+      "form": {"records": {
+        "most": 100,
+        "by": "id",
+        "disjoint": ["allow", "deny"],
+        "fields": [
+          {"name": "targetId", "key": "id", "form": "identity", "says": "the id of the role or member", "required": true},
+          {"name": "targetType", "key": "type", "form": {"choice": {"role": 0, "member": 1}}, "says": "role or member", "required": true},
+          {"name": "allowBits", "key": "allow", "form": "permissions", "says": "the rights that are given"},
+          {"name": "denyBits", "key": "deny", "form": "permissions", "says": "the rights that are taken"}
+        ]
+      }}
+    },
+    "forum.tags": {
+      "name": "tags",
+      "key": "available_tags",
+      "says": "a JSON list of the tags a post can carry",
+      "form": {"records": {
+        "most": 20,
+        "by": "name",
+        "takes": "id",
+        "ordered": true,
+        "fields": [
+          {"name": "id", "key": "id", "form": "identity", "says": "the id of a tag that stands already"},
+          {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 20}}, "says": "the tag's name", "required": true},
+          {"name": "moderated", "key": "moderated", "form": "switch", "says": "whether moderators alone can set the tag"},
+          {"name": "emoji", "form": {"record": {"alone": true, "fields": [
+            {"name": "id", "key": "emoji_id", "form": "identity", "says": "the id of an emoji of the server", "clears": true},
+            {"name": "name", "key": "emoji_name", "form": {"text": {"least": 1, "most": 64}}, "says": "a standard emoji", "clears": true}
+          ]}}, "says": "the emoji beside the name", "clears": true}
+        ]
+      }}
+    },
+    "forum.defaultReaction": {
+      "name": "defaultReaction",
+      "key": "default_reaction_emoji",
+      "says": "the emoji offered under each post, as JSON with id or name",
+      "clears": true,
+      "form": {"record": {"alone": true, "fields": [
+        {"name": "id", "key": "emoji_id", "form": "identity", "says": "the id of an emoji of the server", "clears": true},
+        {"name": "name", "key": "emoji_name", "form": {"text": {"least": 1, "most": 64}}, "says": "a standard emoji", "clears": true}
+      ]}}
+    },
+    "forum.defaultSort": {"name": "defaultSort", "key": "default_sort_order", "form": {"choice": {"latest": 0, "creation": 1}}, "says": "the order of the posts", "clears": true},
+    "forum.defaultLayout": {"name": "defaultLayout", "key": "default_forum_layout", "form": {"choice": {"notset": 0, "list": 1, "gallery": 2}}, "says": "the form of the list of posts"},
+    "thread.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 100}}, "says": "the thread's name", "required": true},
+    "thread.parent": {"name": "parent", "key": "parent_id", "form": "identity", "says": "the id of the channel it stands under", "required": true, "at": "creation"},
+    "thread.autoArchive": {"name": "autoArchive", "key": "auto_archive_duration", "form": {"choice": {"60": 60, "1440": 1440, "4320": 4320, "10080": 10080}}, "says": "the minutes without a message after which it closes"},
+    "thread.invitable": {"name": "invitable", "key": "invitable", "form": "switch", "says": "whether its members can add others"},
+    "thread.archived": {"name": "archived", "key": "archived", "form": "switch", "says": "whether it is closed", "at": "edit"},
+    "thread.locked": {"name": "locked", "key": "locked", "form": "switch", "says": "whether moderators alone can write in it", "at": "edit"},
+    "post.tags": {"name": "tags", "key": "applied_tags", "form": {"identities": {"most": 5}}, "says": "the ids of its tags"},
+    "post.pinned": {"name": "pinned", "key": "flags", "form": {"bit": 2}, "says": "whether it stands on top of its forum", "at": "edit"},
+    "post.message": {"name": "message", "key": "message", "form": {"content": {"most": 2000}}, "says": "its first message", "required": true, "at": "creation"},
+    "tie.channel": {"name": "channel", "key": "channel", "form": "identity", "says": "the id of the channel", "required": true},
+    "tie.target": {"name": "target", "key": "target", "form": "identity", "says": "the id of the role or member", "required": true},
+    "tie.targetType": {"name": "targetType", "key": "type", "form": {"choice": {"role": 0, "member": 1}}, "says": "role or member", "required": true},
+    "tie.allow": {"name": "allow", "key": "allow", "form": "permissions", "says": "the rights that are given, by name"},
+    "tie.deny": {"name": "deny", "key": "deny", "form": "permissions", "says": "the rights that are taken, by name"},
+    "tie.member": {"name": "member", "key": "member", "form": "identity", "says": "the id of the member", "required": true},
+    "tie.role": {"name": "role", "key": "role", "form": "identity", "says": "the id of the role", "required": true},
+    "tie.thread": {"name": "id", "key": "thread", "form": "identity", "says": "the id of the thread", "required": true},
+    "tie.user": {"name": "user", "key": "user", "form": "identity", "says": "the id of the member", "required": true},
+    "tie.message": {"name": "id", "key": "message", "form": "identity", "says": "the id of the message", "required": true},
+    "webhook.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 80, "banned": ["clyde", "discord"]}}, "says": "the name its messages carry", "required": true},
+    "webhook.channel": {"name": "channel", "key": "channel_id", "form": "identity", "says": "the id of the channel it writes to", "required": true},
+    "webhook.avatar": {"name": "avatar", "key": "avatar", "form": "picture", "says": "the picture its messages carry", "clears": true}
+  },
+  "kinds": [
+    {
+      "name": "role",
+      "noun": "role",
+      "routes": "role",
+      "apart": {
+        "position": {"method": "patch", "path": "/guilds/{guild}/roles", "body": "row"},
+        "overwrites": {"method": "put", "path": "/channels/{channel_id}/permissions/{id}", "body": "entries", "with": {"type": 0}}
+      },
+      "fields": ["role.name", "role.color", "role.perms", "role.hoist", "role.mentionable", "role.position", "role.overwrites"],
+      "carried": ["unicode_emoji"],
+      "lost": [{"key": "icon", "says": "its picture"}],
+      "renewed": ["its id"],
+      "ground": "members",
+      "looks": [{"path": "/guilds/{guild}/roles/member-counts", "whole": true}],
+      "gathers": [{"key": "overwrites", "path": "/guilds/{guild}/channels", "inside": "permission_overwrites", "names": "channel_id"}],
+      "own": {"key": "managed", "value": false, "says": "an integration manages it"}
+    },
+    {
+      "name": "category",
+      "noun": "category",
+      "type": 4,
+      "routes": "channel",
+      "fields": ["channel.name", "channel.position", "channel.rights"],
+      "renewed": ["its id"],
+      "ground": "channels",
+      "kept": true,
+      "looks": [{"path": "/guilds/{guild}/channels", "by": "parent_id", "whole": true}]
+    },
+    {
+      "name": "text",
+      "noun": "channel",
+      "type": 0,
+      "routes": "channel",
+      "fields": ["channel.name", "channel.position", "channel.parent", "channel.topic", "channel.nsfw", "channel.slowmode", "channel.rights"],
+      "carried": ["default_auto_archive_duration", "default_thread_rate_limit_per_user", "flags"],
+      "renewed": ["its id"],
+      "ground": "messages or threads",
+      "looks": [
+        {"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"},
+        {"path": "/guilds/{guild}/threads/active", "under": "threads", "by": "parent_id"},
+        {"path": "/channels/{id}/threads/archived/public?limit=1", "under": "threads"},
+        {"path": "/channels/{id}/threads/archived/private?limit=1", "under": "threads"}
+      ]
+    },
+    {
+      "name": "announcement",
+      "noun": "channel",
+      "type": 5,
+      "routes": "channel",
+      "fields": ["channel.name", "channel.position", "channel.parent", "channel.topic", "channel.nsfw", "channel.rights"],
+      "carried": ["default_auto_archive_duration", "flags"],
+      "renewed": ["its id", "its followers"],
+      "ground": "messages or threads",
+      "looks": [
+        {"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"},
+        {"path": "/guilds/{guild}/threads/active", "under": "threads", "by": "parent_id"},
+        {"path": "/channels/{id}/threads/archived/public?limit=1", "under": "threads"}
+      ]
+    },
+    {
+      "name": "voice",
+      "noun": "channel",
+      "type": 2,
+      "routes": "channel",
+      "fields": ["channel.name", "channel.position", "channel.parent", "channel.nsfw", "channel.slowmode", "channel.rights"],
+      "carried": ["bitrate", "user_limit", "rtc_region", "video_quality_mode", "flags"],
+      "renewed": ["its id"],
+      "ground": "messages",
+      "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
+    },
+    {
+      "name": "stage",
+      "noun": "channel",
+      "type": 13,
+      "routes": "channel",
+      "fields": ["channel.name", "channel.position", "channel.parent", "channel.nsfw", "channel.slowmode", "channel.rights"],
+      "carried": ["bitrate", "user_limit", "rtc_region", "video_quality_mode"],
+      "renewed": ["its id"],
+      "ground": "messages",
+      "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
+    },
+    {
+      "name": "forum",
+      "noun": "channel",
+      "type": 15,
+      "routes": "channel",
+      "fields": [
+        "channel.name", "channel.position", "channel.parent", "forum.topic", "channel.nsfw", "channel.slowmode", "channel.rights",
+        "forum.tags", "forum.defaultReaction", "forum.defaultSort", "forum.defaultLayout"
+      ],
+      "carried": ["default_auto_archive_duration", "default_thread_rate_limit_per_user", "flags"],
+      "renewed": ["its id", "the ids of its tags"],
+      "ground": "posts",
+      "looks": [
+        {"path": "/guilds/{guild}/threads/active", "under": "threads", "by": "parent_id"},
+        {"path": "/channels/{id}/threads/archived/public?limit=1", "under": "threads"}
+      ]
+    },
+    {
+      "name": "media",
+      "noun": "channel",
+      "type": 16,
+      "routes": "channel",
+      "fields": [
+        "channel.name", "channel.position", "channel.parent", "forum.topic", "channel.nsfw", "channel.slowmode", "channel.rights",
+        "forum.tags", "forum.defaultReaction", "forum.defaultSort"
+      ],
+      "carried": ["default_auto_archive_duration", "default_thread_rate_limit_per_user", "flags"],
+      "renewed": ["its id", "the ids of its tags"],
+      "ground": "posts",
+      "looks": [
+        {"path": "/guilds/{guild}/threads/active", "under": "threads", "by": "parent_id"},
+        {"path": "/channels/{id}/threads/archived/public?limit=1", "under": "threads"}
+      ]
+    },
+    {
+      "name": "webhook",
+      "noun": "webhook",
+      "routes": "webhook",
+      "fields": ["webhook.name", "webhook.channel", "webhook.avatar"],
+      "lost": [{"key": "avatar", "says": "its picture"}],
+      "renewed": ["its id", "its address"],
+      "shows": ["url"],
+      "own": {"key": "type", "value": 1, "says": "Discord or an application made it"}
+    },
+    {
+      "name": "public-thread",
+      "noun": "thread",
+      "type": 11,
+      "under": [0],
+      "routes": "thread",
+      "fields": ["thread.name", "thread.parent", "thread.autoArchive", "channel.slowmode", "thread.archived", "thread.locked"],
+      "shut": "archived",
+      "renewed": ["its id", "its members"],
+      "ground": "messages",
+      "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
+    },
+    {
+      "name": "private-thread",
+      "noun": "thread",
+      "type": 12,
+      "under": [0],
+      "routes": "thread",
+      "fields": ["thread.name", "thread.parent", "thread.autoArchive", "channel.slowmode", "thread.invitable", "thread.archived", "thread.locked"],
+      "shut": "archived",
+      "renewed": ["its id", "its members"],
+      "ground": "messages",
+      "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
+    },
+    {
+      "name": "announcement-thread",
+      "noun": "thread",
+      "type": 10,
+      "under": [5],
+      "routes": "thread",
+      "fields": ["thread.name", "thread.parent", "thread.autoArchive", "channel.slowmode", "thread.archived", "thread.locked"],
+      "shut": "archived",
+      "renewed": ["its id", "its members"],
+      "ground": "messages",
+      "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
+    },
+    {
+      "name": "post",
+      "noun": "thread",
+      "type": 11,
+      "under": [15, 16],
+      "untyped": true,
+      "routes": "thread",
+      "fields": [
+        "thread.name", "thread.parent", "thread.autoArchive", "channel.slowmode", "thread.archived", "thread.locked",
+        "post.tags", "post.pinned", "post.message"
+      ],
+      "shut": "archived",
+      "renewed": ["its id", "its members"],
+      "ground": "messages",
+      "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
+    }
+  ],
+  "ties": [
+    {
+      "name": "overwrite",
+      "set": "channel:permission:set",
+      "clear": "channel:permission:clear",
+      "path": "/channels/{channel}/permissions/{target}",
+      "places": ["tie.channel", "tie.target"],
+      "thing": "target",
+      "fields": ["tie.targetType", "tie.allow", "tie.deny"],
+      "some": ["allow", "deny"],
+      "needs": [
+        {"path": "/guilds/{guild}/roles/{target}", "when": {"type": 0}},
+        {"path": "/guilds/{guild}/members/{target}", "when": {"type": 1}}
+      ],
+      "look": "/channels/{channel}",
+      "mark": {"row": {"under": "permission_overwrites", "by": "id", "place": "target"}}
+    },
+    {
+      "name": "assignment",
+      "set": "role:assign",
+      "clear": "role:unassign",
+      "path": "/guilds/{guild}/members/{member}/roles/{role}",
+      "places": ["tie.member", "tie.role"],
+      "thing": "role",
+      "needs": [{"path": "/guilds/{guild}/roles/{role}"}],
+      "look": "/guilds/{guild}/members/{member}",
+      "mark": {"named": {"under": "roles", "place": "role"}}
+    },
+    {
+      "name": "participant",
+      "set": "thread:add-member",
+      "clear": "thread:remove-member",
+      "path": "/channels/{thread}/thread-members/{user}",
+      "places": ["tie.thread", "tie.user"],
+      "thing": "user",
+      "needs": [{"path": "/channels/{thread}"}, {"path": "/guilds/{guild}/members/{user}"}],
+      "look": "/channels/{thread}/thread-members/{user}",
+      "mark": "answer"
+    },
+    {
+      "name": "pin",
+      "set": "message:pin",
+      "clear": "message:unpin",
+      "path": "/channels/{channel}/messages/pins/{message}",
+      "places": ["tie.channel", "tie.message"],
+      "thing": "message",
+      "needs": [{"path": "/channels/{channel}"}],
+      "look": "/channels/{channel}/messages/{message}",
+      "mark": {"flag": "pinned"}
+    }
+  ]
+}
