@@ -1,8 +1,12 @@
 use std::collections::BTreeSet;
 
+use serde_json::Value;
+
 use crate::resolvers::identity::{made, settled};
 use crate::types::mutation::{Act, Mutation, Part};
 use crate::types::mutation_history::{Held, Undo};
+
+const PLACE: &str = "channel_id";
 
 fn reversed(row: &Held) -> (Vec<Part>, Vec<String>) {
     let entry = &row.entry;
@@ -53,6 +57,20 @@ fn is_standing(row: &Held) -> bool {
 pub fn gone(held: &[Held]) -> BTreeSet<u64> {
     let rows = held.iter().filter(|row| is_standing(row));
     rows.filter_map(|row| row.entry.undoes).collect()
+}
+
+pub(crate) fn sent_before(held: &[Held], names: &str, channel: &str) -> Option<String> {
+    for row in held.iter().rev() {
+        let ids = made(&row.entry, |at| row.stood.get(at)?.made.clone());
+        for (part, stood) in row.entry.parts.iter().zip(&row.stood) {
+            let step = settled(&part.mutation.step, &ids);
+            let is_there = step.fields.get(PLACE).and_then(Value::as_str) == Some(channel);
+            if is_there && stood.made.is_some() && part.names.as_deref() == Some(names) {
+                return stood.made.clone();
+            }
+        }
+    }
+    None
 }
 
 #[must_use]

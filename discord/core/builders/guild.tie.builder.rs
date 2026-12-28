@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value, json};
 
 use crate::builders::guild::Making;
-use crate::builders::tie::proposed;
-use crate::converters::guild::{named, right, rows, word};
+use crate::builders::tie::{proposed, right};
+use crate::converters::guild::{named, rows, word};
 use crate::types::guild::{CATEGORIES, CHANNELS, Named, Row};
 
 const HELD: &str = "permission_overwrites";

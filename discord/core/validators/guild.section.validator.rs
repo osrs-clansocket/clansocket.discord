@@ -1,8 +1,8 @@
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::converters::guild::is_note;
 use crate::converters::identity::identity;
+use crate::converters::kind::is_note;
 use crate::types::notice::Brand;
 use crate::validators::guild::{Checking, FILE};
 

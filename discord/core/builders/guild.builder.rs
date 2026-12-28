@@ -3,7 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::builders::mutation::{create, edit, mentioned};
-use crate::converters::guild::{named, word, worded};
+use crate::converters::guild::{named, word};
+use crate::converters::kind::worded;
 use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::guild::{

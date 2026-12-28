@@ -1,14 +1,14 @@
 use bootstrap::Scratch;
 use serde_json::{Value, json};
 
+use crate::adapters::guild::Server;
 use crate::adapters::request::Client;
 use crate::grammars::argument::read;
-use crate::resolvers::argument::Server;
 use crate::resolvers::kind::declared;
 use crate::storage::mutation::Journal;
 use crate::tests::request_planted::{Answer, Failure, TOKEN, planted};
-use crate::types::refusal::Refusal;
 use crate::types::notice::Notices;
+use crate::types::refusal::Refusal;
 
 const GUILD: &str = "100000000000000001";
 const ID: &str = "100000000000000101";

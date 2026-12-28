@@ -1,26 +1,15 @@
+use crate::adapters::guild::Server;
 use crate::converters::history::renamed;
 use crate::grammars::argument::read;
-use crate::readers::history::pasts;
-use crate::resolvers::argument::{Proposal, Server};
-use crate::resolvers::mutation::gone;
 use crate::types::argument::Order;
+use crate::types::mutation_history::Proposal;
 use crate::types::refusal::Refusal;
-use crate::types::history::Past;
 use durability::stamped;
 
 const SEPARATOR: &str = "; ";
 const NOTHING: &str = "nothing to undo";
-const UNDO: &str = "undo";
 
 impl Server<'_> {
-    pub(crate) fn formerly_open(&self) -> Result<Vec<Past>, Refusal> {
-        let mut held = pasts(&self.beside, &self.guild)?;
-        let mut gone = gone(&self.journal.held()?);
-        gone.extend(held.iter().filter_map(|row| row.undoes));
-        held.retain(|row| row.command != UNDO && !gone.contains(&row.at_ms));
-        Ok(held)
-    }
-
     pub(crate) fn formerly(
         &mut self,
         order: &Order,

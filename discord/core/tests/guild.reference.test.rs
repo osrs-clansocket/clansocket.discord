@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::builders::guild::Making;
 use crate::builders::guild_capture::{Wanted, filed};
 use crate::builders::reference::{matched, refs_of, renewed};
-use crate::converters::guild::worded;
+use crate::converters::kind::worded;
 use crate::tests::guild::{
     Failure, LOUD, MEMBER, TALK, compared, entry, kinds, layout, live, row, same,
 };

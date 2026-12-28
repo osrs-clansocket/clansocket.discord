@@ -4,18 +4,18 @@ use std::path::Path;
 use invocation::{Exit, Setting, Settings, read_settings_with};
 use serde_json::{Value, json};
 
+use crate::adapters::guild::Server;
 use crate::adapters::request::Client;
 use crate::formatters::instruction::{described, tree};
 use crate::grammars::argument::read;
 use crate::readers::notice::read as read_brand;
-use crate::resolvers::argument::Server;
 use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;
 use crate::storage::mutation::Journal;
 use crate::types::argument::Order;
-use crate::types::refusal::{PARTED, Refusal};
 use crate::types::kind::Kinds;
 use crate::types::notice::Notices;
+use crate::types::refusal::{PARTED, Refusal};
 
 pub(crate) const FILE: &str = ".env";
 const HELP: &str = "--help";

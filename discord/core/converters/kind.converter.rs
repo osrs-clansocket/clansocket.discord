@@ -1,5 +1,7 @@
 use serde_json::{Map, Value, json};
 
+use crate::converters::value::spoken;
+use crate::types::argument::Words;
 use crate::types::field::{Field, Form, Rights};
 use crate::types::kind::{Kind, Kinds};
 
@@ -7,6 +9,35 @@ const ID: &str = "id";
 const KIND: &str = "kind";
 const FIRST: &str = "primary_color";
 const SEPARATOR: &str = ",";
+const NOTE: char = '_';
+const NONE: &str = "null";
+
+pub(crate) fn is_note(key: &str) -> bool {
+    key.starts_with(NOTE)
+}
+
+pub(crate) fn worded(
+    kinds: &Kinds,
+    kind: &Kind,
+    row: &Map<String, Value>,
+    own: &[String],
+) -> Words {
+    let rows = row
+        .iter()
+        .filter(|(key, _)| !is_note(key) && !own.contains(key));
+    let words = rows.filter_map(|(key, value)| {
+        let mut fields = kinds.fields_of(kind);
+        let Some(field) = fields.find(|field| &field.name == key) else {
+            return Some((key.clone(), value.to_string()));
+        };
+        if value.is_null() {
+            let is_cleared = field.clears && !matches!(field.form, Form::Text { .. });
+            return is_cleared.then(|| (key.clone(), NONE.to_string()));
+        }
+        Some((key.clone(), spoken(value, &field.form)?))
+    });
+    words.collect()
+}
 
 fn named(held: &Value, rights: &Rights) -> Option<String> {
     let mut bits: u64 = held.as_str()?.parse().ok()?;

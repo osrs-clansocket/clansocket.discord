@@ -13,6 +13,7 @@ use crate::types::tie::Tie;
 const UNMADE: &str = "10000000000000000";
 const MENTIONS: &str = "allowed_mentions";
 const ARCHIVED: &str = "archived";
+const THREAD: &str = "{thread}";
 const LOCKED: &str = "locked";
 
 fn missing(name: &str) -> Vec<Fault> {
@@ -68,12 +69,18 @@ fn message(kinds: &Kinds, ticket: &Ticket, id: &str, text: &str) -> Result<Mutat
     create(kinds, kind, &Words::from(words))
 }
 
-pub(crate) fn member<'held>(
-    kinds: &'held Kinds,
-    ticket: &Ticket,
-) -> Result<&'held Tie, Vec<Fault>> {
+fn member<'held>(kinds: &'held Kinds, ticket: &Ticket) -> Result<&'held Tie, Vec<Fault>> {
     let tie = kinds.tied(&ticket.member);
     tie.ok_or_else(|| missing(&ticket.member))
+}
+
+pub(crate) fn ahead(kinds: &Kinds, ticket: &Ticket) -> Result<Tie, Vec<Fault>> {
+    let tie = member(kinds, ticket)?;
+    let needs = tie.needs.iter().filter(|need| !need.path.contains(THREAD));
+    Ok(Tie {
+        needs: needs.cloned().collect(),
+        ..tie.clone()
+    })
 }
 
 pub(crate) fn greeted(

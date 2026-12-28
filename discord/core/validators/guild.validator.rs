@@ -2,9 +2,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
+use crate::builders::tie::right;
 use crate::converters::field::converted;
-use crate::converters::guild::{is_note, named, right, rows, word, worded};
+use crate::converters::guild::{named, rows, word};
 use crate::converters::identity::identity;
+use crate::converters::kind::{is_note, worded};
 use crate::types::field::Form;
 use crate::types::guild::{
     CATEGORIES, CHANNELS, Command, EVERYONE, Layout, MESSAGES, Named, ROLES, Refs, SERVER, WEBHOOKS,

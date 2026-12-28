@@ -3,19 +3,14 @@ use std::path::{Path, absolute};
 use durability::{Rights, replace};
 use serde_json::{Map, Value, json};
 
+use crate::adapters::guild::Server;
 use crate::builders::guild_capture::{Wanted, filed as file_of};
-use crate::builders::notice::audited as notice_of;
-use crate::readers::file::filed;
 use crate::readers::guild::queried;
-use crate::readers::reference::kept;
 use crate::readers::section::captured;
-use crate::resolvers::argument::Server;
-use crate::resolvers::finding::{audited, counted as counted_findings, hinted};
 use crate::types::argument::{Order, Words};
-use crate::types::refusal::Refusal;
 use crate::types::kind::Kinds;
+use crate::types::refusal::Refusal;
 use crate::types::section::{Capture, Reading, Section};
-use crate::writers::notice::posted;
 use durability::stamped;
 
 const EVERY: &str = "all";
@@ -26,9 +21,8 @@ const SNAPSHOT: &str = "state:snapshot";
 const PAGE: &str = "inspector:snapshot";
 const LISTED: &str = "inspector:read";
 const PRESET: &str = "preset";
-const AUDITED: &str = "guild,roles,categories,channels,webhooks,invites,automod";
 const SECTIONS: &str = "sections";
-const OUT: &str = "out";
+pub(crate) const OUT: &str = "out";
 const SEPARATOR: char = ',';
 
 pub(crate) fn written(path: &str, text: &str) -> Result<Map<String, Value>, Refusal> {
@@ -50,7 +44,7 @@ pub(crate) fn joined(mut answer: Value, told: Map<String, Value>) -> Value {
     answer
 }
 
-fn lines(value: &Value) -> String {
+pub(crate) fn lines(value: &Value) -> String {
     format!("{value:#}\n")
 }
 
@@ -67,7 +61,10 @@ fn counted(capture: &Capture, wanted: &[&Section]) -> Map<String, Value> {
     rows.collect()
 }
 
-fn wanted<'held>(kinds: &'held Kinds, word: Option<&str>) -> Result<Vec<&'held Section>, Refusal> {
+pub(crate) fn wanted<'held>(
+    kinds: &'held Kinds,
+    word: Option<&str>,
+) -> Result<Vec<&'held Section>, Refusal> {
     let sections = kinds.sections.iter();
     let Some(word) = word else {
         return Ok(sections.filter(|section| !section.apart).collect());
@@ -119,7 +116,7 @@ impl Server<'_> {
     }
 
     fn dumped(&self, values: &Map<String, Value>) -> Result<Value, Refusal> {
-        let kept = kept(&self.beside, &self.guild)?;
+        let kept = self.kept()?;
         let answer = json!({
             "guildId": self.guild,
             "exists": !kept.is_null(),
@@ -154,61 +151,6 @@ impl Server<'_> {
             json!({"mode": mode, "counts": counts, "leftOut": left}),
             path,
         ))
-    }
-
-    fn audit(
-        &mut self,
-        values: &Map<String, Value>,
-        at_ms: u64,
-        applies: bool,
-    ) -> Result<Value, Refusal> {
-        let word = |key: &str| values.get(key).and_then(Value::as_str);
-        let file = match word("config") {
-            Some(path) => filed(path)?,
-            None => Value::Null,
-        };
-        let hints = hinted(&file, &kept(&self.beside, &self.guild)?, word("bot"));
-        let kinds = self.kinds;
-        let wanted = wanted(kinds, Some(AUDITED))?;
-        let capture = captured(kinds, &mut self.client, &self.guild, &wanted, &Map::new());
-        let report = audited(&capture, &hints);
-        let counts = counted_findings(&report.findings);
-        let severity = values.get("severity");
-        let findings = report.findings.iter().map(|finding| json!(finding));
-        let is_asked = |row: &Value| severity.is_none() || row.get("severity") == severity;
-        let findings: Vec<Value> = findings.filter(is_asked).collect();
-        let mut answer = json!({
-            "auditedAt": stamped(at_ms),
-            "guildId": self.guild,
-            "counts": counts,
-            "findings": findings,
-            "checks": report.checks,
-        });
-        let is_asked = values.get("post") == Some(&json!(true));
-        let is_sent = is_asked && applies;
-        let mut undone = Vec::new();
-        if is_asked {
-            let notice = notice_of(&report, &self.notices.brand, at_ms);
-            answer["dryRun"] = json!(!is_sent);
-            if is_sent {
-                answer["audit"] = posted(&mut self.client, &self.notices, &notice);
-                let reason = answer["audit"]["reason"].as_str();
-                undone.extend(reason.map(|reason| format!("the report was not posted: {reason}")));
-            } else {
-                answer["plan"] = notice;
-            }
-        }
-        if let Some(path) = word(OUT) {
-            match written(path, &lines(&answer)) {
-                Ok(told) => answer = joined(answer, told),
-                Err(refusal) if !is_sent => return Err(refusal),
-                Err(refusal) => undone.push(refusal.message),
-            }
-        }
-        if undone.is_empty() {
-            return Ok(answer);
-        }
-        Err(Refusal::parted(undone.join("; "), answer))
     }
 
     pub(crate) fn read(

@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 
 use crate::history_types::{Change, Server, Tone};
@@ -41,9 +43,14 @@ pub fn kept(server: &Server) -> Vec<(String, Vec<(String, String)>)> {
 }
 
 pub fn named(mut servers: Vec<Server>, before: &[Server]) -> Vec<Server> {
+    let known = before.iter().filter_map(|held| {
+        let name = held.guild_name.as_ref()?;
+        Some((held.guild_id.as_str(), name))
+    });
+    let known: BTreeMap<&str, &String> = known.collect();
     for server in &mut servers {
-        let known = before.iter().find(|held| held.guild_id == server.guild_id);
-        let name = known.and_then(|held| held.guild_name.clone());
+        let name = known.get(server.guild_id.as_str());
+        let name = name.map(ToString::to_string);
         server.guild_name = server.guild_name.take().or(name);
     }
     servers

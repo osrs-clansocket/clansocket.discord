@@ -1,27 +1,19 @@
 use std::collections::BTreeMap;
 
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
+use crate::adapters::guild::Server;
 use crate::builders::guild_message::key_of;
-use crate::builders::request::{listing, looked};
-use crate::converters::guild::{rows, word, worded};
+use crate::converters::guild::{rows, word};
+use crate::converters::kind::worded;
 use crate::readers::guild::queried;
+use crate::readers::guild_message::Latest;
 use crate::readers::history::pasts;
-use crate::readers::answer::given;
-use crate::resolvers::argument::Server;
-use crate::resolvers::identity::{made, settled};
-use crate::types::refusal::Refusal;
-use crate::types::fault::Fault;
+use crate::resolvers::mutation::sent_before;
 use crate::types::guild::{CHANNELS, Given, Layout, Live, MESSAGES, Refs};
-use crate::types::mutation_history::Held;
+use crate::types::refusal::Refusal;
 
-const ME: &str = "/users/@me";
-const MESSAGE: &str = "/channels/{channel_id}/messages/{id}";
-const PLACE: &str = "channel_id";
-const LATEST: u64 = 100;
 const TEXTS: [&str; 3] = ["/content", "/embeds/0/title", "/embeds/0/description"];
-
-type Latest = Result<Vec<Value>, Fault>;
 
 fn is_same(message: &Value, made: &Value) -> bool {
     let text = |value: &Value, place: &str| {
@@ -32,48 +24,7 @@ fn is_same(message: &Value, made: &Value) -> bool {
     places.all(|place| text(message, place) == text(made, place))
 }
 
-fn sent_before(held: &[Held], names: &str, channel: &str) -> Option<String> {
-    for row in held.iter().rev() {
-        let ids = made(&row.entry, |at| row.stood.get(at)?.made.clone());
-        for (part, stood) in row.entry.parts.iter().zip(&row.stood) {
-            let step = settled(&part.mutation.step, &ids);
-            let is_there = step.fields.get(PLACE).and_then(Value::as_str) == Some(channel);
-            if is_there && stood.made.is_some() && part.names.as_deref() == Some(names) {
-                return stood.made.clone();
-            }
-        }
-    }
-    None
-}
-
 impl Server<'_> {
-    fn is_there(&mut self, channel: &str, id: &str) -> bool {
-        let of = [(PLACE, channel), ("id", id)];
-        let of = of.map(|(key, id)| (key.to_string(), json!(id)));
-        let request = looked(MESSAGES, MESSAGE, &self.guild, &Map::from_iter(of));
-        request.is_ok_and(|request| given(&mut self.client, &request, MESSAGES).is_ok())
-    }
-
-    fn latest(&mut self, layout: &Layout, channel: &str) -> Latest {
-        let unread = |reason: &str| Fault::Unread {
-            name: MESSAGES.to_string(),
-            reason: reason.to_string(),
-        };
-        let me = looked(ME, ME, &self.guild, &Map::new())?;
-        let me = given(&mut self.client, &me, ME)?;
-        let kind = layout.kind_of(self.kinds, MESSAGES);
-        let kind = kind.ok_or_else(|| unread("no kind is a message"))?;
-        let values = [(PLACE, json!(channel)), ("limit", json!(LATEST))];
-        let values = values.map(|(key, value)| (key.to_string(), value));
-        let request = listing(self.kinds, kind, &self.guild, &Map::from_iter(values))?;
-        let answer = given(&mut self.client, &request, MESSAGES)?;
-        let rows = answer
-            .as_array()
-            .ok_or_else(|| unread("the answer is no list"))?;
-        let is_own = |row: &&Value| row.pointer("/author/id") == me.get("id");
-        Ok(rows.iter().filter(is_own).cloned().collect())
-    }
-
     pub(crate) fn told(
         &mut self,
         layout: &Layout,

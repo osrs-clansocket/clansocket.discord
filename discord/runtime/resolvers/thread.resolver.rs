@@ -1,17 +1,14 @@
 use serde_json::{Map, Value};
 
+use crate::adapters::guild::Server;
 use crate::builders::identity::numbered;
-use crate::builders::thread::{closed, greeted, member};
+use crate::builders::thread::{ahead, closed, greeted};
 use crate::readers::guild::queried;
-use crate::readers::reference::kept;
 use crate::readers::tie::needed;
-use crate::resolvers::argument::Server;
 use crate::types::argument::Words;
-use crate::types::refusal::Refusal;
 use crate::types::mutation::{Act, Part};
-use crate::types::tie::Tie;
+use crate::types::refusal::Refusal;
 
-const THREAD: &str = "{thread}";
 const NOUN: &str = "thread";
 const HOMELESS: &str =
     "no channel of the tickets is known: name it with --channel, or keep it as channels.tickets";
@@ -35,7 +32,7 @@ impl Server<'_> {
         let values = queried(kinds, rows, words)?;
         let mut parts = if is_open {
             let user = text(&values, "user");
-            let kept = kept(&self.beside, &self.guild)?;
+            let kept = self.kept()?;
             let given = values.get("channel").or_else(|| kept.pointer(&ticket.kept));
             let channel = given.and_then(Value::as_str);
             let channel = channel.ok_or_else(|| Refusal::of(HOMELESS))?;
@@ -45,13 +42,12 @@ impl Server<'_> {
             if let Some(kind) = kinds.named(&ticket.thread) {
                 self.placed(kind, &thread.mutation)?;
             }
-            let tie = member(kinds, ticket)?;
-            let ahead = tie.needs.iter().filter(|need| !need.path.contains(THREAD));
-            let ahead = Tie {
-                needs: ahead.cloned().collect(),
-                ..tie.clone()
-            };
-            needed(&mut self.client, &self.guild, &ahead, &values)?;
+            needed(
+                &mut self.client,
+                &self.guild,
+                &ahead(kinds, ticket)?,
+                &values,
+            )?;
             parts.to_vec()
         } else {
             let thing = self.thing(NOUN, text(&values, "id"), None)?;
