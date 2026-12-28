@@ -12,29 +12,33 @@ fn line(text: &str, classes: &[&str]) -> Label {
         .xalign(0.0)
         .css_classes(classes.to_vec())
         .build();
+    label.set_valign(Align::Start);
+    label
+}
+
+fn passage(text: &str, classes: &[&str]) -> Label {
+    let label = line(text, classes);
     label.set_wrap(true);
     label
 }
 
 fn head(change: &Change) -> Box {
     let head = Box::new(Orientation::Horizontal, GAP);
-    let says = line(&change.says, &["dim-label"]);
+    let says = Box::new(Orientation::Vertical, 0);
     says.set_hexpand(true);
-    let standing = line(&change.standing, &[class_of(change.tone)]);
-    let at = line(&change.at, &["dim-label", "numeric"]);
-    at.set_wrap(false);
-    head.append(&line(&change.command, &["heading"]));
-    head.append(&standing);
-    head.append(&says);
+    says.append(&passage(&change.says, &["dim-label"]));
     if let Some(reason) = &change.reason {
-        head.append(&line(reason, &["accent"]));
+        says.append(&passage(reason, &["accent"]));
     }
-    head.append(&at);
+    head.append(&line(&change.command, &["heading"]));
+    head.append(&line(&change.standing, &[class_of(change.tone)]));
+    head.append(&says);
+    head.append(&line(&change.at, &["dim-label", "numeric"]));
     head
 }
 
 fn detail(change: &Change) -> Label {
-    let detail = line(&body(&change.body), &["monospace"]);
+    let detail = passage(&body(&change.body), &["monospace"]);
     detail.set_selectable(true);
     detail.set_halign(Align::Fill);
     detail.set_margin_top(GAP);

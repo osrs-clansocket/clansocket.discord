@@ -99,7 +99,7 @@ fn a_part_that_failed_is_made_later_and_the_creation_is_not_repeated() -> Result
     );
     let (change, heard) = applied(&scratch, &entry, vec![(204, "", &[])])?;
     assert_eq!(heard, [overwrite]);
-    assert!(change.closed().is_some());
+    assert!(change.is_whole());
     assert_eq!(
         Journal::open(scratch.root(), GUILD)?.entries()?,
         std::slice::from_ref(&entry)
@@ -139,7 +139,7 @@ fn an_unsure_removal_is_done_once_the_thing_is_gone() -> Result<(), Failure> {
     let (change, heard) = applied(&scratch, &entry, answers)?;
     let path = format!("/channels/{PLACE}");
     assert_eq!(heard, [format!("DELETE {path}"), format!("GET {path}")]);
-    assert!(change.closed().is_some());
+    assert!(change.is_whole());
     Ok(())
 }
 

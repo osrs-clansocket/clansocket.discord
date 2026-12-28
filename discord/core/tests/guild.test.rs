@@ -195,7 +195,17 @@ fn a_sent_message_and_an_unread_channel_send_nothing() -> Result<(), Failure> {
     };
     let made = compared(&kinds()?, &file, &given)?;
     assert_eq!(made.parts, Vec::new());
-    assert_eq!(made.notes.len(), 2);
+    let says = [
+        "it was sent already",
+        "it is not sent. Its channel was not read: refused",
+    ];
+    assert_eq!(made.notes.len(), says.len());
+    let mut told = made.notes.iter().zip(says);
+    assert!(
+        told.all(|(note, says)| note.ends_with(says)),
+        "{:?}",
+        made.notes
+    );
     let made = compared(&kinds()?, &file, &Given::default())?;
     let nonces = made
         .parts
