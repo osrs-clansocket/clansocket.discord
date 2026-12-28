@@ -22,7 +22,8 @@ DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 
 | Label | Does |
 |---|---|
-| `csdiscord` | runs one command |
+| `csdiscord-place` | builds the program and places it |
+| `csdiscord` | runs one command of the placed program |
 | `csinspect` | opens the journal and the kept ids in a window. It needs GTK 4 from 4.12 on. `csdiscord inspector:snapshot` writes them to one file instead |
 
 ## What a command can do

@@ -88,3 +88,7 @@ fn main() -> Exit {
         Exit::Broken
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/history.exit.test.rs"]
+mod tests;

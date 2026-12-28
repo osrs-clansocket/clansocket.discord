@@ -1,5 +1,5 @@
 {
-    "_doc": "ClanSocket discord server config. Source of truth — applier diffs against current discord state and converges. Edit + re-run `csdiscord apply --config core/declarations/guild.declaration.json --apply` to update server.",
+    "_doc": "The Discord server of ClanSocket as it should be. `csdiscord apply --config core/declarations/guild.declaration.json` shows what differs on the server, and `--apply` brings the server to this file.",
     "_source": "documents/contexts/discord.context.md",
 
     "brand": {
@@ -56,7 +56,7 @@
                     "ref": "git-activity",
                     "name": "git-activity",
                     "type": "announcement",
-                    "topic": "Live GitHub activity for ClanSocket repositories — commits, pull requests, issues, releases. Followable."
+                    "topic": "Live GitHub activity for ClanSocket repositories: commits, pull requests, issues, releases. Followable."
                 },
                 {
                     "ref": "deploys",
@@ -121,7 +121,7 @@
                     "ref": "showcase",
                     "name": "showcase",
                     "type": "text",
-                    "topic": "Share what you've built with ClanSocket — clan dashboards, custom integrations, plugin tweaks."
+                    "topic": "Share what you've built with ClanSocket: clan dashboards, custom integrations, plugin tweaks."
                 }
             ]
         },
@@ -290,20 +290,20 @@
             "content": null,
             "embed": {
                 "title": "Welcome to ClanSocket",
-                "description": "ClanSocket is an open-source platform for Old School RuneScape clans. This Discord is the project's home — follow development and get help.",
+                "description": "ClanSocket is an open-source platform for Old School RuneScape clans. This Discord is the project's home. Follow development and get help here.",
                 "fields": [
                     { "name": "Rules", "value": "Be respectful. No spam, no harassment." },
                     {
                         "name": "Follow development",
-                        "value": "<#1520191230754033684> — what shipped\n<#1520191241344778371> — code activity\n<#1520191253042565272> — deployment events\n<#1520191286177566760> — uptime and incidents"
+                        "value": "<#1520191230754033684>: what shipped\n<#1520191241344778371>: code activity\n<#1520191253042565272>: deployment events\n<#1520191286177566760>: uptime and incidents"
                     },
                     {
                         "name": "Get help",
-                        "value": "<#1520191296705269810> — ask questions\n<#1520191332008726691> — open a private support thread\n<#1520191342972502116> — frequently asked questions"
+                        "value": "<#1520191296705269810>: ask questions\n<#1520191332008726691>: open a private support thread\n<#1520191342972502116>: frequently asked questions"
                     },
                     {
                         "name": "Contribute",
-                        "value": "<#1520191381463765083> — propose ideas\n<#1520191391534153809> — share what you've built\n<#1520191401298497768> — for supporters on Buy Me a Coffee"
+                        "value": "<#1520191381463765083>: propose ideas\n<#1520191391534153809>: share what you've built\n<#1520191401298497768>: for supporters on Buy Me a Coffee"
                     }
                 ]
             }

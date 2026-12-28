@@ -1,5 +1,5 @@
 {
-    "_doc": "Discord community-server onboarding config. mode 0 = DEFAULT, type 0 = MULTIPLE_CHOICE. Schema: discord.js v14 `channels`/`roles` (resolvable id arrays), `defaultChannels`. enabled: false because Discord's onboarding requires @everyone SEND on default channels — current verify-gate model only grants SEND to Verified User. Saved config will activate when the verify-gate is dropped or replaced by Discord-native onboarding.",
+    "_doc": "Discord community-server onboarding config. mode 0 = DEFAULT, type 0 = MULTIPLE_CHOICE. `channels` and `roles` are lists of ids. `enabled` is false. Discord's onboarding asks that everyone may write in the default channels, and the server lets verified users alone write.",
     "mode": 0,
     "enabled": false,
     "defaultChannels": [
