@@ -67,7 +67,9 @@ impl Server<'_> {
         let values = values.map(|(key, value)| (key.to_string(), value));
         let request = listing(self.kinds, kind, &self.guild, &Map::from_iter(values))?;
         let answer = given(&mut self.client, &request, MESSAGES)?;
-        let rows = answer.as_array().ok_or_else(|| unread("the answer is no list"))?;
+        let rows = answer
+            .as_array()
+            .ok_or_else(|| unread("the answer is no list"))?;
         let is_own = |row: &&Value| row.pointer("/author/id") == me.get("id");
         Ok(rows.iter().filter(is_own).cloned().collect())
     }

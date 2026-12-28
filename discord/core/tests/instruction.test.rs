@@ -1,7 +1,8 @@
 use serde_json::{Value, json};
 
 use crate::formatters::instruction::{described, tree};
-use crate::grammars::argument::{read, shape_of};
+use crate::grammars::argument::read;
+use crate::grammars::instruction::shape_of;
 use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;
 
@@ -46,13 +47,23 @@ fn a_description_names_what_a_flag_takes_and_whether_the_command_changes() {
     let kinds = declared().unwrap_or_else(|faults| panic!("{faults:?}"));
     let row = |name: &str| described(&kinds, name).unwrap_or_else(|| panic!("no row {name}"));
     let channel = row("channel:create");
-    assert!(flag(&channel, "type")["takes"].to_string().contains("voice"));
+    assert!(
+        flag(&channel, "type")["takes"]
+            .to_string()
+            .contains("voice")
+    );
     assert_eq!(channel["changes"], json!(true));
-    assert_eq!(flag(&row("thread:create"), "message")["required"], json!(false));
+    assert_eq!(
+        flag(&row("thread:create"), "message")["required"],
+        json!(false)
+    );
     assert_eq!(flag(&row("thread:create"), "name")["required"], json!(true));
     let list = row("message:list");
-    assert_eq!(list["usage"], json!("csdiscord message:list --channel <channel>"));
-    for name in ["message:list", "guild:show", "audit:run", "inspector:serve"] {
+    assert_eq!(
+        list["usage"],
+        json!("csdiscord message:list --channel <channel>")
+    );
+    for name in ["message:list", "guild:show", "audit:run", "inspector:read"] {
         assert_eq!(row(name)["changes"], json!(false), "{name}");
     }
     for name in ["undo", "apply", "message:purge", "role:edit"] {

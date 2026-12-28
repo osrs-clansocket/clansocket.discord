@@ -64,7 +64,11 @@ impl Journal {
         let mut found = Vec::new();
         for folder in folders.into_iter().flatten() {
             let name = folder.map_err(|error| unkept(&error))?.file_name();
-            found.extend(name.to_str().filter(|name| is_digits(name)).map(ToString::to_string));
+            found.extend(
+                name.to_str()
+                    .filter(|name| is_digits(name))
+                    .map(ToString::to_string),
+            );
         }
         Ok(found)
     }

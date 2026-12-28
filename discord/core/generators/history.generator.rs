@@ -1,6 +1,5 @@
-use crate::converters::address::encoded;
-use crate::converters::identity::stamped;
-use crate::types::history_guild::{Row, Seen, Slice};
+use crate::types::history_guild::{Row, Slice};
+use durability::stamped;
 
 const UNDO: &str = "undo";
 const STYLE: &str = r#"
@@ -12,10 +11,6 @@ header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; p
 h1 { margin: 0; font-size: 15px; }
 h2 { margin: 0 0 12px; font-size: 12px; color: #a1a1aa; }
 nav a { margin-right: 12px; color: #a1a1aa; }
-nav a[aria-current] { color: #fafafa; font-weight: 600; }
-input { padding: 6px 10px; background: #14151a; border: 1px solid #52525b; border-radius: 6px; color: #fafafa; font: inherit; }
-.framed { display: flex; flex-direction: column; height: 100vh; }
-iframe { flex: 1; width: 100%; border: 0; }
 main { display: grid; grid-template-columns: 280px 1fr; }
 aside { padding: 16px; background: #14151a; border-right: 1px solid #2a2b30; }
 aside dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 4px 0 12px 12px; font-size: 11px; }
@@ -62,7 +57,7 @@ fn label(slice: &Slice) -> String {
     name.map_or_else(|| guild.clone(), |name| format!("{name} ({guild})"))
 }
 
-fn standing(row: &Row) -> (&'static str, String) {
+pub(crate) fn standing(row: &Row) -> (&'static str, String) {
     if row.open > 0 {
         return ("open", format!("{} open", row.open));
     }
@@ -102,7 +97,9 @@ fn refs(slice: &Slice) -> String {
     let kinds = kinds.map(|(kind, rows)| {
         let count = rows.len();
         let rows = rows.iter().map(|(name, id)| {
-            let id = id.as_str().map_or_else(|| id.to_string(), ToString::to_string);
+            let id = id
+                .as_str()
+                .map_or_else(|| id.to_string(), ToString::to_string);
             format!("<dt>{}</dt><dd>{}</dd>", escaped(name), escaped(&id))
         });
         let rows: String = rows.collect();
@@ -130,51 +127,6 @@ fn part(slice: &Slice, entries: &str, shown: usize) -> String {
     )
 }
 
-fn is_found(row: &Row, search: &str) -> bool {
-    let reason = row.reason.as_deref().unwrap_or_default();
-    let mut texts = [row.command.as_str(), &row.says, reason].into_iter();
-    texts.any(|text| text.to_lowercase().contains(search))
-}
-
-fn place(guild: &str, seen: &Seen, open: Option<u64>) -> String {
-    let open = open.map_or_default(|at| format!("&open={at}"));
-    let search = encoded(&seen.search);
-    escaped(&format!("/entries?guild={guild}&q={search}{open}"))
-}
-
-pub(crate) fn live(slice: &Slice, seen: &Seen) -> String {
-    let search = seen.search.to_lowercase();
-    let rows = slice.rows.iter().filter(|row| is_found(row, &search));
-    let rows: Vec<&Row> = rows.collect();
-    let entries = rows.iter().map(|row| {
-        let is_open = seen.open == Some(row.at_ms);
-        let next = place(&slice.guild, seen, (!is_open).then_some(row.at_ms));
-        let body = if is_open { body(row) } else { String::new() };
-        let head = head(row);
-        format!(
-            "<article class=\"entry\"><a class=\"head\" href=\"{next}\" aria-expanded=\"{is_open}\">{head}</a>{body}</article>"
-        )
-    });
-    let entries: String = entries.collect();
-    let part = part(slice, &entries, rows.len());
-    document(&label(slice), &format!("<body>{part}</body>"))
-}
-
-pub(crate) fn framed(slices: &[Slice], active: &Slice) -> String {
-    let links = slices.iter().map(|slice| {
-        let is_active = slice.guild == active.guild;
-        let mark = if is_active { " aria-current=\"page\"" } else { "" };
-        let label = escaped(&label(slice));
-        format!("<a href=\"/?guild={}\"{mark}>{label}</a>", slice.guild)
-    });
-    let links: String = links.collect();
-    let guild = &active.guild;
-    let body = format!(
-        "<body class=\"framed\"><header><h1>csdiscord journal</h1><nav aria-label=\"Servers\">{links}</nav><form action=\"/entries\" target=\"entries\"><input type=\"hidden\" name=\"guild\" value=\"{guild}\"><input type=\"search\" name=\"q\" aria-label=\"Search the changes\" placeholder=\"command, change or reason\"></form></header><iframe name=\"entries\" title=\"Changes\" src=\"/entries?guild={guild}\"></iframe></body>"
-    );
-    document(&label(active), &body)
-}
-
 pub(crate) fn saved(slices: &[Slice], at_ms: u64) -> String {
     let links = slices.iter().map(|slice| {
         let label = escaped(&label(slice));
@@ -184,12 +136,17 @@ pub(crate) fn saved(slices: &[Slice], at_ms: u64) -> String {
     let parts = slices.iter().map(|slice| {
         let entries = slice.rows.iter().map(|row| {
             let (head, body) = (head(row), body(row));
-            format!("<details class=\"entry\"><summary class=\"head\">{head}</summary>{body}</details>")
+            format!(
+                "<details class=\"entry\"><summary class=\"head\">{head}</summary>{body}</details>"
+            )
         });
         let entries: String = entries.collect();
         let part = part(slice, &entries, slice.rows.len());
         let label = escaped(&label(slice));
-        format!("<section id=\"g{}\"><header><h2>{label}</h2></header>{part}</section>", slice.guild)
+        format!(
+            "<section id=\"g{}\"><header><h2>{label}</h2></header>{part}</section>",
+            slice.guild
+        )
     });
     let parts: String = parts.collect();
     let body = format!(

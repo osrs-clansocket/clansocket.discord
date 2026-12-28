@@ -86,7 +86,9 @@ pub(crate) fn dangerous(state: &State<'_>) -> Vec<Finding> {
         for name in allowed.into_iter().flatten() {
             if DANGEROUS.contains(&name) {
                 let says = format!("@everyone has {name} allowed on {}", text(row, "name"));
-                found.push(Finding::of(Severity::Critical, "dangerous-everyone-overwrite", says).on(row));
+                found.push(
+                    Finding::of(Severity::Critical, "dangerous-everyone-overwrite", says).on(row),
+                );
             }
         }
     }
@@ -95,7 +97,9 @@ pub(crate) fn dangerous(state: &State<'_>) -> Vec<Finding> {
         for name in names(role, BASE) {
             if DANGEROUS.contains(&name) {
                 let says = format!("@everyone has {name} on the whole server");
-                found.push(Finding::of(Severity::Critical, "dangerous-everyone-base-perm", says).on(role));
+                found.push(
+                    Finding::of(Severity::Critical, "dangerous-everyone-base-perm", says).on(role),
+                );
             }
         }
     }
@@ -125,7 +129,10 @@ pub(crate) fn inflated(state: &State<'_>) -> Vec<Finding> {
             } else {
                 continue;
             };
-            let says = format!("the role {:?} has {name} on the whole server", text(role, "name"));
+            let says = format!(
+                "the role {:?} has {name} on the whole server",
+                text(role, "name")
+            );
             found.push(Finding::of(severity, "role-inflation", says).on(role));
         }
     }
@@ -176,7 +183,9 @@ pub(crate) fn lowered(state: &State<'_>) -> Found {
     let says = format!(
         "the bot's role {name:?} stands at {own}, below the highest role at {highest}. The bot changes no role at {own} or above"
     );
-    Ok(vec![Finding::of(Severity::Warning, "bot-hierarchy", says).on(role)])
+    Ok(vec![
+        Finding::of(Severity::Warning, "bot-hierarchy", says).on(role),
+    ])
 }
 
 fn after(can_send: bool, right: Option<&Value>) -> bool {
@@ -195,7 +204,10 @@ pub(crate) fn posted(state: &State<'_>) -> Vec<Finding> {
         let parent = text(channel, "parent_id");
         let mut categories = state.rows("categories").iter();
         let category = categories.find(|category| text(category, "id") == parent);
-        let within = after(base, category.and_then(|category| everyone(category, state)));
+        let within = after(
+            base,
+            category.and_then(|category| everyone(category, state)),
+        );
         let is_news = channel.get("type").and_then(Value::as_i64) == Some(ANNOUNCEMENT);
         is_news && after(within, everyone(channel, state))
     };

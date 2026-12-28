@@ -140,7 +140,9 @@ pub(crate) fn listing(
     let mut path = filled(&kind.name, path, &places, &mut values)?;
     let mut mark = QUERY;
     for (key, value) in &values {
-        let word = value.as_str().map_or_else(|| value.to_string(), ToString::to_string);
+        let word = value
+            .as_str()
+            .map_or_else(|| value.to_string(), ToString::to_string);
         let _ = write!(path, "{mark}{key}={word}");
         mark = FURTHER;
     }

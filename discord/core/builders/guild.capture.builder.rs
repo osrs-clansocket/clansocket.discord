@@ -2,10 +2,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value, json};
 
+use crate::builders::tie_capture::rights_of;
 use crate::converters::kind::shown;
 use crate::formatters::slug::slug;
 use crate::types::field::Form;
-use crate::types::guild::{CATEGORIES, CHANNELS, EVERYONE, Live, ROLES, Row, SERVER, START, WEBHOOKS};
+use crate::types::guild::{
+    CATEGORIES, CHANNELS, EVERYONE, Live, ROLES, Row, SERVER, START, WEBHOOKS,
+};
 use crate::types::kind::Kinds;
 
 const UNNAMED: &str = "unnamed";
@@ -43,10 +46,6 @@ fn unnumbered(value: &mut Value) {
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
-}
-
-fn text(row: &Value, key: &str) -> Option<String> {
-    Some(row.get(key)?.as_str()?.to_string())
 }
 
 impl Writing<'_> {
@@ -99,7 +98,8 @@ impl Writing<'_> {
         let own = row.kind.own.as_ref();
         let own = own.filter(|own| row.held.get(&own.key) != Some(&own.value));
         let kind = &row.kind.name;
-        self.left.extend(own.map(|own| format!("the {kind} {}: {}", row.text(NAME), own.says)));
+        self.left
+            .extend(own.map(|own| format!("the {kind} {}: {}", row.text(NAME), own.says)));
         own.is_none()
     }
 
@@ -140,33 +140,8 @@ impl Writing<'_> {
     }
 
     fn permissions(&mut self) -> Vec<Value> {
-        let live = self.live;
-        let mut found = Vec::new();
-        let places = live.rows(CATEGORIES).iter().chain(live.rows(CHANNELS));
-        for row in places {
-            let channel = self.refs.get(row.text(ID)).cloned();
-            let held = shown(self.kinds, row.kind, &row.held);
-            let held = held.get("rights").and_then(Value::as_array).cloned();
-            for right in held.into_iter().flatten() {
-                let id = text(&right, "targetId").unwrap_or_default();
-                if text(&right, "targetType").as_deref() != Some("role") {
-                    let name = row.text(NAME);
-                    self.left.push(format!("the rights of the member {id} on {name}"));
-                    continue;
-                }
-                let role = self.refs.get(&id).cloned().unwrap_or(id);
-                let mut entry = Map::new();
-                entry.insert("channel".to_string(), json!(channel));
-                entry.insert("role".to_string(), json!(role));
-                for (from, to) in [("allowBits", "allow"), ("denyBits", "deny")] {
-                    let names = text(&right, from).filter(|names| !names.is_empty());
-                    entry.extend(names.map(|names| (to.to_string(), json!(names))));
-                }
-                if entry.len() > 2 {
-                    found.push(Value::Object(entry));
-                }
-            }
-        }
+        let (found, left) = rights_of(self.kinds, self.live, &self.refs);
+        self.left.extend(left);
         found
     }
 
@@ -189,7 +164,9 @@ impl Writing<'_> {
             Value::Array(rows) => rows.iter_mut().for_each(|row| self.referred(row)),
             Value::Object(row) => {
                 for (key, value) in row.iter_mut() {
-                    let ids = value.as_array_mut().filter(|_| PLACES.contains(&key.as_str()));
+                    let ids = value
+                        .as_array_mut()
+                        .filter(|_| PLACES.contains(&key.as_str()));
                     let Some(ids) = ids else {
                         self.referred(value);
                         continue;
@@ -256,7 +233,9 @@ pub(crate) fn filed(
     if wanted.has_rights {
         file["permissions"] = json!(writing.permissions());
     } else if live.rows(CHANNELS).iter().any(has_rights) {
-        writing.left.push("the rights in channels, by --skipOverwrites".to_string());
+        writing
+            .left
+            .push("the rights in channels, by --skipOverwrites".to_string());
     }
     for table in [SERVER, START] {
         if let Some(entry) = writing.alone(table) {

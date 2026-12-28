@@ -5,7 +5,8 @@ use serde_json::Value;
 
 use crate::adapters::request::Client;
 use crate::builders::identity::numbered;
-use crate::builders::mutation::{create, edit, opened};
+use crate::builders::mutation::{create, edit};
+use crate::builders::thread::opened;
 use crate::builders::tie;
 use crate::converters::tie::valued;
 use crate::readers::file;
@@ -68,7 +69,13 @@ impl<'held> Server<'held> {
         let first = alike.next();
         let first = first.ok_or_else(|| Refusal::of(format!("no kind is a {noun}")))?;
         let id = if first.sole { &self.guild } else { id };
-        let thing = read(kinds, &mut self.client, &self.guild, &first.routes, (id, place))?;
+        let thing = read(
+            kinds,
+            &mut self.client,
+            &self.guild,
+            &first.routes,
+            (id, place),
+        )?;
         if thing.kind.noun == noun {
             return Ok(thing);
         }

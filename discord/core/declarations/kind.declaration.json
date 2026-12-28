@@ -154,8 +154,6 @@
     "page.guilds": {"name": "guilds", "key": "guilds", "form": {"text": {"least": 1, "most": 4096}}, "says": "the ids of the servers to show, every one with a journal here without it"},
     "page.limit": {"name": "limit", "key": "limit", "form": {"number": {"least": 1, "most": 1000000}}, "says": "how many changes of a server are shown, 500 without it"},
     "page.bare": {"name": "skipLive", "key": "bare", "form": "switch", "says": "whether the names of the servers are left unasked"},
-    "page.port": {"name": "port", "key": "port", "form": {"number": {"least": 1, "most": 65535}}, "says": "the port of the page, 7400 without it"},
-    "page.host": {"name": "host", "key": "host", "form": {"text": {"least": 1, "most": 255}}, "says": "the address the page listens on, this machine alone without it"},
     "snapshot.out": {"name": "out", "key": "out", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of the new server file", "required": true},
     "snapshot.mode": {"name": "mode", "key": "mode", "form": {"word": ["preset", "patch"]}, "says": "the mode of the new server file"},
     "snapshot.portable": {"name": "portable", "key": "portable", "form": "switch", "says": "whether the ids of the server stay out"},
@@ -494,7 +492,7 @@
     {"name": "state:snapshot", "words": ["snapshot.out", "snapshot.mode", "snapshot.portable", "snapshot.bare"]},
     {"name": "audit:run", "words": ["audit.config", "audit.bot", "audit.severity", "audit.post", "kept.out"]},
     {"name": "inspector:snapshot", "words": ["page.out", "page.guilds", "page.limit", "page.bare"]},
-    {"name": "inspector:serve", "words": ["page.port", "page.host", "page.guilds", "page.limit", "page.bare"]}
+    {"name": "inspector:read", "words": ["page.guilds", "page.limit", "page.bare"]}
   ],
   "sections": [
     {"name": "guild", "path": "/guilds/{guild}?with_counts=true"},

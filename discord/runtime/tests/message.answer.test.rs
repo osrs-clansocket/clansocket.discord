@@ -25,7 +25,14 @@ fn path(more: &str) -> String {
 #[test]
 fn a_message_notifies_nobody_and_is_sent_once() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-message-sent")?;
-    let words = ["message:create", "--channel", PLACE, "--content", "hi", "--apply"];
+    let words = [
+        "message:create",
+        "--channel",
+        PLACE,
+        "--content",
+        "hi",
+        "--apply",
+    ];
     let answers = vec![(200, HOUSE, &[][..]), (502, "", &[]), (200, LAST, &[])];
     let (answer, heard) = told(&scratch, AT_MS, &words, answers)?;
     let answer = answer.map_err(|refusal| refusal.message)?;
@@ -57,10 +64,21 @@ fn a_message_without_a_part_or_for_another_server_is_not_sent() -> Result<(), Fa
     let refusal = answer.err().ok_or("an empty message was taken")?;
     let says = "one of content, embed, components, attach";
     assert!(refusal.message.contains(says), "{}", refusal.message);
-    let words = ["message:create", "--channel", PLACE, "--content", "x", "--apply"];
+    let words = [
+        "message:create",
+        "--channel",
+        PLACE,
+        "--content",
+        "x",
+        "--apply",
+    ];
     let (answer, _) = told(&scratch, 1, &words, vec![(200, ELSEWHERE, &[])])?;
     let refusal = answer.err().ok_or("another server was written to")?;
-    assert!(refusal.message.contains("another server"), "{}", refusal.message);
+    assert!(
+        refusal.message.contains("another server"),
+        "{}",
+        refusal.message
+    );
     Ok(())
 }
 
@@ -91,14 +109,7 @@ fn an_edit_restores_the_parts_it_changed_alone() -> Result<(), Failure> {
 #[test]
 fn a_deleted_message_shows_its_text_and_has_no_undo() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-message-deleted")?;
-    let words = [
-        "message:delete",
-        "--channel",
-        PLACE,
-        "--id",
-        ID,
-        "--apply",
-    ];
+    let words = ["message:delete", "--channel", PLACE, "--id", ID, "--apply"];
     let answers = vec![(200, HOUSE, &[][..]), (200, HELD, &[]), (204, "", &[])];
     let (answer, _) = told(&scratch, 1, &words, answers)?;
     let answer = answer.map_err(|refusal| refusal.message)?;

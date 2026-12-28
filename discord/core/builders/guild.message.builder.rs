@@ -53,7 +53,9 @@ impl Making<'_> {
         for name in lists.into_iter().flatten().filter_map(Value::as_str) {
             match self.called(table, name) {
                 Some(id) => found.push(Value::String(id)),
-                None => self.faults.push(format!("{path}: no one of {table} is {name:?}")),
+                None => self
+                    .faults
+                    .push(format!("{path}: no one of {table} is {name:?}")),
             }
         }
         Some(Value::Array(found))

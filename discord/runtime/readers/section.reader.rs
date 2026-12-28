@@ -102,11 +102,7 @@ impl Reader<'_> {
         Ok((rows, !listed.more.is_empty(), missed))
     }
 
-    fn section(
-        &mut self,
-        section: &Section,
-        caps: &Map<String, Value>,
-    ) -> Result<Found, String> {
+    fn section(&mut self, section: &Section, caps: &Map<String, Value>) -> Result<Found, String> {
         let Some(path) = &section.path else {
             return self.threads();
         };
@@ -142,8 +138,14 @@ pub(crate) fn captured(
         let name = section.name.clone();
         match reader.section(section, caps) {
             Ok((value, is_capped, missed)) => {
-                capture.unread.extend(missed.map(|missed| (name.clone(), missed)));
-                let secrets = if is_open { &[] } else { section.secrets.as_slice() };
+                capture
+                    .unread
+                    .extend(missed.map(|missed| (name.clone(), missed)));
+                let secrets = if is_open {
+                    &[]
+                } else {
+                    section.secrets.as_slice()
+                };
                 let value = spelled(masked(value, secrets), &kinds.rights);
                 capture.rows.insert(name.clone(), value);
                 capture.capped.extend(is_capped.then_some(name));

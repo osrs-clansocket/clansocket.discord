@@ -41,7 +41,11 @@ fn a_purge_goes_out_as_its_preview_named_it() -> Result<(), Failure> {
         &newest,
         "--apply",
     ];
-    let answers = vec![(200, HOUSE, &[][..]), (200, page(0..5), &[]), (204, "", &[])];
+    let answers = vec![
+        (200, HOUSE, &[][..]),
+        (200, page(0..5), &[]),
+        (204, "", &[]),
+    ];
     let (answer, heard) = told(&scratch, AT_MS, &words, answers)?;
     let answer = answer.map_err(|refusal| refusal.message)?;
     let sent = &answer["plan"]["parts"][0]["mutation"]["step"]["fields"]["messages"];
@@ -69,7 +73,10 @@ fn a_long_channel_is_read_page_by_page() -> Result<(), Failure> {
     assert_eq!(answer["plan"]["parts"].as_array().map(Vec::len), Some(2));
     assert!(heard[1].contains("limit=100"), "{heard:?}");
     assert!(heard[2].contains("limit=50"), "{heard:?}");
-    assert!(heard[2].contains(&format!("before={}", id(99))), "{heard:?}");
+    assert!(
+        heard[2].contains(&format!("before={}", id(99))),
+        "{heard:?}"
+    );
     Ok(())
 }
 

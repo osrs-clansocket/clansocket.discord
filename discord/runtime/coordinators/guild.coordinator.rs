@@ -5,7 +5,6 @@ use serde_json::{Map, Value, json};
 
 use crate::builders::guild_capture::{Wanted, filed as file_of};
 use crate::builders::notice::audited as notice_of;
-use crate::converters::identity::stamped;
 use crate::readers::file::filed;
 use crate::readers::guild::queried;
 use crate::readers::reference::kept;
@@ -16,6 +15,7 @@ use crate::types::argument::{Order, Refusal, Words};
 use crate::types::kind::Kinds;
 use crate::types::section::{Capture, Reading, Section};
 use crate::writers::notice::posted;
+use durability::stamped;
 
 const EVERY: &str = "all";
 const CAPTURE: &str = "state:extract";
@@ -23,7 +23,7 @@ const KEPT: &str = "state:dump";
 const AUDIT: &str = "audit:run";
 const SNAPSHOT: &str = "state:snapshot";
 const PAGE: &str = "inspector:snapshot";
-const SERVED: &str = "inspector:serve";
+const LISTED: &str = "inspector:read";
 const PRESET: &str = "preset";
 const AUDITED: &str = "guild,roles,categories,channels,webhooks,invites,automod";
 const SECTIONS: &str = "sections";
@@ -228,7 +228,7 @@ impl Server<'_> {
             AUDIT => self.audit(&values, at_ms, applies),
             SNAPSHOT => self.snapshot(&values),
             PAGE => self.saved(&values, at_ms),
-            SERVED => self.served(&values),
+            LISTED => self.listed(&values),
             name => Err(Refusal::of(format!("no reading {name}"))),
         }
     }

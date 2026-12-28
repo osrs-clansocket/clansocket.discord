@@ -93,7 +93,9 @@ impl Making<'_> {
             let target = values.get(TARGET).and_then(Value::as_str);
             let former = held.iter().find(|right| text(right, ID) == target);
             beside.remove(target.unwrap_or_default());
-            let keys = kinds.rows(&tie.fields).filter_map(|field| field.key.clone());
+            let keys = kinds
+                .rows(&tie.fields)
+                .filter_map(|field| field.key.clone());
             let former = former.map(|right| {
                 let rows = keys.filter_map(|key| Some((key.clone(), right.get(&key)?.clone())));
                 rows.collect::<Map<String, Value>>()

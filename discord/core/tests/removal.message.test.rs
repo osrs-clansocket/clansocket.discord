@@ -33,14 +33,17 @@ fn taken(messages: &[Value], sweep: &Sweep) -> Result<(Swept, Vec<String>), Fail
     let kind = kinds.named("message").ok_or("no kind message")?;
     let swept = swept(kind, PLACE, messages, sweep, NOW);
     let calls = swept.parts.iter().map(|part| {
-        let request = first(&kinds, kind, &part.mutation.step, "1").map_err(|fault| fault.to_string())?;
+        let request =
+            first(&kinds, kind, &part.mutation.step, "1").map_err(|fault| fault.to_string())?;
         let request = request.ok_or("the part has no call")?;
         let method = match request.method {
             Method::Post => "POST",
             Method::Delete => "DELETE",
             _ => "another",
         };
-        let ids = request.body.map(|body| body["messages"].as_array().map_or(0, Vec::len));
+        let ids = request
+            .body
+            .map(|body| body["messages"].as_array().map_or(0, Vec::len));
         Ok(format!("{method} {} {ids:?}", request.path))
     });
     let calls: Result<Vec<String>, String> = calls.collect();
@@ -59,7 +62,12 @@ fn a_hundred_go_in_one_call_and_the_last_one_alone() -> Result<(), Failure> {
     ];
     assert_eq!(calls, expected);
     assert_eq!(swept.ends, Some((last, made_id(NOW, 0))));
-    assert!(swept.parts.iter().all(|part| part.mutation.inverse.is_none()));
+    assert!(
+        swept
+            .parts
+            .iter()
+            .all(|part| part.mutation.inverse.is_none())
+    );
     Ok(())
 }
 

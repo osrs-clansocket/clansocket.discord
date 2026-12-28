@@ -42,7 +42,8 @@ pub(crate) fn numbered_from(
 ) {
     let mut count = from;
     if let Some(mark) = kind.marks.as_ref().filter(|_| step.act == Act::Create) {
-        step.fields.insert(mark.clone(), json!(made_id(at_ms, count)));
+        step.fields
+            .insert(mark.clone(), json!(made_id(at_ms, count)));
         step.fields.insert(ENFORCED.to_string(), json!(true));
     }
     for field in kinds.fields_of(kind) {

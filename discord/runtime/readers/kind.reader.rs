@@ -147,8 +147,6 @@ pub fn read<'held>(
     Ok(Thing { kind, held })
 }
 
-
-
 pub(crate) fn inside<'held>(
     kinds: &'held Kinds,
     client: &mut Client,

@@ -86,6 +86,27 @@ fn a_picture_comes_from_a_file_and_the_former_one_goes_back() -> Result<(), Fail
 }
 
 #[test]
+fn the_first_picture_is_removed_again() -> Result<(), Failure> {
+    let scratch = Scratch::made("discord-guild-first")?;
+    let file = scratch.root().join("first.gif");
+    fs::write(&file, "GIF89a-first")?;
+    let path = file.to_string_lossy().to_string();
+    let words = ["guild:edit", "--banner", &path, "--apply"];
+    let answers = vec![(200, SERVER, &[][..]), (200, SERVER, &[])];
+    let (answer, heard) = told(&scratch, 1, &words, answers)?;
+    let answer = answer.map_err(|refusal| refusal.message)?;
+    let shown = &answer["plan"]["parts"][0]["mutation"];
+    assert_eq!(shown["inverse"]["fields"], json!({"banner": null}));
+    assert_eq!(shown["lost"], json!([]));
+    assert_eq!(heard.len(), 2, "{heard:?}");
+    let words = ["undo", "--entry", "1", "--apply"];
+    let (answer, heard) = told(&scratch, 2, &words, vec![(200, SERVER, &[])])?;
+    assert!(answer.is_ok(), "{answer:?}");
+    assert_eq!(heard, [format!("PATCH /guilds/{GUILD}")]);
+    Ok(())
+}
+
+#[test]
 fn a_former_picture_that_is_not_read_is_named_as_lost() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-guild-lost")?;
     let words = ["guild:edit", "--icon", "null"];

@@ -1,6 +1,6 @@
 use serde_json::{Map, Value};
 
-use crate::converters::identity::read_stamp;
+use crate::converters::identity::read_whole_stamp;
 use crate::types::history::{Past, Renaming};
 
 const TIME: &str = "/ts";
@@ -16,7 +16,7 @@ const MESSAGE: &str = "/result/messageId";
 pub(crate) fn past(line: &str) -> Result<Past, String> {
     let row: Value = serde_json::from_str(line).map_err(|error| error.to_string())?;
     let text = |place: &str| row.pointer(place).and_then(Value::as_str);
-    let at = |place: &str| text(place).and_then(read_stamp);
+    let at = |place: &str| text(place).and_then(read_whole_stamp);
     let command = text(COMMAND).ok_or("a change without its command")?;
     let words = row.pointer(WORDS).and_then(Value::as_object);
     Ok(Past {

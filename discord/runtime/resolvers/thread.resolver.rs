@@ -12,7 +12,8 @@ use crate::types::tie::Tie;
 
 const THREAD: &str = "{thread}";
 const NOUN: &str = "thread";
-const HOMELESS: &str = "no channel of the tickets is known: name it with --channel, or keep it as channels.tickets";
+const HOMELESS: &str =
+    "no channel of the tickets is known: name it with --channel, or keep it as channels.tickets";
 const UNDECLARED: &str = "the kinds declare no ticket";
 
 fn text<'held>(values: &'held Map<String, Value>, key: &str) -> &'held str {

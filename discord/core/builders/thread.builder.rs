@@ -24,9 +24,40 @@ fn missing(name: &str) -> Vec<Fault> {
 fn shut(kind: &Kind, id: Option<String>, rows: &[(&str, bool)]) -> Step {
     let rows = rows.iter();
     Step {
-        fields: rows.map(|(key, is)| ((*key).to_string(), json!(is))).collect(),
+        fields: rows
+            .map(|(key, is)| ((*key).to_string(), json!(is)))
+            .collect(),
         ..step(Act::Edit, kind, id)
     }
+}
+
+#[must_use]
+pub fn opened(kind: &Kind, mut mutation: Mutation, held: &Map<String, Value>) -> Vec<Part> {
+    let key = kind.shut.as_ref();
+    let is_shut = |key: &&String| held.get(*key) == Some(&json!(true));
+    let is_kept = |key: &&String| !mutation.step.fields.contains_key(*key);
+    let Some(key) = key.filter(is_shut).filter(is_kept) else {
+        return vec![mutation.into()];
+    };
+    let turned = |is_on: bool| shut(kind, mutation.step.id.clone(), &[(key, is_on)]);
+    let closing = Mutation {
+        step: turned(true),
+        inverse: Some(turned(false)),
+        lost: Vec::new(),
+    };
+    mutation.step.fields.insert(key.clone(), json!(false));
+    if let Some(inverse) = &mut mutation.inverse {
+        inverse.fields.insert(key.clone(), json!(true));
+    }
+    vec![
+        mutation.into(),
+        Part {
+            mutation: closing,
+            grounds: vec![0],
+            replaces: None,
+            names: None,
+        },
+    ]
 }
 
 fn message(kinds: &Kinds, ticket: &Ticket, id: &str, text: &str) -> Result<Mutation, Vec<Fault>> {
@@ -37,7 +68,10 @@ fn message(kinds: &Kinds, ticket: &Ticket, id: &str, text: &str) -> Result<Mutat
     create(kinds, kind, &Words::from(words))
 }
 
-pub(crate) fn member<'held>(kinds: &'held Kinds, ticket: &Ticket) -> Result<&'held Tie, Vec<Fault>> {
+pub(crate) fn member<'held>(
+    kinds: &'held Kinds,
+    ticket: &Ticket,
+) -> Result<&'held Tie, Vec<Fault>> {
     let tie = kinds.tied(&ticket.member);
     tie.ok_or_else(|| missing(&ticket.member))
 }
@@ -51,7 +85,12 @@ pub(crate) fn greeted(
     let kind = kind.ok_or_else(|| missing(&ticket.thread))?;
     let name = Some(slug(topic)).filter(|name| !name.is_empty());
     let name = name.unwrap_or_else(|| ticket.unnamed.clone());
-    let name: String = ticket.prefix.chars().chain(name.chars()).take(ticket.most).collect();
+    let name: String = ticket
+        .prefix
+        .chars()
+        .chain(name.chars())
+        .take(ticket.most)
+        .collect();
     let mut words = ticket.with.clone();
     words.insert("parent".to_string(), channel.to_string());
     words.insert("name".to_string(), name);
@@ -65,7 +104,10 @@ pub(crate) fn greeted(
     let joined = proposed(kinds, member(kinds, ticket)?, true, &places, None);
     let mut joined = joined.ok_or_else(|| missing(&ticket.member))?;
     joined.inverse = None;
-    let text = ticket.greets.replace("{user}", user).replace("{topic}", topic);
+    let text = ticket
+        .greets
+        .replace("{user}", user)
+        .replace("{topic}", topic);
     let mut greeting = message(kinds, ticket, UNMADE, &text)?;
     let mentions = json!({"parse": [], "users": [user]});
     greeting.step.fields.insert(MENTIONS.to_string(), mentions);

@@ -6,7 +6,9 @@ use crate::builders::guild::Making;
 use crate::builders::guild_capture::{Wanted, filed};
 use crate::builders::reference::{matched, refs_of, renewed};
 use crate::converters::guild::worded;
-use crate::tests::guild::{Failure, LOUD, MEMBER, TALK, compared, entry, kinds, layout, live, row, same};
+use crate::tests::guild::{
+    Failure, LOUD, MEMBER, TALK, compared, entry, kinds, layout, live, row, same,
+};
 use crate::types::guild::{CHANNELS, Given, SERVER, START};
 use crate::types::mutation::Act;
 use crate::validators::guild::refused;
@@ -29,11 +31,19 @@ fn the_shipped_file_is_whole_and_each_fault_is_named_with_its_place() -> Result<
         ("/roles/0/colour", json!("x"), "roles[0]: colour is no key"),
         ("/roles/0/color", json!("red"), "roles[0]: color takes"),
         ("/roles/0/ref", json!("@everyone"), "stands twice"),
-        ("/categories/0/channels/0/type", json!("hall"), "categories[0].channels[0]"),
+        (
+            "/categories/0/channels/0/type",
+            json!("hall"),
+            "categories[0].channels[0]",
+        ),
         ("/permissions/0/role", json!("nobody"), "permissions[0]"),
         ("/permissions/0/allow", json!("Fly"), "permissions[0]"),
         ("/webhooks/0/channel", json!("nowhere"), "webhooks[0]"),
-        ("/policy", json!({"orphanRoles": "burn"}), "policy.orphanRoles"),
+        (
+            "/policy",
+            json!({"orphanRoles": "burn"}),
+            "policy.orphanRoles",
+        ),
         ("/delete", json!({"roles": ["x"]}), "delete/roles"),
         ("/messages", json!([{"channel": "talk"}]), "messages[0]"),
         ("/guild", json!({"filter": "some"}), "guild: filter takes"),
@@ -44,9 +54,15 @@ fn the_shipped_file_is_whole_and_each_fault_is_named_with_its_place() -> Result<
         let (parent, key) = place.rsplit_once('/').ok_or("no place")?;
         file.pointer_mut(parent).ok_or("no parent")?[key] = value;
         let found = faults("apply", &file)?;
-        assert!(found.iter().any(|fault| fault.contains(expected)), "{place}: {found:?}");
+        assert!(
+            found.iter().any(|fault| fault.contains(expected)),
+            "{place}: {found:?}"
+        );
     }
-    let unkept = faults("patch", &json!({"mode": "patch", "roles": [{"ref": "a", "name": "a"}]}))?;
+    let unkept = faults(
+        "patch",
+        &json!({"mode": "patch", "roles": [{"ref": "a", "name": "a"}]}),
+    )?;
     assert!(unkept[0].contains("is not kept"), "{unkept:?}");
     let new = json!({"mode": "patch", "roles": [{"ref": "a", "name": "a", "_new": true}]});
     assert_eq!(faults("patch", &new)?, Vec::<String>::new());
@@ -54,7 +70,8 @@ fn the_shipped_file_is_whole_and_each_fault_is_named_with_its_place() -> Result<
 }
 
 #[test]
-fn a_server_written_as_a_file_needs_no_change_and_names_what_it_leaves_out() -> Result<(), Failure> {
+fn a_server_written_as_a_file_needs_no_change_and_names_what_it_leaves_out() -> Result<(), Failure>
+{
     let kinds = kinds()?;
     let layout = layout(&kinds)?;
     let mut live = live(&kinds)?;
@@ -67,24 +84,35 @@ fn a_server_written_as_a_file_needs_no_change_and_names_what_it_leaves_out() -> 
     let forum = row(&kinds, "forum", forum)?;
     live.rows.entry(CHANNELS).or_default().push(forum);
     let server = json!({"id": "20000000000000001", "name": "Clan", "description": null, "verification_level": 2, "icon": "h"});
-    live.rows.insert(SERVER, vec![row(&kinds, "server", server)?]);
+    live.rows
+        .insert(SERVER, vec![row(&kinds, "server", server)?]);
     let option = json!({"id": "20000000000000061", "title": "a", "description": null, "channel_ids": [TALK], "role_ids": [MEMBER], "emoji": null});
     let prompt = json!({
         "id": "20000000000000060", "type": 0, "title": "q", "single_select": true, "required": false, "in_onboarding": true, "options": [option]
     });
     let start = json!({"id": "20000000000000001", "enabled": true, "mode": 1, "default_channel_ids": [LOUD], "prompts": [prompt]});
-    live.rows.insert(START, vec![row(&kinds, "onboarding", start)?]);
-    let mut wanted = Wanted { is_portable: false, has_rights: true };
+    live.rows
+        .insert(START, vec![row(&kinds, "onboarding", start)?]);
+    let mut wanted = Wanted {
+        is_portable: false,
+        has_rights: true,
+    };
     let (file, left) = filed(&kinds, &live, "preset", wanted);
     let left = left.join("; ");
     for part in ["Bot", "20000000000000088", "icon"] {
         assert!(left.contains(part), "{left}");
     }
     assert_eq!(file["rootChannels"][0]["ref"], json!("talk-2"));
-    assert_eq!(file["onboarding"]["prompts"][0]["options"][0]["roles"], json!(["member"]));
+    assert_eq!(
+        file["onboarding"]["prompts"][0]["options"][0]["roles"],
+        json!(["member"])
+    );
     let command = layout.command("preset:swap").ok_or("no command")?;
     let none = refs_of(&Value::Null);
-    assert_eq!(refused((&kinds, layout), command, (&file, &none)), Vec::<String>::new());
+    assert_eq!(
+        refused((&kinds, layout), command, (&file, &none)),
+        Vec::<String>::new()
+    );
     let server = file["guild"].as_object().ok_or("no server")?;
     let own = live.rows(SERVER)[0].kind;
     let given = Given {
@@ -112,13 +140,17 @@ fn a_kept_id_leads_before_a_name_and_a_gone_one_leaves() -> Result<(), Failure> 
     let live = live(&kinds)?;
     let kept = json!({"channels": {"talk": LOUD, "gone": "20000000000000077"}});
     let refs = matched(&same(), &live, &kept);
-    assert_eq!(refs["channels"], BTreeMap::from([("talk".to_string(), LOUD.to_string())]));
+    assert_eq!(
+        refs["channels"],
+        BTreeMap::from([("talk".to_string(), LOUD.to_string())])
+    );
     assert_eq!(refs["roles"].len(), 1);
     Ok(())
 }
 
 #[test]
-fn a_finished_change_names_its_new_things_and_an_undo_names_the_returned_one() -> Result<(), Failure> {
+fn a_finished_change_names_its_new_things_and_an_undo_names_the_returned_one() -> Result<(), Failure>
+{
     let file = json!({"roles": [{"ref": "staff", "name": "Staff"}]});
     let made = compared(&kinds()?, &file, &Given::default())?;
     let made = entry(made.parts);

@@ -32,21 +32,37 @@ fn the_help_needs_no_setting_and_touches_nothing() -> Result<(), Failure> {
         assert_eq!((exit, has_journal), (Exit::Passed, false));
     }
     let (answer, _, _) = asked("", &["role:create", "--help"])?;
-    assert_eq!(answer["data"]["usage"], json!("csdiscord role:create --name <name>"));
+    assert_eq!(
+        answer["data"]["usage"],
+        json!("csdiscord role:create --name <name>")
+    );
     let (answer, exit, _) = asked("", &["role:fly", "--help"])?;
-    assert_eq!((answer["code"].as_str(), exit), (Some("E_ARGS"), Exit::Refused));
+    assert_eq!(
+        (answer["code"].as_str(), exit),
+        (Some("E_ARGS"), Exit::Refused)
+    );
     assert!(tree["data"][0]["flags"].is_array());
     Ok(())
 }
 
 #[test]
-fn a_missing_a_placeholder_and_a_wrong_setting_are_named_ahead_of_any_effect() -> Result<(), Failure> {
+fn a_missing_a_placeholder_and_a_wrong_setting_are_named_ahead_of_any_effect() -> Result<(), Failure>
+{
     let cases = [
         ("", "DISCORD_BOT_TOKEN"),
-        ("DISCORD_BOT_TOKEN=replace-with-bot-token\n", "DISCORD_BOT_TOKEN"),
+        (
+            "DISCORD_BOT_TOKEN=replace-with-bot-token\n",
+            "DISCORD_BOT_TOKEN",
+        ),
         ("DISCORD_BOT_TOKEN=planted\n", "DISCORD_GUILD_ID"),
-        ("DISCORD_BOT_TOKEN=planted\nDISCORD_GUILD_ID=000000000000000000\n", "DISCORD_GUILD_ID"),
-        (&format!("{SET}DESTRUCTIVE_POSTURE=loose\n"), "DESTRUCTIVE_POSTURE"),
+        (
+            "DISCORD_BOT_TOKEN=planted\nDISCORD_GUILD_ID=000000000000000000\n",
+            "DISCORD_GUILD_ID",
+        ),
+        (
+            &format!("{SET}DESTRUCTIVE_POSTURE=loose\n"),
+            "DESTRUCTIVE_POSTURE",
+        ),
     ];
     for (settings, name) in cases {
         let (answer, exit, has_journal) = asked(settings, &["state:dump"])?;

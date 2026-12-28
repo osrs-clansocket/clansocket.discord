@@ -77,11 +77,7 @@ fn posture(settings: &Settings) -> Result<bool, Refusal> {
     }
 }
 
-fn answered(
-    kinds: &Kinds,
-    order: &Order,
-    (beside, at_ms): (&Path, u64),
-) -> Result<Value, Refusal> {
+fn answered(kinds: &Kinds, order: &Order, (beside, at_ms): (&Path, u64)) -> Result<Value, Refusal> {
     let settings = read_settings_with(&SETTINGS, &beside.join(FILE));
     let settings = settings.map_err(|faults| refusal(CONFIGURED, &faults))?;
     let unset = |name: &str| refusal(CONFIGURED, &[format!("{name}: required and not set")]);

@@ -2,16 +2,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::builders::mutation::{create, edit};
+use crate::builders::mutation::{create, edit, mentioned};
 use crate::converters::guild::{named, word, worded};
-use crate::converters::identity::is_digits;
 use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::guild::{
     CATEGORIES, CHANNELS, Compared, Given, Layout, Live, Named, ROLES, Refs, Row, WEBHOOKS,
 };
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Mutation, Part, Step};
+use crate::types::mutation::{Mutation, Part};
 
 const ID: &str = "id";
 const NAME: &str = "name";
@@ -44,22 +43,6 @@ pub(crate) struct Making<'held> {
     pub(crate) gone: Vec<Gone>,
     pub(crate) done: Compared,
     pub(crate) faults: Vec<String>,
-}
-
-fn texts<'step>(value: &'step Value, found: &mut Vec<&'step str>) {
-    match value {
-        Value::String(text) => found.push(text),
-        Value::Array(rows) => rows.iter().for_each(|row| texts(row, found)),
-        Value::Object(rows) => rows.values().for_each(|row| texts(row, found)),
-        Value::Null | Value::Bool(_) | Value::Number(_) => {}
-    }
-}
-
-pub(crate) fn mentioned(step: &Step) -> Vec<&str> {
-    let mut found: Vec<&str> = step.id.as_deref().into_iter().collect();
-    let values = step.fields.values().chain(step.apart.values());
-    values.for_each(|value| texts(value, &mut found));
-    found
 }
 
 impl<'held> Making<'held> {
@@ -119,27 +102,6 @@ impl<'held> Making<'held> {
         at
     }
 
-    pub(crate) fn reference(&self, table: &str, name: &str) -> Option<String> {
-        self.refs.get(table)?.get(name).cloned()
-    }
-
-    pub(crate) fn role(&self, name: &str) -> Option<String> {
-        let id = self.reference(ROLES, name);
-        let id = id.or_else(|| is_digits(name).then(|| name.to_string()))?;
-        let is_here = self.made.contains_key(&id) || self.live.find(ROLES, &id).is_some();
-        is_here.then_some(id)
-    }
-
-    pub(crate) fn standing(&self, name: &str) -> Option<String> {
-        let id = self.reference(CHANNELS, name);
-        let id = id.or_else(|| self.reference(CATEGORIES, name));
-        let id = id.or_else(|| is_digits(name).then(|| name.to_string()))?;
-        let id = self.follows.get(&id).cloned().unwrap_or(id);
-        let tables = [CHANNELS, CATEGORIES].iter();
-        let mut held = tables.filter_map(|table| self.live.find(table, &id));
-        (self.made.contains_key(&id) || held.next().is_some()).then_some(id)
-    }
-
     fn born(&mut self, named: &Named<'_>, kind: &Kind, words: &Words, former: Option<&Row<'_>>) {
         let made = create(self.kinds, kind, words);
         let Some(mut made) = self.admitted(&named.path, made) else {
@@ -190,14 +152,21 @@ impl<'held> Making<'held> {
         let own = row.kind.own.as_ref();
         let own = own.filter(|own| row.held.get(&own.key) != Some(&own.value));
         if let Some(own) = own {
-            let says = format!("{}: it stays as it is. Its reason: {}", named.path, own.says);
+            let says = format!(
+                "{}: it stays as it is. Its reason: {}",
+                named.path, own.says
+            );
             self.done.notes.push(says);
             return;
         }
         if row.kind.name != kind.name {
             let pair = [row.kind.name.as_str(), kind.name.as_str()];
             if !pair.iter().all(|name| IN_PLACE.contains(name)) {
-                self.born(named, kind, &words, Some(row));
+                if self.given.keeps {
+                    self.stays(named, kind, row);
+                } else {
+                    self.born(named, kind, &words, Some(row));
+                }
                 return;
             }
             words.insert(TYPE.to_string(), kind.name.clone());
@@ -215,19 +184,23 @@ impl<'held> Making<'held> {
         let found = id.and_then(|id| live.find(named.table, &id));
         let Some(kind) = self.kind_of(named, found) else {
             let asked = word(named.row, TYPE);
-            self.faults.push(format!("{}: no kind {asked:?}", named.path));
+            self.faults
+                .push(format!("{}: no kind {asked:?}", named.path));
             return;
         };
         let mut words = worded(self.kinds, kind, named.row, self.layout.keys(named.table));
         if named.table == CHANNELS {
-            let parent = named.parent.and_then(|name| self.reference(CATEGORIES, name));
+            let parent = named
+                .parent
+                .and_then(|name| self.reference(CATEGORIES, name));
             let is_housed = found.is_some_and(|row| !row.text(PARENT).is_empty());
             let parent = parent.or_else(|| is_housed.then(|| NONE.to_string()));
             words.extend(parent.map(|parent| ("parent".to_string(), parent)));
         }
         if named.table == WEBHOOKS {
             let Some(place) = self.standing(word(named.row, CHANNEL)) else {
-                self.faults.push(format!("{}: its channel is unknown", named.path));
+                self.faults
+                    .push(format!("{}: its channel is unknown", named.path));
                 return;
             };
             words.insert(CHANNEL.to_string(), place);

@@ -38,7 +38,11 @@ fn entry(parts: Vec<Part>) -> Entry {
 
 fn field<'held>(notice: &'held Value, title: &str) -> Option<&'held str> {
     let mut fields = notice["fields"].as_array()?.iter();
-    let is_it = |field: &&Value| field["name"].as_str().is_some_and(|name| name.starts_with(title));
+    let is_it = |field: &&Value| {
+        field["name"]
+            .as_str()
+            .is_some_and(|name| name.starts_with(title))
+    };
     fields.find(is_it)?["value"].as_str()
 }
 
@@ -47,9 +51,19 @@ fn a_notice_names_what_was_made_changed_deleted_and_left_open() -> Result<(), Fa
     let kinds = declared().map_err(|faults| format!("{faults:?}"))?;
     let entry = entry(vec![
         part(Act::Create, "role", None, &json!({"name": "Staff"})),
-        part(Act::Edit, "text", Some("20"), &json!({"topic": "a secret plan"})),
+        part(
+            Act::Edit,
+            "text",
+            Some("20"),
+            &json!({"topic": "a secret plan"}),
+        ),
         part(Act::Delete, "webhook", Some("30"), &json!({})),
-        part(Act::Create, "overwrite", None, &json!({"channel": "20", "target": "1"})),
+        part(
+            Act::Create,
+            "overwrite",
+            None,
+            &json!({"channel": "20", "target": "1"}),
+        ),
         part(Act::Create, "voice", None, &json!({"name": "hall"})),
     ]);
     let ids = ["1", "20", "30", "1"].map(|id| Some(id.to_string()));
@@ -62,7 +76,10 @@ fn a_notice_names_what_was_made_changed_deleted_and_left_open() -> Result<(), Fa
     assert_eq!(field(&notice, "Created"), Some("- <@&1>"));
     assert_eq!(field(&notice, "Changed"), Some("- <#20> `topic`"));
     assert_eq!(field(&notice, "Deleted"), Some("- webhook 30"));
-    assert_eq!(field(&notice, "Open"), Some("- the voice stands: Missing Permissions"));
+    assert_eq!(
+        field(&notice, "Open"),
+        Some("- the voice stands: Missing Permissions")
+    );
     assert_eq!(field(&notice, "Reason"), Some("tidy"));
     assert_eq!(notice["color"], json!(0xFE_E75C));
     assert!(!notice.to_string().contains("secret"));
@@ -99,5 +116,8 @@ fn a_long_list_ends_at_a_whole_line_inside_the_bound_of_a_field() {
     assert!(text.chars().count() <= 1024, "{}", text.len());
     assert!(text.ends_with("and 22 more"), "{text}");
     assert_eq!(notice["description"], json!("**30** findings of 1 checks"));
-    assert_eq!(field(&notice, "Checks that did not run"), Some("- b: not run: x"));
+    assert_eq!(
+        field(&notice, "Checks that did not run"),
+        Some("- b: not run: x")
+    );
 }

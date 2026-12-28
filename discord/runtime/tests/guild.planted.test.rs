@@ -7,7 +7,8 @@ use crate::tests::mutation_answer::told;
 use crate::tests::request_planted::{Answer, Failure};
 
 const REFS: &str = ".csd-refs.100000000000000001.json";
-const ROLES: &str = r#"[{"id":"100000000000000001","name":"@everyone","position":0,"managed":false}]"#;
+const ROLES: &str =
+    r#"[{"id":"100000000000000001","name":"@everyone","position":0,"managed":false}]"#;
 const HALL: &str = r#"[{"id":"100000000000000010","type":4,"name":"hall"},{"id":"100000000000000020","type":0,"name":"talk","parent_id":"100000000000000010"}]"#;
 const MADE: &str = r#"{"id":"100000000000000040"}"#;
 const DENIED: &str = r#"{"code":50013,"message":"Missing Permissions"}"#;
@@ -35,7 +36,8 @@ fn refs(scratch: &Scratch) -> Result<Value, Failure> {
 #[test]
 fn an_applied_file_keeps_the_ids_it_matched_and_made() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-apply")?;
-    let hall = json!({"ref": "hall", "name": "hall", "channels": [{"ref": "talk", "name": "talk"}]});
+    let hall =
+        json!({"ref": "hall", "name": "hall", "channels": [{"ref": "talk", "name": "talk"}]});
     let file = json!({"roles": [{"ref": "staff", "name": "Staff"}], "categories": [hall]});
     let path = filed(&scratch, &file)?;
     let words = ["apply", "--config", &path];
@@ -54,19 +56,31 @@ fn an_applied_file_keeps_the_ids_it_matched_and_made() -> Result<(), Failure> {
     let words = ["resume", "--entry", "2", "--apply"];
     let (answer, _) = told(&scratch, 3, &words, vec![(200, MADE, &[])])?;
     assert!(answer.is_ok(), "{answer:?}");
-    assert_eq!(refs(&scratch)?["roles"]["staff"], json!("100000000000000040"));
+    assert_eq!(
+        refs(&scratch)?["roles"]["staff"],
+        json!("100000000000000040")
+    );
     Ok(())
 }
 
 #[test]
 fn a_deletion_goes_with_the_ids_of_its_preview_alone() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-swap")?;
-    let path = filed(&scratch, &json!({"mode": "preset", "policy": {"orphanCategories": "keep"}}))?;
+    let path = filed(
+        &scratch,
+        &json!({"mode": "preset", "policy": {"orphanCategories": "keep"}}),
+    )?;
     let words = ["preset:swap", "--config", &path];
     let (answer, heard) = told(&scratch, 1, &words, Vec::new())?;
     assert!(answer.is_err_and(|refusal| refusal.message.contains("--allowDestructive")));
     assert_eq!(heard.len(), 0);
-    let words = ["preset:swap", "--config", &path, "--allowDestructive", "--apply"];
+    let words = [
+        "preset:swap",
+        "--config",
+        &path,
+        "--allowDestructive",
+        "--apply",
+    ];
     let looked = || {
         let mut answers = state();
         answers.extend([(200, "[]", &[][..]), (200, r#"{"threads":[]}"#, &[])]);
@@ -75,7 +89,11 @@ fn a_deletion_goes_with_the_ids_of_its_preview_alone() -> Result<(), Failure> {
     };
     let (answer, heard) = told(&scratch, 1, &words, looked())?;
     let refusal = answer.err().ok_or("an unnamed channel went")?;
-    assert!(refusal.message.contains("100000000000000020"), "{}", refusal.message);
+    assert!(
+        refusal.message.contains("100000000000000020"),
+        "{}",
+        refusal.message
+    );
     assert!(heard.iter().all(|call| call.starts_with("GET")));
     let words = [&words[..], &["--deletes", "100000000000000020"]].concat();
     let mut answers = looked();
@@ -90,14 +108,22 @@ fn a_deletion_goes_with_the_ids_of_its_preview_alone() -> Result<(), Failure> {
 #[test]
 fn a_message_that_stands_in_the_channel_is_sent_once() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-said-once")?;
-    let hall = json!({"ref": "hall", "name": "hall", "channels": [{"ref": "talk", "name": "talk"}]});
+    let hall =
+        json!({"ref": "hall", "name": "hall", "channels": [{"ref": "talk", "name": "talk"}]});
     let message = json!({"channel": "talk", "content": "hello", "idempotencyKey": "a"});
-    let path = filed(&scratch, &json!({"categories": [hall], "messages": [message]}))?;
+    let path = filed(
+        &scratch,
+        &json!({"categories": [hall], "messages": [message]}),
+    )?;
     let words = ["apply", "--config", &path, "--apply"];
     let mut answers = state();
     answers.extend([
         (200, r#"{"id":"5"}"#, &[][..]),
-        (200, r#"[{"id":"7","author":{"id":"6"},"content":"hello"}]"#, &[]),
+        (
+            200,
+            r#"[{"id":"7","author":{"id":"6"},"content":"hello"}]"#,
+            &[],
+        ),
         (200, MADE, &[]),
     ]);
     let (answer, heard) = told(&scratch, 1, &words, answers)?;

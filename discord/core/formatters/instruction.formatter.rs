@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use crate::formatters::field::expected;
-use crate::grammars::argument::{Shape, shape_of};
+use crate::grammars::instruction::{Shape, shape_of};
 use crate::resolvers::instruction::names;
 use crate::types::kind::Kinds;
 
@@ -11,12 +11,32 @@ const SHARED: [(&str, &str, &str); 9] = [
     ("apply", "true or false", "whether the change is made"),
     ("dry", "true or false", "whether the change is shown alone"),
     ("reason", "a text", "why the change is made"),
-    ("guild", "an id of digits", "the server, in place of the set one"),
-    ("pretty", "true or false", "whether the answer stands on several lines"),
+    (
+        "guild",
+        "an id of digits",
+        "the server, in place of the set one",
+    ),
+    (
+        "pretty",
+        "true or false",
+        "whether the answer stands on several lines",
+    ),
     ("id", "an id of digits", "the thing the command names"),
-    ("entry", "a whole number", "the change its preview or answer names"),
-    ("cascade", "true or false", "whether the things inside go as well"),
-    ("deletes", "ids of digits with commas between them", "the things the preview deletes"),
+    (
+        "entry",
+        "a whole number",
+        "the change its preview or answer names",
+    ),
+    (
+        "cascade",
+        "true or false",
+        "whether the things inside go as well",
+    ),
+    (
+        "deletes",
+        "ids of digits with commas between them",
+        "the things the preview deletes",
+    ),
 ];
 
 fn row(name: &str, takes: &str, is_required: bool, says: &str) -> Value {
@@ -25,8 +45,14 @@ fn row(name: &str, takes: &str, is_required: bool, says: &str) -> Value {
 
 fn flags(kinds: &Kinds, shape: &Shape<'_>) -> Vec<Value> {
     let types = shape.types.join(", ");
-    let types = (!types.is_empty())
-        .then(|| row(TYPE, &format!("one of {types}"), true, "the kind of the new thing"));
+    let types = (!types.is_empty()).then(|| {
+        row(
+            TYPE,
+            &format!("one of {types}"),
+            true,
+            "the kind of the new thing",
+        )
+    });
     let rows = shape.flags.iter().filter_map(|flag| {
         let place = shape.place.filter(|field| field.name == flag.name);
         if let Some(field) = place.or(shape.fields.get(flag.name).copied()) {
@@ -60,5 +86,8 @@ pub fn described(kinds: &Kinds, name: &str) -> Option<Value> {
 #[must_use]
 pub fn tree(kinds: &Kinds) -> Value {
     let names = names(kinds);
-    names.iter().filter_map(|name| described(kinds, name)).collect()
+    names
+        .iter()
+        .filter_map(|name| described(kinds, name))
+        .collect()
 }

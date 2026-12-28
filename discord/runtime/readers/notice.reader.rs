@@ -31,7 +31,10 @@ fn of(path: &str) -> Result<Option<Brand>, Fault> {
 
 pub fn read(beside: &Path, path: Option<&str>) -> Result<Brand, Fault> {
     if let Some(path) = path {
-        return Ok(of(path)?.unwrap_or_default());
+        return of(path)?.ok_or_else(|| Fault::Unread {
+            name: format!("the brand in {path}"),
+            reason: "it holds no brand".to_string(),
+        });
     }
     for place in PLACES {
         let place = beside.join(place);

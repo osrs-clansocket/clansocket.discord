@@ -134,7 +134,11 @@ fn a_ticket_stands_in_a_text_channel_alone() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-ticket-place")?;
     let (answer, _) = told(&scratch, 1, &opening(), vec![(200, VOICE, &[])])?;
     let refusal = answer.err().ok_or("a voice channel was taken")?;
-    assert!(refusal.message.contains("stands under"), "{}", refusal.message);
+    assert!(
+        refusal.message.contains("stands under"),
+        "{}",
+        refusal.message
+    );
     Ok(())
 }
 

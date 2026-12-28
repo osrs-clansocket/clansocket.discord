@@ -1,9 +1,10 @@
 use serde_json::{Map, Value, json};
 
 use crate::converters::history::{past, renamed};
-use crate::converters::identity::{read_stamp, stamped};
+use crate::converters::identity::read_whole_stamp;
 use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;
+use durability::stamped;
 
 type Failure = Box<dyn std::error::Error>;
 
@@ -15,13 +16,13 @@ fn words(command: &str, name: &str, words: &Value) -> Result<Vec<String>, Failur
 
 #[test]
 fn a_time_is_read_as_it_was_written() {
-    assert_eq!(read_stamp("1970-01-01T00:00:00.000Z"), Some(0));
+    assert_eq!(read_whole_stamp("1970-01-01T00:00:00.000Z"), Some(0));
     assert_eq!(
-        read_stamp("2016-04-30T11:18:25.796Z"),
+        read_whole_stamp("2016-04-30T11:18:25.796Z"),
         Some(1_462_015_105_796)
     );
     for at_ms in [951_782_399_999, 951_782_400_000, 1_709_251_199_001] {
-        assert_eq!(read_stamp(&stamped(at_ms)), Some(at_ms));
+        assert_eq!(read_whole_stamp(&stamped(at_ms)), Some(at_ms));
     }
     for text in [
         "",
@@ -31,7 +32,7 @@ fn a_time_is_read_as_it_was_written() {
         "2026-00-01T00:00:00.000Z",
         "2026-01-00T00:00:00.000Z",
     ] {
-        assert_eq!(read_stamp(text), None, "{text}");
+        assert_eq!(read_whole_stamp(text), None, "{text}");
     }
 }
 

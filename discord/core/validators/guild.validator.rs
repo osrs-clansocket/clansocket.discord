@@ -1,6 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::converters::field::converted;
@@ -11,9 +10,8 @@ use crate::types::guild::{
     CATEGORIES, CHANNELS, Command, EVERYONE, Layout, MESSAGES, Named, ROLES, Refs, SERVER, WEBHOOKS,
 };
 use crate::types::kind::{Kind, Kinds};
-use crate::types::notice::Brand;
 
-const FILE: &str = "file";
+pub(crate) const FILE: &str = "file";
 const MODE: &str = "mode";
 const REF: &str = "ref";
 const CHANNEL: &str = "channel";
@@ -21,46 +19,27 @@ const TYPE: &str = "type";
 const KEY: &str = "idempotencyKey";
 const PERMISSIONS: &str = "permissions";
 const ANY: &str = "10000000000000000";
-const NESTED: [&str; 7] = [
-    "policy",
-    "brand",
-    "brand/colors",
-    "brand/footer",
-    "brand/author",
-    "delete",
-    "onboarding",
-];
-const LISTS: [&str; 8] = [
-    "roles",
-    "categories",
-    "rootChannels",
-    "permissions",
-    "messages",
-    "webhooks",
-    "delete/channels",
-    "delete/categories",
-];
 const CONTENT: [&str; 3] = ["content", "embed", "components"];
-const CHOICES: [&str; 2] = ["keep", "delete"];
 
-struct Checking<'held> {
+pub(crate) struct Checking<'held> {
     kinds: &'held Kinds,
     layout: &'held Layout,
     refs: BTreeMap<&'static str, BTreeSet<String>>,
-    faults: Vec<String>,
+    pub(crate) faults: Vec<String>,
 }
 
 impl<'held> Checking<'held> {
-    fn keys(&mut self, path: &str, row: &Map<String, Value>, known: &BTreeSet<&str>) {
+    pub(crate) fn keys(&mut self, path: &str, row: &Map<String, Value>, known: &BTreeSet<&str>) {
         let is_unknown = |key: &&String| !is_note(key) && !known.contains(key.as_str());
         for key in row.keys().filter(is_unknown) {
             let known: Vec<&str> = known.iter().copied().collect();
             let known = known.join(", ");
-            self.faults.push(format!("{path}: {key} is no key. The keys: {known}"));
+            self.faults
+                .push(format!("{path}: {key} is no key. The keys: {known}"));
         }
     }
 
-    fn own(&self, table: &str) -> BTreeSet<&'held str> {
+    pub(crate) fn own(&self, table: &str) -> BTreeSet<&'held str> {
         let layout = self.layout;
         layout.keys(table).iter().map(String::as_str).collect()
     }
@@ -96,12 +75,17 @@ impl<'held> Checking<'held> {
             self.layout.kind_of(self.kinds, table)
         };
         let Some(kind) = kind else {
-            self.faults.push(format!("{path}: no channel is a {asked:?}"));
+            self.faults
+                .push(format!("{path}: no channel is a {asked:?}"));
             return;
         };
         let mut known = self.known(kind, table);
         if table == CHANNELS && asked.is_empty() {
-            let alike = self.kinds.rows.iter().filter(|other| other.noun == kind.noun);
+            let alike = self
+                .kinds
+                .rows
+                .iter()
+                .filter(|other| other.noun == kind.noun);
             known.extend(alike.flat_map(|kind| self.known(kind, table)));
         }
         self.keys(path, row, &known);
@@ -118,7 +102,8 @@ impl<'held> Checking<'held> {
         let name = word(row, REF).to_string();
         let seen = self.refs.entry(table).or_default();
         if !name.is_empty() && !seen.insert(name.clone()) {
-            self.faults.push(format!("{path}: the ref {name} stands twice"));
+            self.faults
+                .push(format!("{path}: the ref {name} stands twice"));
         }
     }
 
@@ -126,7 +111,8 @@ impl<'held> Checking<'held> {
         let mut sets = tables.iter().filter_map(|table| self.refs.get(table));
         if identity(name).is_none() && !sets.any(|set| set.contains(name)) {
             let tables = tables.join(" or ");
-            self.faults.push(format!("{path}: no one of {tables} has the ref {name:?}"));
+            self.faults
+                .push(format!("{path}: no one of {tables} has the ref {name:?}"));
         }
     }
 
@@ -158,47 +144,13 @@ impl<'held> Checking<'held> {
             self.values(&path, kind, row, self.layout.keys(MESSAGES));
             if !CONTENT.iter().any(|key| row.contains_key(*key)) {
                 let content = CONTENT.join(", ");
-                self.faults.push(format!("{path}: it needs one of {content}"));
+                self.faults
+                    .push(format!("{path}: it needs one of {content}"));
             }
             let key = (word(row, CHANNEL), word(row, KEY));
             if key.1.is_empty() || !seen.insert(key) {
-                self.faults.push(format!("{path}: it needs a {KEY} of its own"));
-            }
-        }
-    }
-
-    fn whole(&mut self, file: &Value) {
-        let empty = Map::new();
-        self.keys(FILE, file.as_object().unwrap_or(&empty), &self.own(FILE));
-        for table in NESTED {
-            match file.pointer(&format!("/{table}")) {
-                Some(Value::Object(row)) => self.keys(table, row, &self.own(table)),
-                None | Some(Value::Null) => {}
-                Some(_) => self.faults.push(format!("{table}: it is no object")),
-            }
-        }
-        for list in LISTS.into_iter().chain(["delete/roles"]) {
-            let value = file.pointer(&format!("/{list}"));
-            let rows = value.map(Value::as_array);
-            let is_id = |row: &Value| row.as_str().and_then(identity).is_some();
-            let is_ids = list.contains('/');
-            let is_whole = |rows: &Vec<Value>| {
-                let mut rows = rows.iter();
-                rows.all(|row| if is_ids { is_id(row) } else { row.is_object() })
-            };
-            if rows.is_some_and(|rows| !rows.is_some_and(is_whole)) {
-                let what = if is_ids { "ids" } else { "objects" };
-                self.faults.push(format!("{list}: it is no list of {what}"));
-            }
-        }
-        let brand = file.get("brand").filter(|brand| brand.is_object());
-        if let Some(Err(error)) = brand.map(Brand::deserialize) {
-            self.faults.push(format!("brand: {error}"));
-        }
-        let policy = file.get("policy").and_then(Value::as_object);
-        for (key, value) in policy.into_iter().flatten().filter(|(key, _)| !is_note(key)) {
-            if !value.as_str().is_some_and(|word| CHOICES.contains(&word)) {
-                self.faults.push(format!("policy.{key}: it takes keep or delete"));
+                self.faults
+                    .push(format!("{path}: it needs a {KEY} of its own"));
             }
         }
     }
@@ -213,7 +165,9 @@ pub(crate) fn refused(
         return vec![format!("the {FILE} is no object")];
     }
     let mode = file.get(MODE).filter(|mode| !mode.is_null());
-    let mode = mode.map_or(String::new(), |mode| mode.as_str().unwrap_or("?").to_string());
+    let mode = mode.map_or(String::new(), |mode| {
+        mode.as_str().unwrap_or("?").to_string()
+    });
     let mut checking = Checking {
         kinds,
         layout,
@@ -221,7 +175,10 @@ pub(crate) fn refused(
         faults: Vec::new(),
     };
     if !command.takes.contains(&mode) {
-        let takers = layout.commands.iter().filter(|other| other.takes.contains(&mode));
+        let takers = layout
+            .commands
+            .iter()
+            .filter(|other| other.takes.contains(&mode));
         let takers: Vec<&str> = takers.map(|other| other.name.as_str()).collect();
         let (name, takers) = (&command.name, takers.join(", "));
         let says = format!("{name} takes no file of the mode {mode:?}. Its command: {takers}");
@@ -240,15 +197,27 @@ pub(crate) fn refused(
     for named in &rows {
         checking.row(named);
         let name = word(named.row, REF);
-        let is_kept = refs.get(named.table).is_some_and(|refs| refs.contains_key(name));
+        let is_kept = refs
+            .get(named.table)
+            .is_some_and(|refs| refs.contains_key(name));
         let is_new = named.row.get("_new") == Some(&Value::Bool(true));
         if command.known && is_new == is_kept {
-            let says = if is_new { "is kept already" } else { "is not kept. _new makes it" };
-            checking.faults.push(format!("{}: the ref {name:?} {says}", named.path));
+            let says = if is_new {
+                "is kept already"
+            } else {
+                "is not kept. _new makes it"
+            };
+            checking
+                .faults
+                .push(format!("{}: the ref {name:?} {says}", named.path));
         }
     }
     for table in [ROLES, CATEGORIES, CHANNELS] {
-        let kept = refs.get(table).into_iter().flat_map(BTreeMap::keys).cloned();
+        let kept = refs
+            .get(table)
+            .into_iter()
+            .flat_map(BTreeMap::keys)
+            .cloned();
         checking.refs.entry(table).or_default().extend(kept);
     }
     for named in rows.iter().filter(|named| named.table == WEBHOOKS) {

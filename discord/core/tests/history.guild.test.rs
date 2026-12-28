@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 
 use crate::converters::history_guild::{entered, formerly, latest};
-use crate::generators::history::{live, saved};
-use crate::types::history_guild::{Row, Seen, Slice};
+use crate::generators::history::saved;
+use crate::types::history_guild::{Row, Slice};
 use crate::types::mutation::Entry;
 
 type Failure = Box<dyn std::error::Error>;
@@ -28,7 +28,7 @@ fn slice(rows: Vec<Row>, name: &str) -> Slice {
 
 #[test]
 fn a_page_tells_the_standing_of_each_change() -> Result<(), Failure> {
-    let page = live(&slice(latest(rows()?, 9), "Clan"), &Seen::default());
+    let page = saved(&[slice(latest(rows()?, 9), "Clan")], 0);
     let at = |text: &str| page.find(text).ok_or(format!("{text} is missing"));
     let order = [
         at("<strong>undo</strong><span class=\"standing done\">undo<")?,
@@ -40,7 +40,6 @@ fn a_page_tells_the_standing_of_each_change() -> Result<(), Failure> {
     at("<h2>4 of 4 changes</h2>")?;
     at("<dt>staff</dt><dd>42</dd>")?;
     assert!(!page.contains("<h3>channels"));
-    assert!(!page.contains("<pre>"));
     Ok(())
 }
 
@@ -59,25 +58,6 @@ fn a_page_leaves_out_what_opens_a_webhook_and_runs_no_text() -> Result<(), Failu
 }
 
 #[test]
-fn a_search_and_an_opened_change_stay_in_the_address() -> Result<(), Failure> {
-    let slice = slice(latest(rows()?, 9), "Clan");
-    let open = slice.rows[3].at_ms;
-    let seen = Seen {
-        guild: None,
-        search: "FEED".to_string(),
-        open: Some(open),
-    };
-    let page = live(&slice, &seen);
-    assert_eq!(page.matches("<article").count(), 1);
-    assert!(page.contains("<h2>1 of 4 changes</h2>"));
-    assert!(page.contains("href=\"/entries?guild=7&amp;q=FEED\" aria-expanded=\"true\""));
-    assert!(page.contains("<pre>"));
-    let shut = live(&slice, &Seen { open: None, ..seen });
-    assert!(shut.contains(&format!("&amp;q=FEED&amp;open={open}\" aria-expanded=\"false\"")));
-    Ok(())
-}
-
-#[test]
 fn a_change_with_no_call_is_open_and_the_latest_are_kept() -> Result<(), Failure> {
     let step = json!({"act": "create", "kind": "role", "id": null, "fields": {"name": "Staff"}, "apart": {}});
     let part = json!({"mutation": {"step": step, "inverse": null, "lost": []}, "grounds": [], "replaces": null});
@@ -86,9 +66,17 @@ fn a_change_with_no_call_is_open_and_the_latest_are_kept() -> Result<(), Failure
     let entry: Entry = serde_json::from_value(entry)?;
     let row = entered(&entry, None);
     assert_eq!(row.open, 1);
-    assert_eq!(row.says, "create role Staff, create role Staff, create role Staff, 2 more");
+    assert_eq!(
+        row.says,
+        "create role Staff, create role Staff, create role Staff, 2 more"
+    );
     assert!(!row.has_inverse);
-    let former = Row { at_ms: 3, undoes: None, open: 0, ..row.clone() };
+    let former = Row {
+        at_ms: 3,
+        undoes: None,
+        open: 0,
+        ..row.clone()
+    };
     let kept = latest(vec![former.clone(), row], 9);
     assert!(!kept[1].is_undone);
     let kept = latest(kept, 1);

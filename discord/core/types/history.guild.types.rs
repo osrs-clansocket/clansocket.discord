@@ -21,10 +21,3 @@ pub(crate) struct Slice {
     pub(crate) rows: Vec<Row>,
     pub(crate) total: usize,
 }
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Seen {
-    pub(crate) guild: Option<String>,
-    pub(crate) search: String,
-    pub(crate) open: Option<u64>,
-}

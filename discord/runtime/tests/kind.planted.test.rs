@@ -93,7 +93,10 @@ fn a_list_holds_the_kinds_of_its_noun_by_their_place() -> Result<(), Failure> {
         let ids = things.iter().map(|thing| thing.held["id"].to_string());
         Ok::<Vec<String>, Vec<Fault>>(ids.collect())
     };
-    assert_eq!(ids("channel"), Ok(vec!["\"3\"".to_string(), "\"1\"".to_string()]));
+    assert_eq!(
+        ids("channel"),
+        Ok(vec!["\"3\"".to_string(), "\"1\"".to_string()])
+    );
     assert_eq!(ids("category"), Ok(vec!["\"2\"".to_string()]));
     Ok(())
 }

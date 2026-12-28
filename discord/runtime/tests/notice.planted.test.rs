@@ -22,16 +22,27 @@ fn a_notice_goes_to_its_channel_and_its_failure_is_told() -> Result<(), Failure>
         brand: Brand::default(),
     };
     let embed = json!({"title": "x"});
-    assert_eq!(posted(&mut client, &notices, &embed), json!({"posted": true}));
+    assert_eq!(
+        posted(&mut client, &notices, &embed),
+        json!({"posted": true})
+    );
     let refused = posted(&mut client, &notices, &embed);
     assert_eq!(refused["posted"], json!(false));
-    assert!(refused["reason"].to_string().contains("Missing Permissions"));
+    assert!(
+        refused["reason"]
+            .to_string()
+            .contains("Missing Permissions")
+    );
     let unset = posted(&mut client, &Notices::default(), &embed);
     assert_eq!(unset["posted"], json!(false));
     let heard = heard.join().map_err(|_| "the planted service ended")?;
     assert_eq!(heard.len(), 2);
     assert!(heard[0].starts_with("POST /channels/7/messages"));
-    assert!(heard[0].contains(r#""allowed_mentions":{"parse":[]}"#), "{}", heard[0]);
+    assert!(
+        heard[0].contains(r#""allowed_mentions":{"parse":[]}"#),
+        "{}",
+        heard[0]
+    );
     Ok(())
 }
 
@@ -46,7 +57,10 @@ fn a_brand_is_found_beside_the_program_or_at_its_path() -> Result<(), Failure> {
     fs::write(&path, r#"{"colors":{"info":3}}"#)?;
     let own = read(scratch.root(), Some(&path.to_string_lossy()))?;
     assert_eq!(own.colors.get("info"), Some(&3));
-    fs::write(&path, r#"{"colors":{"info":"red"}}"#)?;
-    assert!(read(scratch.root(), Some(&path.to_string_lossy())).is_err());
+    for wrong in [r#"{"colors":{"info":"red"}}"#, r#"{"brnad":{"name":"x"}}"#] {
+        fs::write(&path, wrong)?;
+        let read = read(scratch.root(), Some(&path.to_string_lossy()));
+        assert!(read.is_err(), "{wrong}");
+    }
     Ok(())
 }

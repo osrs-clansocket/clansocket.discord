@@ -8,8 +8,10 @@ use crate::tests::request_planted::Failure;
 
 const FORMER: &str = "mutations.100000000000000001.jsonl";
 const KEPT: &str = ".csd-refs.100000000000000001.json";
-const HALL: &str = r#"{"id":"100000000000000201","type":0,"name":"new","guild_id":"100000000000000001"}"#;
-const LOBBY: &str = r#"{"id":"100000000000000202","type":0,"name":"lobby","guild_id":"100000000000000001"}"#;
+const HALL: &str =
+    r#"{"id":"100000000000000201","type":0,"name":"new","guild_id":"100000000000000001"}"#;
+const LOBBY: &str =
+    r#"{"id":"100000000000000202","type":0,"name":"lobby","guild_id":"100000000000000001"}"#;
 const MEMBER: &str = r#"{"user":{"id":"100000000000000901"},"roles":[]}"#;
 const LINES: [&str; 4] = [
     r#"{"ts":"2026-10-12T23:54:59.000Z","verb":"channel:edit","plan":{},"inverse":{"verb":"channel:edit","args":{"id":"100000000000000201","name":"old"}}}"#,

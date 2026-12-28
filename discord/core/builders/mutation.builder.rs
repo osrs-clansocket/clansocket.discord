@@ -8,7 +8,7 @@ use crate::rules::field::{former, restored};
 use crate::types::fault::Fault;
 use crate::types::field::{Field, Moment};
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Act, Mutation, Part, Step};
+use crate::types::mutation::{Act, Mutation, Step};
 
 const ID: &str = "id";
 const TYPE: &str = "type";
@@ -127,6 +127,22 @@ pub(crate) fn placed(kind: &Kind, step: &mut Step, held: &Map<String, Value>) {
     }
 }
 
+fn texts<'step>(value: &'step Value, found: &mut Vec<&'step str>) {
+    match value {
+        Value::String(text) => found.push(text),
+        Value::Array(rows) => rows.iter().for_each(|row| texts(row, found)),
+        Value::Object(rows) => rows.values().for_each(|row| texts(row, found)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
+pub(crate) fn mentioned(step: &Step) -> Vec<&str> {
+    let mut found: Vec<&str> = step.id.as_deref().into_iter().collect();
+    let values = step.fields.values().chain(step.apart.values());
+    values.for_each(|value| texts(value, &mut found));
+    found
+}
+
 fn sent(kind: &Kind, step: &mut Step) {
     for (key, value) in &kind.sends {
         let entry = step.fields.entry(key.clone());
@@ -163,7 +179,12 @@ pub fn create(kinds: &Kinds, kind: &Kind, asked: &Asked) -> Result<Mutation, Vec
     };
     if !kind.some.is_empty() && !kind.some.iter().any(is_given) {
         let fields = kinds.fields_of(kind);
-        let some = fields.filter(|field| field.key.as_ref().is_some_and(|key| kind.some.contains(key)));
+        let some = fields.filter(|field| {
+            field
+                .key
+                .as_ref()
+                .is_some_and(|key| kind.some.contains(key))
+        });
         let names: Vec<&str> = some.map(|field| field.name.as_str()).collect();
         return Err(vec![Fault::Missing {
             kind: kind.name.clone(),
@@ -221,36 +242,4 @@ pub fn edit(
         inverse: is_reversible.then_some(inverse),
         lost,
     }))
-}
-
-#[must_use]
-pub fn opened(kind: &Kind, mut mutation: Mutation, held: &Map<String, Value>) -> Vec<Part> {
-    let key = kind.shut.as_ref();
-    let is_shut = |key: &&String| held.get(*key) == Some(&json!(true));
-    let is_kept = |key: &&String| !mutation.step.fields.contains_key(*key);
-    let Some(key) = key.filter(is_shut).filter(is_kept) else {
-        return vec![mutation.into()];
-    };
-    let turned = |is_on: bool| Step {
-        fields: Map::from_iter([(key.clone(), json!(is_on))]),
-        ..step(Act::Edit, kind, mutation.step.id.clone())
-    };
-    let closing = Mutation {
-        step: turned(true),
-        inverse: Some(turned(false)),
-        lost: Vec::new(),
-    };
-    mutation.step.fields.insert(key.clone(), json!(false));
-    if let Some(inverse) = &mut mutation.inverse {
-        inverse.fields.insert(key.clone(), json!(true));
-    }
-    vec![
-        mutation.into(),
-        Part {
-            mutation: closing,
-            grounds: vec![0],
-            replaces: None,
-            names: None,
-        },
-    ]
 }

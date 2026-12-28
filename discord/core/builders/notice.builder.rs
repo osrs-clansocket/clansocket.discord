@@ -1,10 +1,10 @@
 use serde_json::{Map, Value, json};
 
-use crate::converters::identity::stamped;
 use crate::types::finding::{Report, Severity};
 use crate::types::kind::Kinds;
 use crate::types::mutation::{Act, Entry, Part};
 use crate::types::notice::{Brand, Tone};
+use durability::stamped;
 
 const TITLE: &str = "csdiscord";
 const AUDIT: &str = "Server Audit";
@@ -64,7 +64,9 @@ fn named(kinds: &Kinds, part: &Part, id: Option<&String>) -> String {
 fn tied(part: &Part) -> String {
     let step = &part.mutation.step;
     let values = step.fields.iter().filter_map(|(key, value)| {
-        let value = value.as_str().map_or_else(|| value.to_string(), ToString::to_string);
+        let value = value
+            .as_str()
+            .map_or_else(|| value.to_string(), ToString::to_string);
         (key != "type").then(|| format!("{key} {value}"))
     });
     let values: Vec<String> = values.collect();
@@ -117,7 +119,11 @@ pub(crate) fn changed(
         done += 1;
         let step = &part.mutation.step;
         if kinds.tied(&step.kind).is_some() {
-            let sign = if step.act == Act::Delete { "cleared" } else { "set" };
+            let sign = if step.act == Act::Delete {
+                "cleared"
+            } else {
+                "set"
+            };
             ties.push(format!("{sign} {}", tied(part)));
             continue;
         }
@@ -135,7 +141,10 @@ pub(crate) fn changed(
         format!("{says}: {reason}")
     });
     let left: Vec<String> = left.collect();
-    let reason = entry.reason.as_ref().map(|reason| json!({"name": "Reason", "value": reason}));
+    let reason = entry
+        .reason
+        .as_ref()
+        .map(|reason| json!({"name": "Reason", "value": reason}));
     let fields = [
         listed("Created", &made),
         listed("Changed", &edited),
@@ -162,15 +171,23 @@ pub(crate) fn changed(
 
 pub(crate) fn audited(report: &Report, brand: &Brand, at_ms: u64) -> Value {
     let of = |severity: Severity| {
-        let rows = report.findings.iter().filter(|row| row.severity == severity);
+        let rows = report
+            .findings
+            .iter()
+            .filter(|row| row.severity == severity);
         rows.map(|row| row.message.clone()).collect::<Vec<String>>()
     };
     let mut fields: Vec<Value> = LINES
         .iter()
         .filter_map(|(severity, title)| listed(title, &of(*severity)))
         .collect();
-    let unrun = report.checks.iter().filter(|(_, standing)| standing.starts_with("not run"));
-    let unrun: Vec<String> = unrun.map(|(name, standing)| format!("{name}: {standing}")).collect();
+    let unrun = report
+        .checks
+        .iter()
+        .filter(|(_, standing)| standing.starts_with("not run"));
+    let unrun: Vec<String> = unrun
+        .map(|(name, standing)| format!("{name}: {standing}"))
+        .collect();
     fields.extend(listed("Checks that did not run", &unrun));
     let tone = match (of(Severity::Critical).len(), of(Severity::Warning).len()) {
         (0, 0) => Tone::Success,

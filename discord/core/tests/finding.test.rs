@@ -84,21 +84,69 @@ fn a_sound_server_passes_every_check() {
 fn each_check_finds_what_was_planted_for_it() -> Result<(), Failure> {
     let everyone = |allow: &[&str], deny: &[&str]| json!([right("1", allow, deny)]);
     let rows = [
-        ("/channels/0/permission_overwrites", everyone(&["ManageRoles"], &[]), "dangerous-everyone-overwrite"),
-        ("/roles/0/permissions/names", json!(["SendMessages", "BanMembers"]), "dangerous-everyone-base-perm"),
-        ("/roles/-", role("4", "Modern", 1, &["ManageThreads"]), "role-inflation"),
-        ("/roles/-", role("4", "Upper", 9, &["ViewChannel"]), "bot-hierarchy"),
-        ("/channels/0/permission_overwrites", json!([right("99", &[], &[])]), "stale-overwrite"),
-        ("/webhooks/-", json!({"id": "31", "name": "x", "type": 1, "channel_id": "99"}), "orphan-webhook"),
-        ("/webhooks/-", json!({"id": "31", "name": "feed", "type": 1, "channel_id": "20"}), "duplicate-webhook"),
-        ("/channels/-", json!({"id": "23", "name": "Talk!", "type": 0, "topic": "x"}), "slug-collision"),
+        (
+            "/channels/0/permission_overwrites",
+            everyone(&["ManageRoles"], &[]),
+            "dangerous-everyone-overwrite",
+        ),
+        (
+            "/roles/0/permissions/names",
+            json!(["SendMessages", "BanMembers"]),
+            "dangerous-everyone-base-perm",
+        ),
+        (
+            "/roles/-",
+            role("4", "Modern", 1, &["ManageThreads"]),
+            "role-inflation",
+        ),
+        (
+            "/roles/-",
+            role("4", "Upper", 9, &["ViewChannel"]),
+            "bot-hierarchy",
+        ),
+        (
+            "/channels/0/permission_overwrites",
+            json!([right("99", &[], &[])]),
+            "stale-overwrite",
+        ),
+        (
+            "/webhooks/-",
+            json!({"id": "31", "name": "x", "type": 1, "channel_id": "99"}),
+            "orphan-webhook",
+        ),
+        (
+            "/webhooks/-",
+            json!({"id": "31", "name": "feed", "type": 1, "channel_id": "20"}),
+            "duplicate-webhook",
+        ),
+        (
+            "/channels/-",
+            json!({"id": "23", "name": "Talk!", "type": 0, "topic": "x"}),
+            "slug-collision",
+        ),
         ("/channels/0/topic", json!(null), "missing-topic"),
         ("/roles/-", role("4", "Idle", 1, &[]), "unused-role"),
-        ("/invites/-", json!({"code": "b", "uses": 0}), "unused-invite"),
-        ("/automod/0/trigger_type", json!(4), "missing-automod-keyword"),
+        (
+            "/invites/-",
+            json!({"code": "b", "uses": 0}),
+            "unused-invite",
+        ),
+        (
+            "/automod/0/trigger_type",
+            json!(4),
+            "missing-automod-keyword",
+        ),
         ("/automod/1/trigger_type", json!(4), "missing-automod-spam"),
-        ("/webhooks/0/channel_id", json!("21"), "feed-channel-missing-webhook"),
-        ("/channels/1/permission_overwrites", json!([]), "announcement-open-posting"),
+        (
+            "/webhooks/0/channel_id",
+            json!("21"),
+            "feed-channel-missing-webhook",
+        ),
+        (
+            "/channels/1/permission_overwrites",
+            json!([]),
+            "announcement-open-posting",
+        ),
     ];
     for (place, value, expected) in rows {
         let found = planted(place, value)?;

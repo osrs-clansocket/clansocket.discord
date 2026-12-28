@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
 use crate::converters::history::renamed;
-use crate::converters::identity::stamped;
 use crate::grammars::argument::read;
 use crate::readers::history::pasts;
 use crate::resolvers::argument::{Proposal, Server};
 use crate::types::argument::{Order, Refusal};
+use durability::stamped;
 
 const SEPARATOR: &str = "; ";
 const NOTHING: &str = "nothing to undo";
@@ -21,7 +21,11 @@ impl Server<'_> {
         let held = pasts(&self.beside, &self.guild)?;
         let own = self.journal.entries()?;
         let own = own.iter().filter_map(|entry| entry.undoes);
-        let gone: BTreeSet<u64> = held.iter().filter_map(|row| row.undoes).chain(own).collect();
+        let gone: BTreeSet<u64> = held
+            .iter()
+            .filter_map(|row| row.undoes)
+            .chain(own)
+            .collect();
         let open = held.iter().rev();
         for row in open.filter(|row| row.command != UNDO && !gone.contains(&row.at_ms)) {
             let Some((name, words)) = &row.inverse else {

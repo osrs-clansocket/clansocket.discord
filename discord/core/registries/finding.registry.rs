@@ -9,18 +9,18 @@ const ROLES: &[&str] = &["guild", "roles"];
 const HOOKS: &[&str] = &["webhooks"];
 const HOOKED: &[&str] = &["channels", "categories", "webhooks"];
 
-const fn check(
-    name: &'static str,
-    needs: &'static [&'static str],
-    finds: Finds,
-) -> Check {
+const fn check(name: &'static str, needs: &'static [&'static str], finds: Finds) -> Check {
     Check { name, needs, finds }
 }
 
 pub(crate) const CHECKS: [Check; 14] = [
     check("dangerous-everyone-perms", PLACES, Finds::Always(dangerous)),
     check("role-inflation", ROLES, Finds::Always(inflated)),
-    check("cat-child-view-divergence", PLACES, Finds::Always(divergent)),
+    check(
+        "cat-child-view-divergence",
+        PLACES,
+        Finds::Always(divergent),
+    ),
     check("bot-hierarchy", ROLES, Finds::Asked(lowered)),
     check("stale-overwrites", PLACES, Finds::Always(stale)),
     check("orphan-webhooks", HOOKED, Finds::Always(orphaned)),

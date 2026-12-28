@@ -54,7 +54,15 @@ fn a_message_is_named_with_its_channel() {
     assert_eq!(list, Ask::List { words });
     refused(&["message:delete", "--id", ID], "channel");
     refused(&["message:list"], "channel");
-    let both = ["message:list", "--channel", "1", "--before", "2", "--after", "3"];
+    let both = [
+        "message:list",
+        "--channel",
+        "1",
+        "--before",
+        "2",
+        "--after",
+        "3",
+    ];
     refused(&both, "before");
     refused(&["channel:list", "--limit", "5"], "limit");
 }
@@ -106,7 +114,7 @@ fn the_kinds_give_the_commands_their_names() {
         "state:snapshot",
         "audit:run",
         "inspector:snapshot",
-        "inspector:serve",
+        "inspector:read",
         "apply",
         "patch",
         "preset:swap",
@@ -196,6 +204,12 @@ fn a_change_applies_by_its_own_word_alone() {
     assert_eq!(applies(&["undo", "--dry"]), Ok(Some(false)));
     refused(&["undo", "--apply", "--dry"], "--apply, --dry");
     refused(&["undo", "--apply", "no"], "no");
+}
+
+#[test]
+fn a_flag_stands_once() {
+    let words = ["role:edit", "--id", ID, "--name", "x", "--name", "y"];
+    refused(&words, "--name");
 }
 
 #[test]

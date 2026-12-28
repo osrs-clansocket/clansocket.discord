@@ -2,10 +2,12 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use crate::builders::guild::{Gone, Making, mentioned};
+use crate::builders::guild::{Gone, Making};
+use crate::builders::mutation::mentioned;
 use crate::builders::removal::delete;
 use crate::converters::guild::{named, rows, word};
-use crate::types::guild::{CATEGORIES, CHANNELS, ROLES, WEBHOOKS};
+use crate::types::guild::{CATEGORIES, CHANNELS, Named, ROLES, Row, WEBHOOKS};
+use crate::types::kind::Kind;
 use crate::types::mutation::{Act, Content};
 
 const ID: &str = "id";
@@ -25,7 +27,9 @@ impl Making<'_> {
         let named = named(self.file);
         let own = named.iter().filter_map(|row| row.row.get(ID)?.as_str());
         let own = own.map(ToString::to_string);
-        let refs = named.iter().filter_map(|row| self.reference(row.table, word(row.row, "ref")));
+        let refs = named
+            .iter()
+            .filter_map(|row| self.reference(row.table, word(row.row, "ref")));
         own.chain(refs).chain([self.live.guild.clone()]).collect()
     }
 
@@ -137,6 +141,14 @@ impl Making<'_> {
             self.touched.insert(gone.id.clone(), at);
             self.done.deletes.insert(gone.id, name);
         }
+    }
+
+    pub(crate) fn stays(&mut self, named: &Named<'_>, kind: &Kind, row: &Row<'_>) {
+        let (path, held, asked) = (&named.path, &row.kind.name, &kind.name);
+        let says = format!(
+            "{path}: it stays a {held}. The change to {asked} deletes it, and --skipDelete leaves that out"
+        );
+        self.done.notes.push(says);
     }
 
     pub(crate) fn cleared(&mut self) {

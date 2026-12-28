@@ -14,7 +14,7 @@ pub(crate) type Failure = Box<dyn std::error::Error>;
 
 const GUILD: &str = "20000000000000001";
 pub(crate) const MEMBER: &str = "20000000000000002";
-const HALL: &str = "20000000000000010";
+pub(crate) const HALL: &str = "20000000000000010";
 pub(crate) const TALK: &str = "20000000000000020";
 pub(crate) const LOUD: &str = "20000000000000021";
 const HOOK: &str = "20000000000000030";
@@ -27,7 +27,11 @@ pub(crate) fn layout(kinds: &Kinds) -> Result<&Layout, Failure> {
     Ok(kinds.layout.as_ref().ok_or("no layout")?)
 }
 
-pub(crate) fn row<'held>(kinds: &'held Kinds, kind: &str, held: Value) -> Result<Row<'held>, Failure> {
+pub(crate) fn row<'held>(
+    kinds: &'held Kinds,
+    kind: &str,
+    held: Value,
+) -> Result<Row<'held>, Failure> {
     let Value::Object(held) = held else {
         return Err("no object".into());
     };
@@ -100,7 +104,7 @@ pub(crate) fn entry(parts: Vec<Part>) -> Entry {
     }
 }
 
-fn said(parts: &[Part]) -> Vec<String> {
+pub(crate) fn said(parts: &[Part]) -> Vec<String> {
     let said = parts.iter().map(|part| {
         let step = &part.mutation.step;
         format!("{:?} {}", step.act, step.kind)
@@ -116,7 +120,8 @@ fn a_server_like_its_file_needs_no_change() -> Result<(), Failure> {
 }
 
 #[test]
-fn a_new_channel_rests_on_its_category_and_role_and_is_born_with_its_rights() -> Result<(), Failure> {
+fn a_new_channel_rests_on_its_category_and_role_and_is_born_with_its_rights() -> Result<(), Failure>
+{
     let file = json!({
         "roles": [{"ref": "staff", "name": "Staff"}],
         "categories": [{"ref": "desk", "name": "desk", "channels": [
@@ -131,32 +136,24 @@ fn a_new_channel_rests_on_its_category_and_role_and_is_born_with_its_rights() ->
     });
     let made = compared(&kinds()?, &file, &Given::default())?;
     let expected = ["role", "category", "text", "message", "webhook"];
-    assert_eq!(said(&made.parts), expected.map(|kind| format!("Create {kind}")));
-    let grounds: Vec<&[usize]> = made.parts.iter().map(|part| part.grounds.as_slice()).collect();
+    assert_eq!(
+        said(&made.parts),
+        expected.map(|kind| format!("Create {kind}"))
+    );
+    let grounds: Vec<&[usize]> = made
+        .parts
+        .iter()
+        .map(|part| part.grounds.as_slice())
+        .collect();
     assert_eq!(grounds, [&[][..], &[], &[0, 1], &[2], &[2]]);
     let rights = &made.parts[2].mutation.step.fields["permission_overwrites"];
     let staff = made.parts[0].replaces.as_ref();
     assert_eq!(rights[0]["id"].as_str(), staff.map(String::as_str));
-    assert_eq!(rights[1], json!({"id": GUILD, "type": 0, "allow": "0", "deny": "1024"}));
+    assert_eq!(
+        rights[1],
+        json!({"id": GUILD, "type": 0, "allow": "0", "deny": "1024"})
+    );
     assert_eq!(made.parts[2].names.as_deref(), Some("channels/notes"));
-    Ok(())
-}
-
-#[test]
-fn a_replaced_channel_goes_last_and_everything_moves_to_its_successor() -> Result<(), Failure> {
-    let mut file = same();
-    file["categories"][0]["channels"][0]["type"] = json!("forum");
-    file["permissions"] = json!([]);
-    let made = compared(&kinds()?, &file, &Given::default())?;
-    assert_eq!(said(&made.parts), ["Create forum", "Edit webhook", "Delete text"]);
-    assert_eq!(made.parts[2].mutation.step.id.as_deref(), Some(TALK));
-    assert_eq!(made.parts[2].grounds, [0, 1]);
-    assert_eq!(made.deletes.keys().collect::<Vec<_>>(), [TALK]);
-    let rights = &made.parts[0].mutation.step.fields["permission_overwrites"];
-    assert_eq!(rights[0]["id"], json!(MEMBER));
-    let keeps = Given { keeps: true, ..Given::default() };
-    let made = compared(&kinds()?, &file, &keeps)?;
-    assert_eq!(said(&made.parts), ["Create forum", "Edit webhook"]);
     Ok(())
 }
 
@@ -166,7 +163,10 @@ fn a_text_channel_turns_into_an_announcement_in_place() -> Result<(), Failure> {
     file["categories"][0]["channels"][0]["type"] = json!("announcement");
     let made = compared(&kinds()?, &file, &Given::default())?;
     assert_eq!(said(&made.parts), ["Edit text"]);
-    assert_eq!(made.parts[0].mutation.step.fields, Map::from_iter([("type".to_string(), json!(5))]));
+    assert_eq!(
+        made.parts[0].mutation.step.fields,
+        Map::from_iter([("type".to_string(), json!(5))])
+    );
     Ok(())
 }
 
@@ -178,38 +178,6 @@ fn a_changed_right_is_set_and_an_unnamed_one_is_told() -> Result<(), Failure> {
     assert_eq!(said(&made.parts), ["Create overwrite"]);
     assert_eq!(made.notes.len(), 1, "{:?}", made.notes);
     assert!(made.notes[0].contains(MEMBER));
-    Ok(())
-}
-
-#[test]
-fn a_swap_deletes_what_the_file_leaves_out_by_its_policy() -> Result<(), Failure> {
-    let sweeps = Given { sweeps: true, ..Given::default() };
-    let mut file = json!({"mode": "preset"});
-    let made = compared(&kinds()?, &file, &sweeps)?;
-    let gone = ["text", "voice", "category"].map(|kind| format!("Delete {kind}"));
-    assert_eq!(said(&made.parts), gone);
-    assert_eq!(made.parts[2].grounds, [0, 1]);
-    file["policy"] = json!({"orphanChannels": "keep", "orphanRoles": "delete"});
-    let made = compared(&kinds()?, &file, &sweeps)?;
-    assert_eq!(said(&made.parts), ["Delete role"]);
-    assert_eq!(made.deletes.keys().collect::<Vec<_>>(), [MEMBER]);
-    assert!(made.notes[0].contains("it holds talk"), "{:?}", made.notes);
-    let plain = compared(&kinds()?, &json!({}), &Given::default())?;
-    assert_eq!(plain, Compared::default());
-    Ok(())
-}
-
-#[test]
-fn a_deletion_names_the_channels_inside_and_refuses_a_held_one() -> Result<(), Failure> {
-    let kinds = kinds()?;
-    let file = json!({"delete": {"categories": [HALL], "channels": ["20000000000000099"]}});
-    let made = compared(&kinds, &file, &Given::default())?;
-    assert_eq!(made.deletes.keys().collect::<Vec<_>>(), [HALL, TALK, LOUD]);
-    let mut file = same();
-    file["delete"] = json!({"channels": [TALK]});
-    let refusal = compared(&kinds, &file, &Given::default()).err();
-    let refusal = refusal.ok_or("a held channel was deleted")?.to_string();
-    assert!(refusal.contains("stands in the file as well"), "{refusal}");
     Ok(())
 }
 
@@ -229,7 +197,10 @@ fn a_sent_message_and_an_unread_channel_send_nothing() -> Result<(), Failure> {
     assert_eq!(made.parts, Vec::new());
     assert_eq!(made.notes.len(), 2);
     let made = compared(&kinds()?, &file, &Given::default())?;
-    let nonces = made.parts.iter().map(|part| &part.mutation.step.fields["nonce"]);
+    let nonces = made
+        .parts
+        .iter()
+        .map(|part| &part.mutation.step.fields["nonce"]);
     let nonces: Vec<&Value> = nonces.collect();
     assert_ne!(nonces[0], nonces[1]);
     Ok(())
@@ -242,10 +213,12 @@ fn the_guided_start_names_things_by_their_refs() -> Result<(), Failure> {
     let start = json!({
         "id": GUILD, "enabled": false, "mode": 0, "default_channel_ids": [], "prompts": []
     });
-    live.rows.insert(START, vec![row(&kinds, "onboarding", start)?]);
+    live.rows
+        .insert(START, vec![row(&kinds, "onboarding", start)?]);
     live.rows.insert(SERVER, Vec::new());
     let mut file = same();
-    file["onboarding"] = json!({"mode": 1, "defaultChannels": ["talk"], "defaultChannelIds": [LOUD]});
+    file["onboarding"] =
+        json!({"mode": 1, "defaultChannels": ["talk"], "defaultChannelIds": [LOUD]});
     let given = Given::default();
     let made = |file: &Value| {
         let refs = matched(file, &live, &Value::Null);
@@ -260,4 +233,3 @@ fn the_guided_start_names_things_by_their_refs() -> Result<(), Failure> {
     assert!(made(&file)?.is_err_and(|faults| faults[0].contains("\"gone\"")));
     Ok(())
 }
-

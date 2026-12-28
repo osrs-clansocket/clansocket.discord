@@ -19,7 +19,9 @@ pub(crate) fn hinted(file: &Value, kept: &Value, bot: Option<&str>) -> Hints {
     let within = categories.iter().flat_map(|row| rows(row, "channels"));
     let channels: Vec<Value> = within.chain(rows(file, "rootChannels")).collect();
     let marked = |rows: &[Value], kind: &str, mark: &str| -> BTreeSet<String> {
-        let rows = rows.iter().filter(|row| row.get(mark) == Some(&json!(true)));
+        let rows = rows
+            .iter()
+            .filter(|row| row.get(mark) == Some(&json!(true)));
         let ids = rows.filter_map(|row| {
             let name = || kept.get(kind)?.get(row.get("ref")?.as_str()?);
             let id = row.get("id").or_else(name)?;
@@ -43,7 +45,10 @@ pub(crate) fn audited(capture: &Capture, hints: &Hints) -> Report {
     let mut findings: Vec<Finding> = Vec::new();
     let mut checks = BTreeMap::new();
     for check in &CHECKS {
-        let missing = check.needs.iter().find(|name| !capture.rows.contains_key(**name));
+        let missing = check
+            .needs
+            .iter()
+            .find(|name| !capture.rows.contains_key(**name));
         let found = match missing {
             Some(name) => {
                 let reason = capture.unread.get(*name);

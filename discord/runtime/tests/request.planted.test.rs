@@ -44,11 +44,17 @@ fn answered(stream: TcpStream, (status, body, headers): Answer) -> io::Result<St
         };
         told.insert(name.to_ascii_lowercase(), value.trim().to_string());
     }
-    let length = told.get("content-length").and_then(|count| count.parse().ok());
+    let length = told
+        .get("content-length")
+        .and_then(|count| count.parse().ok());
     let mut bytes = vec![0; length.unwrap_or(0)];
     reader.read_exact(&mut bytes)?;
     let mut words: Vec<String> = opening.split(' ').take(2).map(str::to_string).collect();
-    words.extend(["authorization", "x-audit-log-reason"].iter().filter_map(|name| told.remove(*name)));
+    words.extend(
+        ["authorization", "x-audit-log-reason"]
+            .iter()
+            .filter_map(|name| told.remove(*name)),
+    );
     words.push(String::from_utf8(bytes).unwrap_or_default());
     let length = format!("Content-Length: {}", body.len());
     let mut lines = vec![format!("HTTP/1.1 {status} Planted"), length];

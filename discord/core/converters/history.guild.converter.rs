@@ -86,7 +86,10 @@ pub(crate) fn formerly(line: &str) -> Result<Row, String> {
         at_ms: held.at_ms,
         reason: text("/reason").map(veil),
         says: veil(says.unwrap_or_default()),
-        open: row.pointer("/result/errors").and_then(Value::as_u64).unwrap_or(0),
+        open: row
+            .pointer("/result/errors")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
         body: veiled(&told(&body)),
         undoes: held.undoes,
         has_inverse: held.inverse.is_some(),

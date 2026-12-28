@@ -16,10 +16,7 @@ const ID: &str = "{id}";
 const HASH: &str = "{hash}";
 const NO_PICTURE: &str = "it is no gif, jpeg or png picture";
 
-fn pictures<'held>(
-    kinds: &'held Kinds,
-    kind: &'held Kind,
-) -> impl Iterator<Item = &'held Field> {
+fn pictures<'held>(kinds: &'held Kinds, kind: &'held Kind) -> impl Iterator<Item = &'held Field> {
     let fields = kinds.fields_of(kind);
     fields.filter(|field| field.form == Form::Picture)
 }
@@ -71,7 +68,11 @@ pub(crate) fn former(
         if hash.is_empty() {
             continue;
         }
-        let ending = if hash.starts_with(MOVING) { "gif" } else { "png" };
+        let ending = if hash.starts_with(MOVING) {
+            "gif"
+        } else {
+            "png"
+        };
         let path = path.replace(ID, &id).replace(HASH, hash);
         let content = client.held_image(&format!("{path}.{ending}")).ok();
         if let Some(word) = content.and_then(|content| encoded(&content)) {

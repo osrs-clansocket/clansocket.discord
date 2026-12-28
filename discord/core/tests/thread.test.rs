@@ -148,12 +148,20 @@ fn a_closing_gives_back_each_former_state() -> Result<(), Failure> {
 fn the_last_word_comes_ahead_of_the_closing() -> Result<(), Failure> {
     let parts = closing(true, true, Some("Resolved"))?;
     let said = &parts[0].mutation;
-    assert_eq!(said.step.fields["content"], json!("Ticket closed: Resolved"));
+    assert_eq!(
+        said.step.fields["content"],
+        json!("Ticket closed: Resolved")
+    );
     assert_eq!(said.step.fields["channel_id"], json!(ID));
     assert_eq!(said.inverse, None);
     let last = parts.last().ok_or("no part")?;
     assert_eq!(json!(last.mutation.step.fields), json!({"archived": true}));
     assert_eq!(last.grounds, [0, 1]);
-    assert!(closing(false, false, Some("x"))?[0].mutation.inverse.is_some());
+    assert!(
+        closing(false, false, Some("x"))?[0]
+            .mutation
+            .inverse
+            .is_some()
+    );
     Ok(())
 }

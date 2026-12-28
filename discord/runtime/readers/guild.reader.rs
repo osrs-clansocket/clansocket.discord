@@ -5,13 +5,14 @@ use serde_json::{Map, Value, json};
 use crate::adapters::request::Client;
 use crate::builders::request::{listing, looked};
 use crate::converters::field::converted;
-use crate::converters::identity::{made_at, stamped};
+use crate::converters::identity::made_at;
 use crate::readers::kind::{ID, PARENT, TYPE, Thing, fitting, given, housed, raised};
 use crate::readers::thread::{Shut, shut};
 use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::kind::Kinds;
 use crate::types::request::Of;
+use durability::stamped;
 
 const POSITION: &str = "position";
 const PLACES: &str = "/guilds/{guild}/channels";
@@ -67,7 +68,10 @@ pub fn list<'held>(
     let routes = kinds.routes.get(&first.routes);
     let routes = routes.ok_or_else(|| unread("its kind has no routes"))?;
     let mut values = queried(kinds, &first.query, words)?;
-    let within = values.get(PARENT).filter(|_| first.place.is_none()).cloned();
+    let within = values
+        .get(PARENT)
+        .filter(|_| first.place.is_none())
+        .cloned();
     let is_whole = values.get(CLOSED) == Some(&json!(true));
     let limit = values.get(LIMIT).and_then(Value::as_u64);
     if first.place.is_none() {

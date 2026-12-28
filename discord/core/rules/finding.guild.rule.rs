@@ -28,7 +28,13 @@ fn sampled(names: &[&str], most: usize) -> String {
     format!("{}{more}", shown.join(", "))
 }
 
-fn single(severity: Severity, check: &'static str, says: &str, names: &[&str], most: usize) -> Vec<Finding> {
+fn single(
+    severity: Severity,
+    check: &'static str,
+    says: &str,
+    names: &[&str],
+    most: usize,
+) -> Vec<Finding> {
     if names.is_empty() {
         return Vec::new();
     }
@@ -92,7 +98,11 @@ pub(crate) fn doubled(state: &State<'_>) -> Vec<Finding> {
 
 pub(crate) fn collided(state: &State<'_>) -> Vec<Finding> {
     let mut found = Vec::new();
-    for (section, kind) in [("roles", "role"), ("channels", "channel"), ("categories", "category")] {
+    for (section, kind) in [
+        ("roles", "role"),
+        ("channels", "channel"),
+        ("categories", "category"),
+    ] {
         let rows = state.rows(section).iter();
         let rows = rows.filter(|row| !is_managed(row) && !is_everyone(row, state));
         let named = rows.map(|row| (slug(text(row, "name")), text(row, "name")));
@@ -116,7 +126,9 @@ pub(crate) fn untopical(state: &State<'_>) -> Vec<Finding> {
 }
 
 pub(crate) fn unused(state: &State<'_>) -> Vec<Finding> {
-    let held = placed(state).flat_map(rights).filter(|right| is_role(right));
+    let held = placed(state)
+        .flat_map(rights)
+        .filter(|right| is_role(right));
     let held: BTreeSet<&str> = held.map(|right| text(right, "id")).collect();
     let is_unused = |role: &&Value| {
         let bits = role.pointer("/permissions/bits").and_then(Value::as_str);
@@ -134,7 +146,9 @@ pub(crate) fn uninvited(state: &State<'_>) -> Found {
     if invites.iter().any(|invite| code(invite, "uses").is_none()) {
         return Err("Discord told no uses of the invites".to_string());
     }
-    let unused = invites.iter().filter(|invite| code(invite, "uses") == Some(0));
+    let unused = invites
+        .iter()
+        .filter(|invite| code(invite, "uses") == Some(0));
     let codes: Vec<&str> = unused.map(|invite| text(invite, "code")).collect();
     let says = "invites were never used";
     Ok(single(Severity::Info, "unused-invite", says, &codes, 5))
@@ -142,13 +156,16 @@ pub(crate) fn uninvited(state: &State<'_>) -> Found {
 
 pub(crate) fn unmoderated(state: &State<'_>) -> Vec<Finding> {
     let rules = state.rows("automod").iter();
-    let held: Vec<i64> = rules.filter_map(|rule| code(rule, "trigger_type")).collect();
+    let held: Vec<i64> = rules
+        .filter_map(|rule| code(rule, "trigger_type"))
+        .collect();
     let wanted = [
         (KEYWORD, "missing-automod-keyword", "no rule filters words"),
         (SPAM, "missing-automod-spam", "no rule filters spam"),
     ];
     let missing = wanted.into_iter().filter(|(code, ..)| !held.contains(code));
-    let found = missing.map(|(_, check, says)| Finding::of(Severity::Info, check, says.to_string()));
+    let found =
+        missing.map(|(_, check, says)| Finding::of(Severity::Info, check, says.to_string()));
     found.collect()
 }
 
@@ -164,7 +181,10 @@ pub(crate) fn unfed(state: &State<'_>) -> Found {
     };
     let rows = state.rows("channels").iter().filter(is_unfed);
     let found = rows.map(|row| {
-        let says = format!("the channel {:?} expects a webhook and has none", text(row, "name"));
+        let says = format!(
+            "the channel {:?} expects a webhook and has none",
+            text(row, "name")
+        );
         Finding::of(Severity::Warning, "feed-channel-missing-webhook", says).on(row)
     });
     Ok(found.collect())

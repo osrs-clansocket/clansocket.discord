@@ -119,10 +119,7 @@ pub(crate) enum Bound {
     Ticket(bool),
 }
 
-pub(crate) fn bound_of<'held>(
-    kinds: &'held Kinds,
-    name: &str,
-) -> Option<(&'held [String], Bound)> {
+pub(crate) fn bound_of<'held>(kinds: &'held Kinds, name: &str) -> Option<(&'held [String], Bound)> {
     let mut readings = kinds.readings.iter();
     if let Some(reading) = readings.find(|reading| reading.name == name) {
         return Some((&reading.words, Bound::Reading));

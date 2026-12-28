@@ -67,7 +67,9 @@ pub(crate) fn worded(
     row: &Map<String, Value>,
     own: &[String],
 ) -> Words {
-    let rows = row.iter().filter(|(key, _)| !is_note(key) && !own.contains(key));
+    let rows = row
+        .iter()
+        .filter(|(key, _)| !is_note(key) && !own.contains(key));
     let words = rows.filter_map(|(key, value)| {
         let mut fields = kinds.fields_of(kind);
         let Some(field) = fields.find(|field| &field.name == key) else {
