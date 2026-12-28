@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use serde_json::{Map, Value, json};
 
 use crate::builders::mutation::{admitted, loss, placed, set, step, typed};
@@ -75,10 +77,10 @@ pub fn delete(
             inverse.fields.insert(key.clone(), value.clone());
         }
     }
-    let fields: Vec<&Option<String>> = kinds.fields_of(kind).map(|field| &field.key).collect();
+    let named = kinds.fields_of(kind).filter_map(|field| field.key.as_ref());
+    let named: BTreeSet<&String> = named.collect();
     for loss in &kind.lost {
-        let is_named = fields.iter().any(|key| key.as_ref() == Some(&loss.key));
-        if !is_named && held.get(&loss.key).is_some_and(|value| !value.is_null()) {
+        if !named.contains(&loss.key) && held.get(&loss.key).is_some_and(|value| !value.is_null()) {
             lost.push(loss.says.clone());
         }
     }

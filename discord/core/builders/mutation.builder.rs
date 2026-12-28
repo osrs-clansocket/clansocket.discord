@@ -57,8 +57,10 @@ fn gathered<'held>(
 ) -> Result<Vec<(&'held Field, Value)>, Vec<Fault>> {
     let mut faults = Vec::new();
     let mut values = Vec::new();
+    let known = kinds.fields_of(kind).map(|field| (&field.name, field));
+    let known: BTreeMap<&String, &Field> = known.collect();
     for (name, word) in asked {
-        let Some(field) = kinds.fields_of(kind).find(|field| &field.name == name) else {
+        let Some(field) = known.get(name).copied() else {
             faults.push(Fault::Unknown {
                 kind: kind.name.clone(),
                 name: name.clone(),

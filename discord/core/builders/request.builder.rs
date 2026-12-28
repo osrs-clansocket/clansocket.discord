@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use serde_json::{Map, Value, json};
@@ -37,13 +38,13 @@ fn filled(
     places: &[(&str, Option<&str>)],
     fields: &mut Map<String, Value>,
 ) -> Result<String, Fault> {
+    let places: BTreeMap<&str, Option<&str>> = places.iter().copied().collect();
     let mut parts = path.split(OPEN);
     let mut made = parts.next().unwrap_or_default().to_string();
     for part in parts {
         let (name, rest) = part.split_once(CLOSE).ok_or_else(|| missing(kind, path))?;
-        let given = places.iter().find(|(place, _)| *place == name);
-        let word = match given {
-            Some((_, word)) => word.map(ToString::to_string),
+        let word = match places.get(name) {
+            Some(word) => word.map(ToString::to_string),
             None => fields
                 .remove(name)
                 .and_then(|value| value.as_str().map(ToString::to_string)),

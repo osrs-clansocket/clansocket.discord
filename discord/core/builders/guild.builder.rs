@@ -38,6 +38,7 @@ pub(crate) struct Making<'held> {
     pub(crate) given: &'held Given,
     pub(crate) refs: Refs,
     pub(crate) made: BTreeMap<String, usize>,
+    pub(crate) recalled: BTreeMap<String, BTreeSet<usize>>,
     pub(crate) follows: BTreeMap<String, String>,
     pub(crate) touched: BTreeMap<String, usize>,
     pub(crate) tied: BTreeMap<String, BTreeSet<usize>>,
@@ -61,6 +62,7 @@ impl<'held> Making<'held> {
             given,
             refs,
             made: BTreeMap::new(),
+            recalled: BTreeMap::new(),
             follows: BTreeMap::new(),
             touched: BTreeMap::new(),
             tied: BTreeMap::new(),
@@ -93,6 +95,9 @@ impl<'held> Making<'held> {
         let at = self.done.parts.len();
         if let Some(id) = &replaces {
             self.made.insert(id.clone(), at);
+        }
+        for id in mutation.inverse.iter().flat_map(mentioned) {
+            self.recalled.entry(id.to_string()).or_default().insert(at);
         }
         self.done.parts.push(Part {
             mutation,

@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use serde_json::{Value, json};
 
 use crate::formatters::field::expected;
@@ -53,16 +55,18 @@ fn flags(kinds: &Kinds, shape: &Shape<'_>) -> Vec<Value> {
             "the kind of the new thing",
         )
     });
+    let needed: BTreeSet<&str> = shape.needed.iter().map(String::as_str).collect();
+    let shared = SHARED.map(|(name, takes, says)| (name, (takes, says)));
+    let shared = BTreeMap::from(shared);
     let rows = shape.flags.iter().filter_map(|flag| {
         let place = shape.place.filter(|field| field.name == flag.name);
         if let Some(field) = place.or(shape.fields.get(flag.name).copied()) {
             let takes = expected(&field.form, &kinds.rights);
-            let is_needed = flag.required || shape.needed.iter().any(|name| name == flag.name);
+            let is_needed = flag.required || needed.contains(flag.name);
             return Some(row(flag.name, &takes, is_needed, &field.says));
         }
-        let mut shared = SHARED.iter();
-        let (name, takes, says) = shared.find(|(name, ..)| *name == flag.name)?;
-        Some(row(name, takes, flag.required, says))
+        let (takes, says) = shared.get(flag.name)?;
+        Some(row(flag.name, takes, flag.required, says))
     });
     types.into_iter().chain(rows).collect()
 }

@@ -3,7 +3,6 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::builders::guild::{Gone, Making};
-use crate::builders::mutation::mentioned;
 use crate::builders::removal::delete;
 use crate::converters::guild::{named, rows, word};
 use crate::types::guild::{CATEGORIES, CHANNELS, Named, ROLES, Row, WEBHOOKS};
@@ -128,12 +127,7 @@ impl Making<'_> {
             grounds.extend(inner);
             content = Content::Empty;
         }
-        for (at, part) in self.done.parts.iter().enumerate() {
-            let mut inverse = part.mutation.inverse.iter().flat_map(mentioned);
-            if inverse.any(|id| id == gone.id) {
-                grounds.insert(at);
-            }
-        }
+        grounds.extend(self.recalled.get(&gone.id).into_iter().flatten().copied());
         let made = delete(self.kinds, row.kind, &row.held, content);
         if let Some(made) = self.admitted(DELETE, made) {
             let at = self.push(made, grounds, (gone.names, None));
