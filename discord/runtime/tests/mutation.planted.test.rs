@@ -8,7 +8,8 @@ use crate::resolvers::kind::declared;
 use crate::storage::mutation::Journal;
 use crate::tests::request_planted::{Answer, Failure, TOKEN, planted};
 use crate::types::fault::Fault;
-use crate::types::mutation::{Act, Entry, Mutation, Part, Step};
+use crate::types::mutation::{Act, Mutation, Part, Step};
+use crate::types::mutation_history::Entry;
 
 const GUILD: &str = "100000000000000001";
 const PLACE: &str = "100000000000000201";

@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use crate::converters::history_guild::{entered, formerly, latest};
 use crate::generators::history::saved;
 use crate::types::history_guild::{Row, Slice};
-use crate::types::mutation::Entry;
+use crate::types::mutation_history::Entry;
 
 type Failure = Box<dyn std::error::Error>;
 

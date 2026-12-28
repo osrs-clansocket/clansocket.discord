@@ -4,7 +4,8 @@ use crate::builders::request::{first, further, tied};
 use crate::resolvers::identity::{made, settled};
 use crate::types::fault::Fault;
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Act, Entry, Part, Step};
+use crate::types::mutation::{Act, Part, Step};
+use crate::types::mutation_history::Entry;
 use crate::types::tie::Tie;
 
 const FIRST: &str = "first";

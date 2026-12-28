@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
 use crate::resolvers::identity::{made, settled};
-use crate::types::mutation::{Act, Held, Mutation, Part, Undo};
+use crate::types::mutation::{Act, Mutation, Part};
+use crate::types::mutation_history::{Held, Undo};
 
 fn reversed(row: &Held) -> (Vec<Part>, Vec<String>) {
     let entry = &row.entry;

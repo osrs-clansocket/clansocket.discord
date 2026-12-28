@@ -9,7 +9,7 @@ use crate::builders::effect::{place, thing_of};
 use crate::builders::request::GUILD;
 use crate::converters::identity::is_digits;
 use crate::types::fault::Fault;
-use crate::types::mutation::{Entry, Held, Stood};
+use crate::types::mutation_history::{Entry, Held, Stood};
 
 const JOURNAL: &str = "journal.jsonl";
 const ENDING: &str = "jsonl";

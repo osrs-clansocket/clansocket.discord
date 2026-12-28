@@ -6,7 +6,8 @@ use crate::converters::guild::{named, word};
 use crate::types::guild::{
     CATEGORIES, CHANNELS, EVERYONE, Live, Named, ROLES, Refs, TABLES, WEBHOOKS,
 };
-use crate::types::mutation::{Act, Entry};
+use crate::types::mutation::Act;
+use crate::types::mutation_history::Entry;
 
 const PARENT: &str = "parent_id";
 const PLACE: &str = "channel_id";

@@ -24,8 +24,7 @@ pub(crate) fn key_of(channel: &str, key: &str) -> String {
 
 impl Making<'_> {
     fn numbered(&self, kind: &Kind, made: &mut Mutation) {
-        let part = u64::try_from(self.done.parts.len()).unwrap_or_default();
-        let from = part * STEP;
+        let from = self.done.parts.iter().map(|_| STEP).sum();
         numbered_from(self.kinds, kind, &mut made.step, (self.given.at_ms, from));
     }
 

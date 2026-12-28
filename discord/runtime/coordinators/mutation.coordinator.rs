@@ -13,7 +13,8 @@ use crate::resolvers::mutation::undone;
 use crate::storage::reference::{follow, keep};
 use crate::types::argument::{Ask, Order};
 use crate::types::refusal::Refusal;
-use crate::types::mutation::{Act, Entry, Undo};
+use crate::types::mutation::Act;
+use crate::types::mutation_history::{Entry, Undo};
 use crate::writers::notice::posted;
 
 const UNREAD: &str = "unread";

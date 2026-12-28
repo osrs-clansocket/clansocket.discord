@@ -79,45 +79,6 @@ pub struct Find {
     pub under: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Look {
-    pub path: String,
-    #[serde(default)]
-    pub under: Option<String>,
-    #[serde(default)]
-    pub by: Option<String>,
-    #[serde(default)]
-    pub whole: bool,
-    #[serde(default)]
-    pub denied: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Gather {
-    pub key: String,
-    pub path: String,
-    pub inside: String,
-    pub names: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Of {
-    Count,
-    Made,
-    Key(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Fact {
-    pub name: String,
-    pub path: String,
-    pub of: Of,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Upload {
     pub filename: String,

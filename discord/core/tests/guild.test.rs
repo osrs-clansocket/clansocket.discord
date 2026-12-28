@@ -8,7 +8,8 @@ use crate::builders::reference::matched;
 use crate::resolvers::kind::declared;
 use crate::types::guild::{Compared, Given, Layout, Live, Row, SERVER, START, TABLES};
 use crate::types::kind::Kinds;
-use crate::types::mutation::{Entry, Part};
+use crate::types::mutation::Part;
+use crate::types::mutation_history::Entry;
 
 pub(crate) type Failure = Box<dyn std::error::Error>;
 

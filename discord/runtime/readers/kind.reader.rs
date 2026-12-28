@@ -8,9 +8,9 @@ use crate::builders::request::{asked, looked, seen};
 use crate::converters::identity::made_at;
 use crate::readers::answer::{GUILD_ID, ID, PARENT, TYPE, given, owned};
 use crate::types::fault::Fault;
-use crate::types::kind::{Kind, Kinds};
+use crate::types::kind::{Gather, Kind, Kinds, Of};
 use crate::types::mutation::{Act, Step};
-use crate::types::request::{Gather, Of, Routes};
+use crate::types::request::Routes;
 
 const ROOT: &str = "/channels/{parent_id}";
 const HOUSE: &str = "/channels/{id}";

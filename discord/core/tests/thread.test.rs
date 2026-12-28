@@ -5,7 +5,8 @@ use crate::builders::thread::{closed, greeted};
 use crate::formatters::slug::slug;
 use crate::resolvers::kind::declared;
 use crate::types::kind::Kinds;
-use crate::types::mutation::{Entry, Part};
+use crate::types::mutation::Part;
+use crate::types::mutation_history::Entry;
 
 type Failure = Box<dyn std::error::Error>;
 

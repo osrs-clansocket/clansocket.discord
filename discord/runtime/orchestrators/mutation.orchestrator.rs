@@ -11,7 +11,8 @@ use crate::resolvers::identity::{made, made_since, settled};
 use crate::storage::mutation::Journal;
 use crate::types::fault::Fault;
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Act, Entry, Step};
+use crate::types::mutation::{Act, Step};
+use crate::types::mutation_history::Entry;
 use crate::types::request::{Reply, Request};
 use crate::types::tie::Tie;
 

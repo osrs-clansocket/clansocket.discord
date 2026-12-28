@@ -5,7 +5,8 @@ use serde_json::{Map, Value, json};
 use crate::builders::notice::{audited, branded, changed};
 use crate::resolvers::kind::declared;
 use crate::types::finding::{Finding, Report, Severity};
-use crate::types::mutation::{Act, Entry, Mutation, Part, Step};
+use crate::types::mutation::{Act, Mutation, Part, Step};
+use crate::types::mutation_history::Entry;
 use crate::types::notice::{Brand, Tone};
 
 type Failure = Box<dyn std::error::Error>;

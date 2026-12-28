@@ -9,7 +9,7 @@ use crate::builders::effect::thing_of;
 use crate::builders::reference::renewed;
 use crate::readers::reference::{kept, place_of};
 use crate::types::fault::Fault;
-use crate::types::mutation::Entry;
+use crate::types::mutation_history::Entry;
 
 pub(crate) fn keep(beside: &Path, guild: &str, refs: &Value) -> Result<(), Fault> {
     let unkept = |reason: String| Fault::Unkept { reason };

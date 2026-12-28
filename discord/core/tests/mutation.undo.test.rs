@@ -1,7 +1,8 @@
 use serde_json::{Map, json};
 
 use crate::resolvers::mutation::{gone, undone};
-use crate::types::mutation::{Act, Entry, Held, Mutation, Part, Step, Stood, Undo};
+use crate::types::mutation::{Act, Mutation, Part, Step};
+use crate::types::mutation_history::{Entry, Held, Stood, Undo};
 
 const MADE: &str = "100000000000000101";
 const HELD: &str = "100000000000000201";

@@ -70,9 +70,9 @@ impl View {
 
     fn draw(self: &Rc<Self>) {
         let servers = self.servers.borrow();
-        let at = usize::try_from(self.chosen.selected()).unwrap_or_default();
+        let at = usize::try_from(self.chosen.selected());
         self.changes.remove_all();
-        let Some(server) = servers.get(at) else {
+        let Some(server) = at.ok().and_then(|at| servers.get(at)) else {
             return;
         };
         let search = self.search.text();

@@ -2,7 +2,8 @@ use serde_json::{Map, Value, json};
 
 use crate::types::finding::{Report, Severity};
 use crate::types::kind::Kinds;
-use crate::types::mutation::{Act, Entry, Part};
+use crate::types::mutation::{Act, Part};
+use crate::types::mutation_history::Entry;
 use crate::types::notice::{Brand, Tone};
 use durability::stamped;
 

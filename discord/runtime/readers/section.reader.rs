@@ -62,8 +62,8 @@ impl Reader<'_> {
     ) -> Result<(Value, bool), String> {
         let mut found: Vec<Value> = Vec::new();
         let mut last: Option<String> = None;
+        let mut left = most;
         loop {
-            let left = most.saturating_sub(u64::try_from(found.len()).unwrap_or(u64::MAX));
             if left == 0 {
                 return Ok((Value::Array(found), true));
             }
@@ -80,7 +80,8 @@ impl Reader<'_> {
             let Some(Value::Array(rows)) = answer else {
                 return Err("the answer is no list".to_string());
             };
-            let count = u64::try_from(rows.len()).unwrap_or(u64::MAX);
+            let count: u64 = rows.iter().map(|_| 1).sum();
+            left = left.saturating_sub(count);
             let id = rows.last().and_then(|row| row.pointer(&page.by)?.as_str());
             last = id.map(ToString::to_string);
             found.extend(rows);

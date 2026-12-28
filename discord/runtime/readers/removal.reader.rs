@@ -5,9 +5,8 @@ use crate::builders::request::asked;
 use crate::readers::answer::{TYPE, given};
 use crate::readers::kind::Thing;
 use crate::types::fault::Fault;
-use crate::types::kind::Kinds;
+use crate::types::kind::{Kinds, Look};
 use crate::types::mutation::Content;
-use crate::types::request::Look;
 
 pub(crate) fn inside<'held>(
     kinds: &'held Kinds,

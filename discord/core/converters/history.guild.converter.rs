@@ -6,7 +6,8 @@ use serde_json::{Value, json};
 use crate::converters::history::past;
 use crate::converters::image::told;
 use crate::types::history_guild::Row;
-use crate::types::mutation::{Act, Entry, Step};
+use crate::types::mutation::{Act, Step};
+use crate::types::mutation_history::Entry;
 
 const HOOKS: &str = "/webhooks/";
 const TOKEN: &str = "token";

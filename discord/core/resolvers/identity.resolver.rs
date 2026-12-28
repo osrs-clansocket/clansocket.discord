@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 
 use crate::converters::identity::made_at;
-use crate::types::mutation::{Act, Entry, Step};
+use crate::types::mutation::{Act, Step};
+use crate::types::mutation_history::Entry;
 
 const APART_MS: u64 = 10_000;
 

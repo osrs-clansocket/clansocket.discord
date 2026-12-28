@@ -6,12 +6,51 @@ use serde_json::{Map, Value};
 use crate::types::field::{Field, Rights};
 use crate::types::guild::Layout;
 use crate::types::history::Renaming;
-use crate::types::request::{Call, Fact, Gather, Look, Routes};
+use crate::types::request::{Call, Routes};
 use crate::types::section::{Reading, Section};
 use crate::types::thread::Ticket;
 use crate::types::tie::Tie;
 
 pub const VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    pub path: String,
+    #[serde(default)]
+    pub under: Option<String>,
+    #[serde(default)]
+    pub by: Option<String>,
+    #[serde(default)]
+    pub whole: bool,
+    #[serde(default)]
+    pub denied: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Gather {
+    pub key: String,
+    pub path: String,
+    pub inside: String,
+    pub names: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Of {
+    Count,
+    Made,
+    Key(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fact {
+    pub name: String,
+    pub path: String,
+    pub of: Of,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

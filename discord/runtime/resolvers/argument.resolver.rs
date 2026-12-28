@@ -18,7 +18,8 @@ use crate::storage::mutation::Journal;
 use crate::types::argument::{Ask, Order, Words};
 use crate::types::refusal::Refusal;
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Entry, Mutation, Part, Undo};
+use crate::types::mutation::{Mutation, Part};
+use crate::types::mutation_history::{Entry, Undo};
 use crate::types::notice::Notices;
 
 const OR: &str = " or ";
