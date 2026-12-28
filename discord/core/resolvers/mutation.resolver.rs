@@ -70,6 +70,7 @@ fn reversed(row: &Held) -> (Vec<Part>, Vec<String>) {
         let grounds = grounds.map(|(place, _)| place).collect();
         parts.push(Part {
             replaces: is_again.then(|| step.id.clone()).flatten(),
+            names: part.names.clone().filter(|_| is_again),
             mutation: Mutation {
                 step: inverse,
                 inverse: None,

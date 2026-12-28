@@ -1,4 +1,4 @@
-use std::fs::DirBuilder;
+use std::fs::{self, DirBuilder};
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
@@ -7,7 +7,7 @@ use execution::{Change, Plan, Service, read_change, run};
 
 use crate::builders::effect::{place, thing_of};
 use crate::builders::request::GUILD;
-use crate::converters::field::is_digits;
+use crate::converters::identity::is_digits;
 use crate::types::fault::Fault;
 use crate::types::mutation::{Entry, Held, Stood};
 
@@ -55,6 +55,24 @@ impl Journal {
             .create(&folder)
             .map_err(|error| unkept(&error))?;
         Ok(Self { folder })
+    }
+
+    pub(crate) fn guilds(&self) -> Result<Vec<String>, Fault> {
+        let state = self.folder.parent();
+        let folders = state.map(fs::read_dir).transpose();
+        let folders = folders.map_err(|error| unkept(&error))?;
+        let mut found = Vec::new();
+        for folder in folders.into_iter().flatten() {
+            let name = folder.map_err(|error| unkept(&error))?.file_name();
+            found.extend(name.to_str().filter(|name| is_digits(name)).map(ToString::to_string));
+        }
+        Ok(found)
+    }
+
+    pub(crate) fn of(&self, guild: &str) -> Result<Option<Self>, Fault> {
+        let folder = self.folder.with_file_name(guild);
+        let is_kept = folder.try_exists().map_err(|error| unkept(&error))?;
+        Ok(is_kept.then_some(Self { folder }))
     }
 
     fn record(&self, at_ms: u64) -> PathBuf {

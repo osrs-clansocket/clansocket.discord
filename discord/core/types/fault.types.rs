@@ -4,7 +4,7 @@ use std::fmt;
 const SEPARATOR: &str = ", ";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Fault {
+pub(crate) enum Fault {
     Declaration {
         reason: String,
     },
@@ -79,3 +79,9 @@ impl fmt::Display for Fault {
 }
 
 impl Error for Fault {}
+
+impl From<Fault> for Vec<Fault> {
+    fn from(fault: Fault) -> Self {
+        vec![fault]
+    }
+}

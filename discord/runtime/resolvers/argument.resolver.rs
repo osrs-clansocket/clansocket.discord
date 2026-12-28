@@ -1,33 +1,33 @@
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde_json::Value;
 
 use crate::adapters::request::Client;
+use crate::builders::identity::numbered;
 use crate::builders::mutation::{create, edit, opened};
-use crate::builders::removal::delete;
 use crate::builders::tie;
 use crate::converters::tie::valued;
-use crate::readers::kind::{Thing, content, inside, read, rooted};
+use crate::readers::file;
+use crate::readers::image;
+use crate::readers::kind::{Thing, housed, read, rooted};
 use crate::readers::tie::{needed, standing};
 use crate::resolvers::mutation::undone;
 use crate::storage::mutation::Journal;
-use crate::types::argument::{Ask, Order, Refusal, Within, Words};
+use crate::types::argument::{Ask, Order, Refusal, Words};
 use crate::types::kind::{Kind, Kinds};
-use crate::types::mutation::{Content, Entry, Mutation, Part, Undo};
+use crate::types::mutation::{Entry, Mutation, Part, Undo};
+use crate::types::notice::Notices;
 
-const NAME: &str = "name";
-const ID: &str = "id";
-const SEPARATOR: &str = "; ";
 const OR: &str = " or ";
-const NOTHING: &str = "nothing to undo";
-const CONTAINING: &str = "it holds";
-const TAKEN: &str = "The word --cascade deletes them as well";
 
 pub struct Server<'held> {
     pub kinds: &'held Kinds,
     pub client: Client,
     pub journal: Journal,
     pub guild: String,
+    pub beside: PathBuf,
+    pub notices: Notices,
 }
 
 pub(crate) struct Proposal {
@@ -35,7 +35,10 @@ pub(crate) struct Proposal {
     pub(crate) passed: Vec<u64>,
     pub(crate) left: Vec<String>,
     pub(crate) deletes: BTreeMap<String, String>,
+    pub(crate) ends: Option<(String, String)>,
     pub(crate) is_new: bool,
+    pub(crate) notes: Vec<String>,
+    pub(crate) refs: Option<Value>,
 }
 
 impl Proposal {
@@ -45,25 +48,27 @@ impl Proposal {
             passed: Vec::new(),
             left: Vec::new(),
             deletes: BTreeMap::new(),
+            ends: None,
             is_new: false,
+            notes: Vec::new(),
+            refs: None,
         }
     }
 }
 
-type Removal = (Vec<Part>, BTreeMap<String, String>);
-
-fn text(thing: &Thing<'_>, key: &str) -> String {
-    let value = thing.held.get(key).and_then(Value::as_str);
-    value.unwrap_or_default().to_string()
-}
-
 impl<'held> Server<'held> {
-    fn thing(&mut self, noun: &str, id: &str) -> Result<Thing<'held>, Refusal> {
+    pub(crate) fn thing(
+        &mut self,
+        noun: &str,
+        id: &str,
+        place: Option<&str>,
+    ) -> Result<Thing<'held>, Refusal> {
         let kinds = self.kinds;
-        let mut alike = kinds.kinds.iter().filter(|kind| kind.noun == noun);
-        let routes = alike.next().map(|kind| kind.routes.as_str());
-        let routes = routes.ok_or_else(|| Refusal::of(format!("no kind is a {noun}")))?;
-        let thing = read(kinds, &mut self.client, &self.guild, routes, id)?;
+        let mut alike = kinds.rows.iter().filter(|kind| kind.noun == noun);
+        let first = alike.next();
+        let first = first.ok_or_else(|| Refusal::of(format!("no kind is a {noun}")))?;
+        let id = if first.sole { &self.guild } else { id };
+        let thing = read(kinds, &mut self.client, &self.guild, &first.routes, (id, place))?;
         if thing.kind.noun == noun {
             return Ok(thing);
         }
@@ -71,44 +76,25 @@ impl<'held> Server<'held> {
         Err(Refusal::of(format!("{id} is a {name} and no {noun}")))
     }
 
-    fn removal(&mut self, thing: &Thing<'_>, id: &str) -> Result<Mutation, Refusal> {
-        let content = content(&mut self.client, thing, &self.guild, id)?;
-        Ok(delete(self.kinds, thing.kind, &thing.held, content)?)
+    fn edited(
+        &mut self,
+        noun: &str,
+        (id, place): (&str, Option<&str>),
+        words: &Words,
+        at_ms: u64,
+    ) -> Result<Option<Vec<Part>>, Refusal> {
+        let kinds = self.kinds;
+        let Thing { kind, mut held } = self.thing(noun, id, place)?;
+        let words = image::given(&self.client, kinds, kind, words)?;
+        let is_asked = |name: &str| words.contains_key(name);
+        image::former(&self.client, kinds, kind, &mut held, is_asked);
+        Ok(edit(kinds, kind, &held, &words)?.map(|mut mutation| {
+            numbered(kinds, kind, &mut mutation.step, at_ms);
+            opened(kind, mutation, &held)
+        }))
     }
 
-    fn deleted(&mut self, noun: &str, id: &str, within: &Within) -> Result<Removal, Refusal> {
-        let thing = self.thing(noun, id)?;
-        if !thing.kind.kept {
-            let alone = self.removal(&thing, id)?;
-            return Ok((vec![alone.into()], BTreeMap::new()));
-        }
-        let held = content(&mut self.client, &thing, &self.guild, id)?;
-        if held != Content::Empty && !within.is_taken {
-            let lost = delete(self.kinds, thing.kind, &thing.held, held)?.lost;
-            let lost = lost.join(SEPARATOR);
-            return Err(Refusal::of(format!(
-                "{noun} {id} stays: {CONTAINING} {lost}. {TAKEN}"
-            )));
-        }
-        let mut parts: Vec<Part> = Vec::new();
-        let mut deletes = BTreeMap::new();
-        if held != Content::Empty {
-            for inner in inside(self.kinds, &mut self.client, &thing, &self.guild, id)? {
-                let id = text(&inner, ID);
-                parts.push(self.removal(&inner, &id)?.into());
-                deletes.insert(id, text(&inner, NAME));
-            }
-        }
-        let own = delete(self.kinds, thing.kind, &thing.held, Content::Empty)?;
-        parts.push(Part {
-            mutation: own,
-            grounds: (0..parts.len()).collect(),
-            replaces: None,
-        });
-        Ok((parts, deletes))
-    }
-
-    fn placed(&mut self, kind: &Kind, made: &Mutation) -> Result<(), Refusal> {
+    pub(crate) fn placed(&mut self, kind: &Kind, made: &Mutation) -> Result<(), Refusal> {
         if kind.under.is_empty() {
             return Ok(());
         }
@@ -137,7 +123,7 @@ impl<'held> Server<'held> {
         Ok(tie::proposed(kinds, row, is_set, &values, held.as_ref()))
     }
 
-    fn undone(&self, order: &Order, at_ms: u64) -> Result<Proposal, Refusal> {
+    fn undone(&mut self, order: &Order, at_ms: u64) -> Result<Proposal, Refusal> {
         match undone(&self.journal.held()?) {
             Undo::Open(entry) => Ok(Proposal::known(entry)),
             Undo::Next {
@@ -156,12 +142,12 @@ impl<'held> Server<'held> {
                 passed,
                 left,
                 deletes: BTreeMap::new(),
+                ends: None,
                 is_new: true,
+                notes: Vec::new(),
+                refs: None,
             }),
-            Undo::Nothing { passed } if passed.is_empty() => Err(Refusal::of(NOTHING)),
-            Undo::Nothing { passed } => Err(Refusal::of(format!(
-                "{NOTHING}: the changes {passed:?} have no inverse"
-            ))),
+            Undo::Nothing { passed } => self.formerly(order, at_ms, passed),
         }
     }
 
@@ -171,22 +157,28 @@ impl<'held> Server<'held> {
         at_ms: u64,
     ) -> Result<Option<Proposal>, Refusal> {
         let noun = order.noun.as_deref().unwrap_or_default();
+        let place = order.place.as_deref();
         let mut deletes = BTreeMap::new();
+        let (mut left, mut ends) = (Vec::new(), None);
+        let (mut notes, mut refs) = (Vec::new(), None);
         let parts = match &order.ask {
             Ask::Create { kind, fields } => {
                 let found = self.kinds.named(kind);
                 let kind = found.ok_or_else(|| Refusal::of(format!("no kind {kind}")))?;
-                let made = create(self.kinds, kind, fields)?;
+                let words = image::given(&self.client, self.kinds, kind, fields)?;
+                let words = file::named(self.kinds, kind, words)?;
+                let mut made = create(self.kinds, kind, &words)?;
+                numbered(self.kinds, kind, &mut made.step, at_ms);
+                let place = kind.place.as_ref();
+                let place = place.and_then(|key| made.step.fields.get(key)?.as_str());
+                housed(&mut self.client, &self.guild, kind, place)?;
                 self.placed(kind, &made)?;
                 vec![made.into()]
             }
-            Ask::Edit { id, fields } => {
-                let thing = self.thing(noun, id)?;
-                match edit(self.kinds, thing.kind, &thing.held, fields)? {
-                    Some(mutation) => opened(thing.kind, mutation, &thing.held),
-                    None => return Ok(None),
-                }
-            }
+            Ask::Edit { id, fields } => match self.edited(noun, (id, place), fields, at_ms)? {
+                Some(parts) => parts,
+                None => return Ok(None),
+            },
             Ask::Tie {
                 name,
                 is_set,
@@ -196,11 +188,29 @@ impl<'held> Server<'held> {
                 None => return Ok(None),
             },
             Ask::Delete { id, within } => {
-                let (parts, inner) = self.deleted(noun, id, within)?;
+                let (parts, inner) = self.deleted(noun, (id, place), within)?;
                 deletes = inner;
                 parts
             }
-            Ask::List => return Ok(None),
+            Ask::Compare { words } => {
+                let layered = self.layered(order, words, at_ms)?;
+                refs = Some(layered.refs);
+                (deletes, notes) = (layered.compared.deletes, layered.compared.notes);
+                layered.compared.parts
+            }
+            Ask::Ticket { is_open, words } => {
+                let parts = self.ticketed(*is_open, words, at_ms)?;
+                if parts.is_empty() {
+                    return Ok(None);
+                }
+                parts
+            }
+            Ask::Purge { words } => {
+                let swept = self.purged(noun, place.unwrap_or_default(), words, at_ms)?;
+                (left, ends) = (swept.left, swept.ends);
+                swept.parts
+            }
+            Ask::List { .. } | Ask::Read { .. } | Ask::Show => return Ok(None),
             Ask::Undo { .. } => return self.undone(order, at_ms).map(Some),
             Ask::Resume { entry } => {
                 let held = self.journal.entries()?;
@@ -218,9 +228,12 @@ impl<'held> Server<'held> {
                 parts,
             },
             passed: Vec::new(),
-            left: Vec::new(),
+            left,
             deletes,
+            ends,
             is_new: true,
+            notes,
+            refs,
         }))
     }
 }

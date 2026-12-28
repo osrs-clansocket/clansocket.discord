@@ -74,12 +74,28 @@ fn whole(kinds: &Kinds, kind: &Kind, faults: &mut Vec<Fault>) {
     for key in kind.apart.keys().filter(|key| !keys.contains(key)) {
         faults.push(refused(format!("{}: a call for no field {key}", kind.name)));
     }
+    let pictures: BTreeSet<&String> = kinds
+        .fields_of(kind)
+        .filter(|field| field.form == Form::Picture)
+        .filter_map(|field| field.key.as_ref())
+        .collect();
+    for key in kind.images.keys().filter(|key| !pictures.contains(key)) {
+        faults.push(refused(format!("{}: {key} holds no picture", kind.name)));
+    }
     let gathered = kind.gathers.iter().map(|gather| &gather.key);
     for key in gathered.filter(|key| !keys.contains(key)) {
         faults.push(refused(format!(
             "{}: a reading for no field {key}",
             kind.name
         )));
+    }
+    let placed = kind.place.iter().chain(&kind.some);
+    for key in placed.filter(|key| !keys.contains(key)) {
+        faults.push(refused(format!("{}: no field sets {key}", kind.name)));
+    }
+    let words = kind.query.iter().chain(&kind.purge);
+    for row in words.filter(|row| !kinds.fields.contains_key(*row)) {
+        faults.push(refused(format!("{}: no field {row}", kind.name)));
     }
     if kind.ground.is_some() == kind.looks.is_empty() {
         let name = &kind.name;
@@ -110,7 +126,7 @@ pub(crate) fn checked(kinds: Kinds) -> Result<Kinds, Vec<Fault>> {
     }
     let mut names = BTreeSet::new();
     let mut codes = BTreeSet::new();
-    for kind in &kinds.kinds {
+    for kind in &kinds.rows {
         let mut is_free = |code: i64| match kind.under.as_slice() {
             [] => codes.insert((code, None)),
             under => under.iter().all(|place| codes.insert((code, Some(*place)))),

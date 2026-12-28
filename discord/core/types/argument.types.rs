@@ -6,6 +6,7 @@ use crate::types::fault::Fault;
 
 const SEPARATOR: &str = "; ";
 const REFUSED: &str = "E_RUNTIME";
+pub(crate) const PARTED: &str = "E_PART";
 
 pub type Words = BTreeMap<String, String>;
 
@@ -34,7 +35,23 @@ pub enum Ask {
         is_set: bool,
         fields: Words,
     },
-    List,
+    Ticket {
+        is_open: bool,
+        words: Words,
+    },
+    Read {
+        words: Words,
+    },
+    Compare {
+        words: Words,
+    },
+    List {
+        words: Words,
+    },
+    Purge {
+        words: Words,
+    },
+    Show,
     Undo {
         entry: Option<u64>,
     },
@@ -48,6 +65,7 @@ pub struct Order {
     pub name: String,
     pub noun: Option<String>,
     pub ask: Ask,
+    pub place: Option<String>,
     pub applies: Option<bool>,
     pub reason: Option<String>,
     pub guild: Option<String>,
@@ -68,6 +86,14 @@ impl Refusal {
             code: REFUSED,
             message: message.into(),
             data: None,
+        }
+    }
+
+    pub(crate) fn parted(message: String, data: Value) -> Self {
+        Self {
+            code: PARTED,
+            message,
+            data: Some(data),
         }
     }
 }

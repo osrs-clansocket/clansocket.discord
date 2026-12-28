@@ -1,14 +1,12 @@
 # The Discord tool of ClanSocket
 
-A command line that manages one Discord server through a bot. A person or an AI assistant states a change, and the tool makes it through `discord.js` 14.
+A command line that manages one Discord server through a bot. A person or an AI assistant states a change, and the tool makes it.
 
-1. **A preview first.** A verb that changes the server prints its plan. Nothing changes until `--apply`.
-2. **A journal with undo.** Each applied change is written to `mutations.<guild>.jsonl` with its opposite. `csdiscord undo` shows the newest one, and `csdiscord undo --entry <ts> --apply` takes it back.
-3. **An audit post.** Each applied change posts an embed to the audit channel, in the brand's colours.
+1. **A preview first.** A command that changes the server prints its plan. Nothing changes until `--apply`.
+2. **A journal with undo.** Each applied change is written down with its inverse. `csdiscord undo` shows the newest one, and `csdiscord undo --entry <entry> --apply` takes it back.
+3. **An audit post.** Each applied change is told in the audit channel, in the brand's colours.
 
-One bot serves one server per bridge. Several servers share a working folder through `--guild <id>`, as every state file names its server.
-
-What a verb declares, how a call runs and what the journal holds are `documents/contracts/discord.contract.md`. What Discord allows a bot and how a session works with a person are `documents/contexts/discord.context.md`.
+What a command declares, how a call runs and what the journal holds are `documents/contracts/discord.contract.md`. What Discord allows a bot and how a session works with a person are `documents/contexts/discord.context.md`.
 
 ## Start
 
@@ -22,71 +20,64 @@ DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 ```
 
 
-| Command                    | Does                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `csdiscord <verb> [flags]` | runs one verb. `csdiscord --json-tree --pretty` lists every verb                                               |
-| `cslisten`                 | keeps a bot process open. It holds no handler and answers no button                                            |
-| `csinspect [flags]`        | serves a local page of the journal and the refs, updated as they change. It equals `csdiscord inspector:serve` |
+| Label | Does |
+|---|---|
+| `csdiscord` | runs one command |
+| `csinspect` | serves the journal and the kept ids as a page on this machine. It equals `csdiscord inspector:serve` |
 
-## What a verb can do
+## What a command can do
 
-| Family             | Example                                                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| server layout      | "Set up categories for Updates, Support and Community": the layout is written to `guild.declaration.json` and applied |
-| one change         | "Create #releases under Updates", "Give the developer role to user 12345"                                             |
-| tickets            | "Open a private ticket for user X", "Close ticket thread Z"                                                           |
-| threads and forums | "Add a feature tag to #suggestions", "Pin this thread"                                                                |
-| messages           | "Fix the typo in the welcome embed", "Delete the last 50 messages in #spam"                                           |
-| webhooks           | "Create a webhook in #git-activity", "Rename this webhook and keep its address"                                       |
-| audit              | "Audit the server for stale rights, orphan webhooks and drift from the configuration"                                 |
-| presets            | "Snapshot the server to preset-A.json", "Swap to preset-B.json"                                                       |
-| brand              | "Use this palette, footer and author on audit posts"                                                                  |
+| Family | Example |
+|---|---|
+| server layout | "Set up categories for Updates, Support and Community": the layout is written to `guild.declaration.json` and applied |
+| one change | "Create #releases under Updates", "Give the developer role to user 12345" |
+| tickets | "Open a private ticket for user X", "Close ticket thread Z" |
+| threads and forums | "Add a feature tag to #suggestions", "Pin this thread" |
+| messages | "Fix the typo in the welcome embed", "Delete the last 50 messages in #spam" |
+| webhooks | "Create a webhook in #git-activity", "Rename this webhook and keep its address" |
+| audit | "Audit the server for stale rights, orphan webhooks and drift from the configuration" |
+| presets | "Snapshot the server to preset-A.json", "Swap to preset-B.json" |
+| brand | "Use this palette, footer and author on audit posts" |
 
-The verbs Discord allows that the tool lacks are listed in `documents/work/discord-server.ongoing.work.md`.
-
-A configuration is applied in this order: the configuration is validated, the server's state is read, the difference is computed against the refs, and each section's verbs run plan then apply. The refs are written after success, and a summary is posted to the audit channel.
+What Discord allows and the tool lacks is listed in `documents/work/discord-server.ongoing.work.md`.
 
 ## Command line
 
 ```text
-csdiscord <verb> [--flag value ...]
-csdiscord <verb> --help
+csdiscord <command> [--flag value ...]
+csdiscord <command> --help
 csdiscord --help
 csdiscord --json-tree
 ```
 
-A flag wins over its environment variable, and the variable wins over the default. The `.env` of the working folder is loaded.
+| Flag | Effect |
+|---|---|
+| `--apply` | makes the change |
+| `--dry` | shows the change alone, under the posture `yolo` as well |
+| `--guild <id>` | names the server in place of `DISCORD_GUILD_ID` |
+| `--reason <text>` | stores the text in the journal, in Discord's audit log and in the audit post |
+| `--pretty` | prints the answer on several lines |
+| `@file:<path>` as a value | the value is read from the file |
 
-| Flag                                         | Effect                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------ |
-| `--pretty`                                   | indents the output                                                 |
-| `--apply`                                    | applies a changing verb                                            |
-| `--dry`                                      | previews under the posture `yolo`                                  |
-| `--token`, `--guild`, `--owner`, `--posture` | override the environment                                           |
-| `--reason <text>`                            | stores the text in the journal entry and adds it to the audit post |
-| `@file:<path>` as a value                    | the value is read from the file, for text over several lines       |
+| Setting | Default | Meaning |
+|---|---|---|
+| `DISCORD_BOT_TOKEN` | required | the bot's token. It has no flag, as a command line can be read by other programs |
+| `DISCORD_GUILD_ID` | `--guild` | the server's id |
+| `DISCORD_AUDIT_CHANNEL_ID` | none | the channel of the audit posts |
+| `DESTRUCTIVE_POSTURE` | `strict` | `strict` needs `--apply`, and `yolo` applies unless `--dry` |
+| `BRAND_CONFIG_PATH` | found | a JSON file with a `brand` block. Without it, the working folder's `guild.declaration.json`, `core/declarations/guild.declaration.json` or `brand.json` is read |
 
-| Variable                   | Flag        | Default  | Meaning                                                                                                                                                         |
-| -------------------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DISCORD_BOT_TOKEN`        | `--token`   | required | the bot's token                                                                                                                                                 |
-| `DISCORD_GUILD_ID`         | `--guild`   | required | the server's id                                                                                                                                                 |
-| `DISCORD_OWNER_USER_ID`    | `--owner`   | none     | the operator's user id                                                                                                                                          |
-| `DISCORD_AUDIT_CHANNEL_ID` | none        | none     | the channel of the audit posts                                                                                                                                  |
-| `DESTRUCTIVE_POSTURE`      | `--posture` | `strict` | `strict` needs `--apply`, and `yolo` applies unless `--dry`                                                                                                     |
-| `BRIDGE_LOG_LEVEL`         | none        | `info`   | the level of diagnostics on stderr                                                                                                                              |
-| `BRAND_CONFIG_PATH`        | none        | found    | a JSON file with a `brand` block. Without it, the working folder's `guild.declaration.json`, `core/declarations/guild.declaration.json` or `brand.json` is read |
-
-Every answer is one JSON line on stdout. Diagnostics go to stderr.
+An answer is one JSON row on the standard output. A refusal is one on the error output.
 
 ```json
 {"ok":true,"data":{"dryRun":true,"plan":{}}}
-{"ok":true,"data":{"dryRun":false,"plan":{},"result":{},"journaled":"<time>","audit":{"posted":true}}}
+{"ok":true,"data":{"dryRun":false,"plan":{},"result":{"entry":0,"ids":[],"open":[],"audit":{"posted":true}}}}
 {"ok":false,"code":"E_RUNTIME","message":"..."}
 ```
 
-The failure codes are `E_ARGS`, `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE` and `E_RUNTIME`.
+The codes are `E_ARGS`, `E_CONFIG`, `E_RUNTIME` and `E_PART`. A refusal ends with exit 2. `E_PART` ends with exit 3: a part of the work is done and a part is open. `csdiscord resume --entry <entry> --apply` finishes the open calls of a change.
 
-`message:purge` and `channel:clean` cannot be undone. Under the posture `strict` their `--apply` needs what the preview prints. `message:purge` takes `deletes` as `--deletes`, and deletes no message outside that list. `channel:clean` takes `newestId` as `--newest`, and messages posted later stay. A layout that deletes channels, roles or webhooks also takes the preview's `deletes` as `--deletes`, and so does `category:delete` with `--cascade`. A category that a preset lacks stays, with an error, while it still holds a channel.
+A deletion that cannot be undone needs what its preview prints. `message:purge` takes `--oldest` and `--newest`. A command that lists `deletes` takes that list as `--deletes`.
 
 ## Bot setup
 
@@ -95,36 +86,38 @@ The failure codes are `E_ARGS`, `E_CONFIG`, `E_UNKNOWN_COMMAND`, `E_VERB_SHAPE` 
 3. Under OAuth2, URL Generator, choose the scope `bot` and its rights. `Administrator` is the shortest path for setup work.
 4. Open the URL and invite the bot to the server.
 5. With developer mode on in the Discord client, copy the server's id.
-6. Write `.env` and run `csdiscord guild:info --pretty`.
 
 ## State files
 
-| File                      | Holds                                        |
-| ------------------------- | -------------------------------------------- |
-| `.csd-refs.<guild>.json`  | each configuration `ref` with its Discord id |
-| `mutations.<guild>.jsonl` | the journal                                  |
+| File | Holds |
+|---|---|
+| `.csd-refs.<server>.json` | each `ref` of the server file with its Discord id |
+| `journal/<server>/` | the journal and the record of each change's calls |
+| `mutations.<server>.jsonl` | the journal of the former tool, which `undo` and the page still read |
 
-A server per folder, each with its own `.env`, keeps its state apart. A shared folder with `--guild <id>` on each call keeps it apart too.
+Several servers can share a working folder, as every state file names its server.
 
-The refs make a rename an edit in place. A renamed channel, role or webhook keeps its id, its messages, its members and its address. On the first run the refs are seeded by name from the live server. A preset swap rests on them.
+The kept ids make a rename an edit in place. A renamed channel, role or webhook keeps its id, its messages, its members and its address. On the first run the things of the server are found by their names. A preset swap rests on the kept ids.
 
 ## Presets and patches
 
-| Mode     | Verb                                       | Effect                                                                                                                            |
-| -------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| none     | `csdiscord apply`                          | brings the server to the configuration and deletes nothing it lacks                                                               |
-| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy`                                                |
-| `patch`  | `csdiscord patch`                          | creates, updates, and deletes what `delete` names. Every `ref` resolves through the refs or carries `_new: true`, or nothing runs |
+| Mode | Command | Effect |
+|---|---|---|
+| none | `csdiscord apply` | brings the server to the file and deletes nothing it lacks |
+| `preset` | `csdiscord preset:swap --allowDestructive` | brings the server to the preset and deletes what the preset lacks, by its `policy` |
+| `patch` | `csdiscord patch` | creates, updates, and deletes what `delete` names. Every `ref` is known already or carries `_new: true`, or nothing runs |
 
-`csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection. A section Discord refuses is left out and named under `unread` with its reason. `audit:run` skips the checks over such a section and names it.
+Each of the three takes `--config <path>`.
+
+`csdiscord state:snapshot --out <file>` writes the live server as a preset. `csdiscord state:extract --out <file> --sections all` writes every section for inspection. A section Discord refuses is named under `unread` with its reason. `audit:run` names each check that did not run. `audit:run --post` shows the notice for the audit channel, and `--apply` sends it.
 
 ## Rights
 
-A verb takes rights by name, separated by commas: `csdiscord role:create --name Mod --perms ManageMessages,KickMembers --apply`. The names are those of `PermissionsBitField.Flags` in `discord.js`.
+A command takes rights by name, separated by commas: `csdiscord role:create --name Mod --perms ManageMessages,KickMembers --apply`. `csdiscord role:create --help` lists the names.
 
-`channel:create` and `category:create` take the flag `--rights`, a JSON list of overwrites: `[{"targetId":"67890","targetType":"role","allowBits":"","denyBits":"ViewChannel"}]`. `targetType` is `role` or `member`. A new channel holds the rights of its category as well, and its own overwrite counts where both name one target.
+`channel:create` and `category:create` take the flag `--rights`, a JSON list: `[{"targetId":"67890","targetType":"role","allowBits":"","denyBits":"ViewChannel"}]`. `targetType` is `role` or `member`. A new channel holds the rights of its category as well, and its own entry counts where both name one target.
 
-`role:create` takes `--overwrites`, a JSON list with `channelId`, `allowBits` and `denyBits`. The role is created first. Its position and its overwrites follow, one call each, and the result lists each one the server refused under `missed`.
+`role:create` takes `--overwrites`, a JSON list with `channelId`, `allowBits` and `denyBits`. The role is created first. Its position and its rights in channels follow, one call each.
 
 ## Brand
 

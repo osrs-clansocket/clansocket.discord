@@ -25,6 +25,8 @@ serde_json.workspace = true
 durability = { path = "../crates/durability" }
 execution = { path = "../crates/execution" }
 invocation = { path = "../crates/invocation" }
+signal-hook.workspace = true
+tiny_http.workspace = true
 ureq.workspace = true
 
 [build-dependencies]
@@ -32,7 +34,6 @@ bootstrap = { path = "../crates/bootstrap" }
 
 [dev-dependencies]
 bootstrap = { path = "../crates/bootstrap" }
-tiny_http.workspace = true
 
 [lints]
 workspace = true

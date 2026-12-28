@@ -8,6 +8,7 @@ use crate::resolvers::kind::declared;
 use crate::storage::mutation::Journal;
 use crate::tests::request_planted::{Answer, Failure, TOKEN, planted};
 use crate::types::argument::Refusal;
+use crate::types::notice::Notices;
 
 const GUILD: &str = "100000000000000001";
 const ID: &str = "100000000000000101";
@@ -40,6 +41,8 @@ pub(crate) fn told(
         client: Client::at(&address, TOKEN),
         journal: Journal::open(scratch.root(), GUILD)?,
         guild: GUILD.to_string(),
+        beside: scratch.root().to_path_buf(),
+        notices: Notices::default(),
     };
     let answer = server.answer(&order, at_ms, false);
     let heard = heard.join().map_err(|_| "the planted service ended")?;

@@ -17,6 +17,7 @@ use crate::types::request::{Reply, Request};
 use crate::types::tie::Tie;
 
 const ID: &str = "id";
+const NAME: &str = "name";
 const UNNAMED: &str = "the answer names no id";
 const UNPLANNED: &str = "the change has no such call";
 
@@ -50,6 +51,15 @@ impl Asked<'_> {
         let held = self.step.id.as_deref().or_else(|| change.answer(&thing));
         held.unwrap_or_default().to_string()
     }
+}
+
+fn routes_by<'held>(asked: &Asked<'_>, kinds: &'held Kinds) -> &'held str {
+    let routes = match asked.what {
+        What::Kind(kind) => kinds.routes.get(&kind.routes),
+        What::Tie(_) => None,
+    };
+    let by = routes.and_then(|routes| routes.by.as_deref());
+    by.unwrap_or(NAME)
 }
 
 impl<'held> Calls<'held> {
@@ -94,11 +104,12 @@ impl<'held> Calls<'held> {
             return Reading::Unknown;
         };
         let step = &asked.step;
+        let by = routes_by(asked, self.kinds);
         let parts = 0..self.entry.parts.len();
         let known: BTreeSet<String> = parts
             .filter_map(|at| change.answer(&thing_of(at)).map(ToString::to_string))
             .collect();
-        let mut found = made_since(things, step, self.entry.at_ms);
+        let mut found = made_since(things, step, self.entry.at_ms, by);
         found.retain(|id| !known.contains(id));
         match found.as_slice() {
             [] => Reading::Absent,

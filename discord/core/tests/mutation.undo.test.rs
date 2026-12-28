@@ -25,6 +25,7 @@ fn part(step: Step, inverse: Option<Step>, grounds: &[usize]) -> Part {
         },
         grounds: grounds.to_vec(),
         replaces: None,
+        names: None,
     }
 }
 

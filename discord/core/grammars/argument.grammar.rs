@@ -1,27 +1,20 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use invocation::{Command, Flag, Group, Kind as Takes, Limit, Values, read_arguments};
 
-use crate::converters::field::is_digits;
+use crate::converters::identity::is_digits;
+use crate::resolvers::instruction::{
+    ALONE, CREATE, DELETE, EDIT, JOINER, LIST, PURGE, RESUME, SHOW, UNDO, acts, fields_of, named_of, names, of_noun,
+    Bound, bound_of, rows_of, tie_of,
+};
 use crate::types::argument::{Ask, Order, Within, Words};
-use crate::types::field::{Field, Form, Moment};
-use crate::types::kind::{Kind, Kinds};
+use crate::types::field::{Field, Form};
+use crate::types::kind::Kinds;
 use crate::types::tie::Tie;
 
-const SERVER: &str = "{guild}";
-const PLACE: char = '{';
-const JOINER: char = ':';
-const CREATE: &str = "create";
-const EDIT: &str = "edit";
-const DELETE: &str = "delete";
-const LIST: &str = "list";
 const CASCADE: &str = "cascade";
 const DELETES: &str = "deletes";
 const COMMA: char = ',';
-const ACTS: [&str; 4] = [CREATE, EDIT, DELETE, LIST];
-const UNDO: &str = "undo";
-const RESUME: &str = "resume";
-const ALONE: [&str; 2] = [UNDO, RESUME];
 const ID: &str = "id";
 const TYPE: &str = "type";
 const ENTRY: &str = "entry";
@@ -30,6 +23,7 @@ const DRY: &str = "dry";
 const REASON: &str = "reason";
 const GUILD: &str = "guild";
 const PRETTY: &str = "pretty";
+const PLACED: [&str; 4] = [EDIT, DELETE, LIST, PURGE];
 
 const DIGITS: Takes<'static> = Takes::Form {
     admits: is_digits,
@@ -57,65 +51,6 @@ const fn flag<'held>(name: &'held str, kind: Takes<'held>, required: bool) -> Fl
         kind,
         required,
     }
-}
-
-fn of_noun<'held>(kinds: &'held Kinds, noun: &str) -> Vec<&'held Kind> {
-    let kinds = kinds.kinds.iter();
-    kinds.filter(|kind| kind.noun == noun).collect()
-}
-
-fn is_listed(kinds: &Kinds, noun: &str) -> bool {
-    let mut alike = of_noun(kinds, noun).into_iter();
-    let routes = alike.next().and_then(|kind| kinds.routes.get(&kind.routes));
-    routes.is_some_and(|routes| !routes.listed().replace(SERVER, "").contains(PLACE))
-}
-
-#[must_use]
-pub fn names(kinds: &Kinds) -> Vec<String> {
-    let mut seen = BTreeSet::new();
-    let nouns = kinds.kinds.iter().map(|kind| &kind.noun);
-    let nouns = nouns.filter(|noun| seen.insert(*noun));
-    let acts = nouns.flat_map(|noun| {
-        let is_listed = is_listed(kinds, noun);
-        let acts = ACTS.into_iter();
-        let acts = acts.filter(move |act| *act != LIST || is_listed);
-        acts.map(move |act| format!("{noun}{JOINER}{act}"))
-    });
-    let ties = kinds.ties.iter();
-    let ties = ties.flat_map(|tie| [tie.set.clone(), tie.clear.clone()]);
-    acts.chain(ties)
-        .chain(ALONE.map(ToString::to_string))
-        .collect()
-}
-
-fn fields_of<'held>(
-    kinds: &'held Kinds,
-    alike: &[&'held Kind],
-    act: &str,
-) -> BTreeMap<&'held str, &'held Field> {
-    let fields = alike.iter().flat_map(|kind| kinds.fields_of(kind));
-    let settable = fields.filter(|field| match act {
-        CREATE => field.at != Moment::Edit,
-        EDIT => field.at != Moment::Creation,
-        _ => false,
-    });
-    settable.map(|field| (field.name.as_str(), field)).collect()
-}
-
-fn tie_of<'held>(kinds: &'held Kinds, name: &str) -> Option<(&'held Tie, bool)> {
-    let mut ties = kinds.ties.iter();
-    let tie = ties.find(|tie| tie.set == name || tie.clear == name)?;
-    Some((tie, tie.set == name))
-}
-
-fn rows_of<'held>(
-    kinds: &'held Kinds,
-    tie: &'held Tie,
-    is_set: bool,
-) -> BTreeMap<&'held str, &'held Field> {
-    let body = if is_set { tie.fields.as_slice() } else { &[] };
-    let rows = kinds.rows(&tie.places).chain(kinds.rows(body));
-    rows.map(|field| (field.name.as_str(), field)).collect()
 }
 
 fn taken(field: &Field) -> Takes<'static> {
@@ -163,7 +98,9 @@ fn asked(act: &str, only: Option<&str>, values: &Values<'_>, fields: Words) -> A
             id,
             within: within(values),
         },
-        LIST => Ask::List,
+        LIST => Ask::List { words: fields },
+        PURGE => Ask::Purge { words: fields },
+        SHOW => Ask::Show,
         _ => {
             let entry = values.number(ENTRY);
             match entry.and_then(|entry| u64::try_from(entry).ok()) {
@@ -174,38 +111,61 @@ fn asked(act: &str, only: Option<&str>, values: &Values<'_>, fields: Words) -> A
     }
 }
 
-pub fn read(kinds: &Kinds, given: &[String]) -> Result<Order, Vec<String>> {
-    let unknown = |name: &str| {
-        let known = names(kinds).join(", ");
-        vec![format!("{name}: no command. The commands: {known}")]
-    };
-    let (name, rest) = given.split_first().ok_or_else(|| unknown("(nothing)"))?;
-    let (noun, act) = name.split_once(JOINER).unwrap_or(("", name));
+type Names = Vec<String>;
+
+pub(crate) struct Shape<'held> {
+    pub(crate) flags: Vec<Flag<'held>>,
+    pub(crate) fields: BTreeMap<&'held str, &'held Field>,
+    pub(crate) types: Vec<&'held str>,
+    pub(crate) place: Option<&'held Field>,
+    pub(crate) changes: bool,
+    pub(crate) needed: Names,
+    only: Option<&'held str>,
+    either: Vec<&'held str>,
+    tie: Option<(&'held Tie, bool)>,
+    bound: Option<Bound>,
+}
+
+fn parted(name: &str) -> (&str, &str) {
+    name.split_once(JOINER).unwrap_or(("", name))
+}
+
+pub(crate) fn shape_of<'held>(kinds: &'held Kinds, name: &str) -> Option<Shape<'held>> {
+    let (noun, act) = parted(name);
     let alike = of_noun(kinds, noun);
     let is_known = if noun.is_empty() {
         ALONE.contains(&act)
     } else {
-        !alike.is_empty()
-            && (ACTS.contains(&act) && act != LIST || act == LIST && is_listed(kinds, noun))
+        acts(kinds, noun).contains(&act)
     };
     let tie = tie_of(kinds, name);
-    if !is_known && tie.is_none() {
-        return Err(unknown(name));
+    let bound = bound_of(kinds, name);
+    if !is_known && tie.is_none() && bound.is_none() {
+        return None;
     }
-    let fields = match tie {
-        Some((tie, is_set)) => rows_of(kinds, tie, is_set),
-        None => fields_of(kinds, &alike, act),
+    let fields = match (tie, bound) {
+        (Some((tie, is_set)), _) => rows_of(kinds, tie, is_set),
+        (None, Some((rows, _))) => named_of(kinds.rows(rows)),
+        (None, None) => fields_of(kinds, &alike, act),
     };
+    let is_bound = tie.is_some() || bound.is_some();
     let labels: Vec<&str> = alike.iter().map(|kind| kind.name.as_str()).collect();
+    let is_sole = alike.iter().any(|kind| kind.sole);
+    let either: Vec<&str> = alike
+        .iter()
+        .flat_map(|kind| kind.either.iter().map(String::as_str))
+        .collect();
+    let mut places = alike.iter().filter_map(|kind| kinds.place_of(kind));
+    let place = places.next().filter(|_| PLACED.contains(&act));
     let mut flags = SHARED.to_vec();
+    flags.extend(place.map(|field| flag(&field.name, DIGITS, true)));
     flags.extend(
         fields
             .values()
-            .map(|row| flag(&row.name, taken(row), tie.is_some() && row.required)),
+            .map(|row| flag(&row.name, taken(row), is_bound && row.required)),
     );
     match act {
-        CREATE if labels.len() > 1 => flags.push(flag(TYPE, Takes::Choice(&labels), true)),
-        EDIT | DELETE => flags.push(flag(ID, DIGITS, true)),
+        EDIT | DELETE if !is_sole => flags.push(flag(ID, DIGITS, true)),
         UNDO | RESUME => flags.push(flag(
             ENTRY,
             Takes::Number {
@@ -220,30 +180,82 @@ pub fn read(kinds: &Kinds, given: &[String]) -> Result<Order, Vec<String>> {
         flags.push(flag(CASCADE, Takes::Switch, false));
         flags.push(flag(DELETES, IDS, false));
     }
+    let bound = bound.map(|(_, bound)| bound);
+    let only = labels.first().copied();
+    let is_typed = act == CREATE && labels.len() > 1;
+    let is_needed = |name: &str| {
+        let mut alike = alike.iter();
+        alike.all(|kind| {
+            let mut own = kinds.fields_of(kind);
+            own.any(|field| field.name == name && field.required)
+        })
+    };
+    let needed = fields.keys().filter(|name| act == CREATE && is_needed(name));
+    let needed: Names = needed.map(ToString::to_string).collect();
+    Some(Shape {
+        flags,
+        fields,
+        types: if is_typed { labels } else { Vec::new() },
+        place,
+        changes: !matches!(act, LIST | SHOW) && bound != Some(Bound::Reading),
+        needed,
+        only,
+        either,
+        tie,
+        bound,
+    })
+}
+
+pub fn read(kinds: &Kinds, given: &[String]) -> Result<Order, Vec<String>> {
+    let unknown = |name: &str| {
+        let known = names(kinds).join(", ");
+        vec![format!("{name}: no command. The commands: {known}")]
+    };
+    let (name, rest) = given.split_first().ok_or_else(|| unknown("(nothing)"))?;
+    let (noun, act) = parted(name);
+    let shape = shape_of(kinds, name).ok_or_else(|| unknown(name))?;
+    let mut flags = shape.flags.clone();
+    if !shape.types.is_empty() {
+        flags.push(flag(TYPE, Takes::Choice(&shape.types), true));
+    }
+    let mut groups = vec![Group {
+        flags: &[APPLY, DRY],
+        limit: Limit::Most,
+    }];
+    if act == LIST && !shape.either.is_empty() {
+        groups.push(Group {
+            flags: &shape.either,
+            limit: Limit::Most,
+        });
+    }
     let command = Command {
         operands: &[],
         flags: &flags,
-        groups: &[Group {
-            flags: &[APPLY, DRY],
-            limit: Limit::Most,
-        }],
+        groups: &groups,
     };
     let values = read_arguments(&command, rest)
         .map_err(|faults| faults.iter().map(ToString::to_string).collect::<Vec<_>>())?;
-    let fields = words(&values, &fields);
-    let ask = match tie {
-        Some((tie, is_set)) => Ask::Tie {
+    let fields = words(&values, &shape.fields);
+    let ask = match (shape.tie, shape.bound) {
+        (Some((tie, is_set)), _) => Ask::Tie {
             name: tie.name.clone(),
             is_set,
             fields,
         },
-        None => asked(act, labels.first().copied(), &values, fields),
+        (None, Some(Bound::Ticket(is_open))) => Ask::Ticket {
+            is_open,
+            words: fields,
+        },
+        (None, Some(Bound::Reading)) => Ask::Read { words: fields },
+        (None, Some(Bound::Layout)) => Ask::Compare { words: fields },
+        (None, None) => asked(act, shape.only, &values, fields),
     };
     let switched = |name| values.switch(name);
     Ok(Order {
         name: name.clone(),
         noun: (!noun.is_empty()).then(|| noun.to_string()),
         ask,
+        place: shape.place.and_then(|field| text(&values, &field.name)),
         applies: switched(APPLY).or_else(|| switched(DRY).map(|is_dry| !is_dry)),
         reason: text(&values, REASON),
         guild: text(&values, GUILD),

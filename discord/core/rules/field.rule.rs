@@ -11,7 +11,9 @@ fn part(fields: &[Field], held: &Map<String, Value>) -> Map<String, Value> {
                     kept.insert(key.clone(), reduced(form, value));
                 }
             }
-            (None, Form::Record { fields, .. }) => kept.append(&mut part(fields, held)),
+            (None, Form::Record { fields, .. }) => {
+                kept.append(&mut part(fields, &field.spread(held)));
+            }
             (None, _) => {}
         }
     }
@@ -65,7 +67,9 @@ fn holds(records: &Value, key: &str, id: &Value) -> bool {
 
 pub(crate) fn restored(form: &Form, former: Value, standing: &Value) -> Value {
     let Form::Records {
-        takes: Some(key), ..
+        takes: Some(key),
+        makes: false,
+        ..
     } = form
     else {
         return former;

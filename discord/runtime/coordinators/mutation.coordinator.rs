@@ -2,17 +2,24 @@ use execution::{Change, Standing};
 use serde_json::{Map, Value, json};
 
 use crate::builders::effect::thing_of;
+use crate::builders::notice::changed;
+use crate::converters::image::told;
 use crate::converters::kind::shown;
 use crate::orchestrators::mutation::apply;
-use crate::readers::kind::{list, read};
+use crate::readers::guild::{facts, list};
+use crate::readers::kind::read;
 use crate::resolvers::argument::{Proposal, Server};
+use crate::storage::reference::{follow, keep};
 use crate::types::argument::{Ask, Order, Refusal};
 use crate::types::mutation::{Act, Entry};
+use crate::writers::notice::posted;
 
-const PARTED: &str = "E_PART";
 const UNREAD: &str = "unread";
 const COMMA: &str = ",";
+const DELETES: &str = "deletes";
 const UNPREVIEWED: &str = "the preview names another change. Its --entry is";
+const BORDERS: [&str; 2] = ["oldest", "newest"];
+const UNBOUND: &str = "the deletion has no undo. Its preview names";
 const UNNAMED: &str = "--deletes leaves out";
 const UNFINISHED: &str = "calls of the change are open. The command resume takes its --entry";
 
@@ -29,7 +36,13 @@ impl Server<'_> {
         if step.act != Act::Create || kind.shows.is_empty() {
             return Map::new();
         }
-        let thing = read(kinds, &mut self.client, &self.guild, &kind.routes, id);
+        let thing = read(
+            kinds,
+            &mut self.client,
+            &self.guild,
+            &kind.routes,
+            (id, None),
+        );
         let held = match thing {
             Ok(thing) => thing.held,
             Err(fault) => return Map::from_iter([(UNREAD.to_string(), json!(fault.to_string()))]),
@@ -39,23 +52,52 @@ impl Server<'_> {
     }
 
     pub fn answer(&mut self, order: &Order, at_ms: u64, is_free: bool) -> Result<Value, Refusal> {
-        if let (Ask::List, Some(noun)) = (&order.ask, &order.noun) {
-            let things = list(self.kinds, &mut self.client, &self.guild, noun)?;
-            let rows = things
-                .iter()
-                .map(|thing| shown(self.kinds, thing.kind, &thing.held));
-            return Ok(rows.collect());
+        if let (Ask::List { words }, Some(noun)) = (&order.ask, &order.noun) {
+            let of = (noun.as_str(), order.place.as_deref(), words);
+            let listed = list(self.kinds, &mut self.client, &self.guild, of)?;
+            let things = listed.things.iter();
+            let rows = things.map(|thing| shown(self.kinds, thing.kind, &thing.held));
+            let rows: Value = rows.collect();
+            if listed.is_whole {
+                let (unread, more) = (listed.unread, listed.more);
+                return Ok(json!({"rows": rows, UNREAD: unread, "more": more}));
+            }
+            return Ok(rows);
+        }
+        if let Ask::Compare { words } = &order.ask
+            && let Some(checked) = self.only_checked(order, words)?
+        {
+            return Ok(checked);
+        }
+        if let Ask::Read { words } = &order.ask {
+            return self.read(order, words, at_ms, order.applies.unwrap_or(is_free));
+        }
+        if let (Ask::Show, Some(noun)) = (&order.ask, &order.noun) {
+            let thing = self.thing(noun, "", None)?;
+            let mut row = shown(self.kinds, thing.kind, &thing.held);
+            if let Some(row) = row.as_object_mut() {
+                row.extend(facts(&mut self.client, &thing, &self.guild)?);
+            }
+            return Ok(row);
         }
         let Some(proposal) = self.proposed(order, at_ms)? else {
             return Ok(json!({"dryRun": order.applies != Some(true), "changed": false}));
         };
         let entry = &proposal.entry;
         let plan = planned(&proposal);
+        if entry.parts.is_empty() {
+            return Ok(
+                json!({"dryRun": order.applies != Some(true), "changed": false, "plan": plan}),
+            );
+        }
         if !order.applies.unwrap_or(is_free) {
             return Ok(json!({"dryRun": true, "plan": plan}));
         }
         if !is_free {
             previewed(order, &proposal)?;
+        }
+        if let Some(refs) = &proposal.refs {
+            keep(&self.beside, &self.guild, refs)?;
         }
         let change = apply(
             self.kinds,
@@ -64,12 +106,15 @@ impl Server<'_> {
             &self.guild,
             entry,
         )?;
+        follow((&self.beside, &self.guild), entry, &change)?;
         let parts = 0..entry.parts.len();
         let ids: Vec<Option<String>> = parts
             .map(|at| change.answer(&thing_of(at)).map(ToString::to_string))
             .collect();
         let open = open(&change);
-        let mut result = json!({"entry": entry.at_ms, "ids": ids, "open": open});
+        let notice = changed(self.kinds, entry, (&ids, &open), &self.notices.brand);
+        let audit = posted(&mut self.client, &self.notices, &notice);
+        let mut result = json!({"entry": entry.at_ms, "ids": ids, "open": open, "audit": audit});
         if let ([Some(id)], Some(result)) = (ids.as_slice(), result.as_object_mut()) {
             result.insert("id".to_string(), json!(id));
             result.extend(self.shown(entry, id));
@@ -78,10 +123,11 @@ impl Server<'_> {
         if open.is_empty() {
             return Ok(data);
         }
-        let mut refusal = Refusal::of(format!("{} {UNFINISHED} {}", open.len(), entry.at_ms));
+        let message = format!("{} {UNFINISHED} {}", open.len(), entry.at_ms);
         if open.len() < change.plan.effects.len() {
-            refusal.code = PARTED;
+            return Err(Refusal::parted(message, data));
         }
+        let mut refusal = Refusal::of(message);
         refusal.data = Some(data);
         Err(refusal)
     }
@@ -93,12 +139,23 @@ fn previewed(order: &Order, proposal: &Proposal) -> Result<(), Refusal> {
     {
         return Err(Refusal::of(format!("{UNPREVIEWED} {undoes}")));
     }
-    let named = match &order.ask {
-        Ask::Delete { within, .. } => within.named.as_slice(),
-        _ => &[],
+    let named: Vec<&str> = match &order.ask {
+        Ask::Delete { within, .. } => within.named.iter().map(String::as_str).collect(),
+        Ask::Compare { words } => {
+            let word = words.get(DELETES).map_or("", String::as_str);
+            word.split(COMMA).map(str::trim).collect()
+        }
+        _ => Vec::new(),
     };
+    if let (Ask::Purge { words }, Some((oldest, newest))) = (&order.ask, &proposal.ends)
+        && !BORDERS.iter().all(|word| words.contains_key(*word))
+    {
+        return Err(Refusal::of(format!(
+            "{UNBOUND} --oldest {oldest} --newest {newest}"
+        )));
+    }
     let left = proposal.deletes.iter();
-    let left = left.filter(|(id, _)| !named.contains(id));
+    let left = left.filter(|(id, _)| !named.contains(&id.as_str()));
     let left: Vec<String> = left.map(|(id, name)| format!("{name} ({id})")).collect();
     if left.is_empty() {
         return Ok(());
@@ -115,8 +172,11 @@ fn planned(proposal: &Proposal) -> Value {
         "undoes": entry.undoes,
         "passed": proposal.passed,
         "left": proposal.left,
+        "notes": proposal.notes,
         "deletes": (!deletes.is_empty()).then(|| deletes.join(COMMA)),
-        "parts": entry.parts,
+        "oldest": proposal.ends.as_ref().map(|(oldest, _)| oldest),
+        "newest": proposal.ends.as_ref().map(|(_, newest)| newest),
+        "parts": told(&json!(entry.parts)),
     })
 }
 

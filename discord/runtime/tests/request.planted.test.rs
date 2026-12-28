@@ -1,9 +1,11 @@
+use std::collections::BTreeMap;
 use std::error::Error;
+use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use tiny_http::{Header, Response, Server};
 
 use crate::adapters::request::Client;
 use crate::types::request::{Method, Reply, Request};
@@ -13,51 +15,66 @@ pub(crate) type Answer = (u16, &'static str, &'static [&'static str]);
 
 pub(crate) const TOKEN: &str = "planted";
 const UNASKED: Duration = Duration::from_secs(5);
+const LOOK: Duration = Duration::from_millis(2);
+
+fn called(server: &TcpListener) -> io::Result<TcpStream> {
+    let until = Instant::now() + UNASKED;
+    loop {
+        match server.accept() {
+            Err(error) if error.kind() == ErrorKind::WouldBlock && Instant::now() < until => {
+                thread::sleep(LOOK);
+            }
+            found => return found.map(|(stream, _)| stream),
+        }
+    }
+}
+
+fn answered(stream: TcpStream, (status, body, headers): Answer) -> io::Result<String> {
+    stream.set_nonblocking(false)?;
+    stream.set_read_timeout(Some(UNASKED))?;
+    let mut reader = BufReader::new(stream);
+    let mut opening = String::new();
+    reader.read_line(&mut opening)?;
+    let mut told = BTreeMap::new();
+    loop {
+        let mut line = String::new();
+        reader.read_line(&mut line)?;
+        let Some((name, value)) = line.trim().split_once(':') else {
+            break;
+        };
+        told.insert(name.to_ascii_lowercase(), value.trim().to_string());
+    }
+    let length = told.get("content-length").and_then(|count| count.parse().ok());
+    let mut bytes = vec![0; length.unwrap_or(0)];
+    reader.read_exact(&mut bytes)?;
+    let mut words: Vec<String> = opening.split(' ').take(2).map(str::to_string).collect();
+    words.extend(["authorization", "x-audit-log-reason"].iter().filter_map(|name| told.remove(*name)));
+    words.push(String::from_utf8(bytes).unwrap_or_default());
+    let length = format!("Content-Length: {}", body.len());
+    let mut lines = vec![format!("HTTP/1.1 {status} Planted"), length];
+    lines.push("Connection: close".to_string());
+    lines.extend(headers.iter().map(ToString::to_string));
+    let answer = format!("{}\r\n\r\n{body}", lines.join("\r\n"));
+    reader.into_inner().write_all(answer.as_bytes())?;
+    Ok(words.join(" "))
+}
 
 pub(crate) fn planted(answers: Vec<Answer>) -> Result<(String, JoinHandle<Vec<String>>), Failure> {
-    let server = Server::http("127.0.0.1:0")?;
-    let address = server.server_addr().to_ip().ok_or("no address")?;
+    let server = TcpListener::bind("127.0.0.1:0")?;
+    server.set_nonblocking(true)?;
+    let address = server.local_addr()?;
     let heard = thread::spawn(move || {
-        let mut heard = Vec::new();
-        for (status, body, headers) in answers {
-            let Ok(Some(mut request)) = server.recv_timeout(UNASKED) else {
-                break;
-            };
-            let mut text = String::new();
-            let _ = request.as_reader().read_to_string(&mut text);
-            let named = |name: &'static str| {
-                let mut headers = request.headers().iter();
-                let found = headers.find(|header| header.field.equiv(name));
-                found.map(|header| header.value.to_string())
-            };
-            let words = [
-                Some(request.method().to_string()),
-                Some(request.url().to_string()),
-                named("authorization"),
-                named("x-audit-log-reason"),
-                Some(text),
-            ];
-            let words: Vec<String> = words.into_iter().flatten().collect();
-            heard.push(words.join(" "));
-            let mut response = Response::from_string(body).with_status_code(status);
-            for header in headers {
-                if let Ok(header) = header.parse::<Header>() {
-                    response.add_header(header);
-                }
-            }
-            let _ = request.respond(response);
-        }
-        heard
+        let calls = answers.into_iter().map_while(|answer| {
+            let stream = called(&server).ok()?;
+            answered(stream, answer).ok()
+        });
+        calls.collect()
     });
     Ok((format!("http://{address}"), heard))
 }
 
 fn asked(method: Method, body: Option<serde_json::Value>) -> Request {
-    Request {
-        method,
-        path: "/channels/1".to_string(),
-        body,
-    }
+    Request::bare(method, "/channels/1".to_string(), body)
 }
 
 #[test]
@@ -105,7 +122,7 @@ fn a_long_limit_is_handed_back() -> Result<(), Failure> {
 
 #[test]
 fn an_unreached_service_is_told_from_an_unanswered_call() -> Result<(), Failure> {
-    let server = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let server = TcpListener::bind("127.0.0.1:0")?;
     let address = format!("http://{}", server.local_addr()?);
     let closing = thread::spawn(move || server.accept().map(drop));
     let create = asked(Method::Post, Some(json!({"name": "x"})));

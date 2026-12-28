@@ -37,11 +37,7 @@ fn calls(step: &Step, id: &str) -> Result<Vec<Request>, Fault> {
 }
 
 fn call(method: Method, path: &str, body: Option<Value>) -> Request {
-    Request {
-        method,
-        path: path.to_string(),
-        body,
-    }
+    Request::bare(method, path.to_string(), body)
 }
 
 #[test]
@@ -183,8 +179,8 @@ fn the_time_in_an_id_tells_a_new_thing_from_an_old_one() {
         json!({"id": id, "name": "x"}),
         json!({"id": id, "name": "y"}),
     ];
-    assert_eq!(made_since(&named, &role, made + 10_000), [id]);
-    assert_eq!(made_since(&named, &role, made + 10_001).len(), 0);
+    assert_eq!(made_since(&named, &role, made + 10_000, "name"), [id]);
+    assert_eq!(made_since(&named, &role, made + 10_001, "name").len(), 0);
 }
 
 #[test]

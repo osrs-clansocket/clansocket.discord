@@ -1,13 +1,12 @@
 use std::ops::RangeInclusive;
 use std::time::Duration;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use crate::converters::identity::made_at;
 use crate::types::mutation::Step;
 use crate::types::request::Reply;
 
-const EPOCH_MS: u64 = 1_420_070_400_000;
-const BELOW_TIME: u32 = 22;
 const APART_MS: u64 = 10_000;
 const GIVEN: RangeInclusive<u16> = 200..=299;
 const ABSENT: u16 = 404;
@@ -71,15 +70,15 @@ pub(crate) fn answered(status: u16, text: &str) -> Reply {
     }
 }
 
-fn made_at(id: &str) -> Option<u64> {
-    let id: u64 = id.parse().ok()?;
-    Some((id >> BELOW_TIME) + EPOCH_MS)
+fn is_alike(held: Option<&Value>, asked: Option<&Value>) -> bool {
+    let text = |value: Option<&Value>| value.filter(|value| **value != json!("")).cloned();
+    text(held).unwrap_or_default() == text(asked).unwrap_or_default()
 }
 
-pub(crate) fn made_since(things: &[Value], step: &Step, at_ms: u64) -> Vec<String> {
-    let name = step.fields.get("name");
+pub(crate) fn made_since(things: &[Value], step: &Step, at_ms: u64, by: &str) -> Vec<String> {
+    let name = step.fields.get(by);
     let since = at_ms.saturating_sub(APART_MS);
-    let named = things.iter().filter(|thing| thing.get("name") == name);
+    let named = things.iter().filter(|thing| is_alike(thing.get(by), name));
     let ids = named.filter_map(|thing| thing.get("id")?.as_str());
     ids.filter(|id| made_at(id).is_some_and(|made| made >= since))
         .map(ToString::to_string)

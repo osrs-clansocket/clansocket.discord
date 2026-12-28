@@ -1,4 +1,5 @@
-use crate::grammars::argument::{names, read};
+use crate::grammars::argument::read;
+use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;
 use crate::types::argument::{Ask, Order, Within, Words};
 
@@ -28,6 +29,37 @@ fn fields(rows: &[(&str, &str)]) -> Words {
 }
 
 #[test]
+fn the_one_thing_of_a_server_takes_no_id_and_is_neither_made_nor_deleted() {
+    let edited = asked(&["guild:edit", "--name", "x", "--boostBar"]);
+    let expected = Ask::Edit {
+        id: String::new(),
+        fields: fields(&[("name", "x"), ("boostBar", "true")]),
+    };
+    assert_eq!(edited, expected);
+    assert_eq!(asked(&["guild:show"]), Ask::Show);
+    refused(&["guild:edit", "--id", ID], "id");
+    refused(&["guild:show", "--name", "x"], "name");
+    for name in ["guild:create", "guild:delete", "guild:list", "role:show"] {
+        refused(&[name], "no command");
+    }
+}
+
+#[test]
+fn a_message_is_named_with_its_channel() {
+    let words = ["message:delete", "--id", ID, "--channel", "1"];
+    let read = order(&words).unwrap_or_else(|faults| panic!("{faults:?}"));
+    assert_eq!(read.place.as_deref(), Some("1"));
+    let list = asked(&["message:list", "--channel", "1", "--limit", "5"]);
+    let words = fields(&[("limit", "5")]);
+    assert_eq!(list, Ask::List { words });
+    refused(&["message:delete", "--id", ID], "channel");
+    refused(&["message:list"], "channel");
+    let both = ["message:list", "--channel", "1", "--before", "2", "--after", "3"];
+    refused(&both, "before");
+    refused(&["channel:list", "--limit", "5"], "limit");
+}
+
+#[test]
 fn the_kinds_give_the_commands_their_names() {
     let kinds = declared().unwrap_or_else(|faults| panic!("{faults:?}"));
     let expected = [
@@ -46,6 +78,15 @@ fn the_kinds_give_the_commands_their_names() {
         "webhook:create",
         "webhook:edit",
         "webhook:delete",
+        "message:create",
+        "message:edit",
+        "message:delete",
+        "message:list",
+        "message:purge",
+        "guild:edit",
+        "guild:show",
+        "onboarding:edit",
+        "onboarding:show",
         "thread:create",
         "thread:edit",
         "thread:delete",
@@ -58,6 +99,17 @@ fn the_kinds_give_the_commands_their_names() {
         "thread:remove-member",
         "message:pin",
         "message:unpin",
+        "ticket:open",
+        "ticket:close",
+        "state:extract",
+        "state:dump",
+        "state:snapshot",
+        "audit:run",
+        "inspector:snapshot",
+        "inspector:serve",
+        "apply",
+        "patch",
+        "preset:swap",
         "undo",
         "resume",
     ];

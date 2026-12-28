@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 
 use crate::converters::field::converted;
+use crate::converters::image::is_encoded;
 use crate::rules::field::{former, restored};
 use crate::types::fault::Fault;
 use crate::types::field::{Field, Moment};
@@ -43,7 +44,7 @@ pub(crate) fn loss(kind: &Kind, field: &Field, held: &Map<String, Value>) -> Opt
     match former(field, held) {
         None => Some(format!("{}, as the reading did not give it", field.name)),
         Some(value) => row
-            .filter(|_| !value.is_null())
+            .filter(|_| !value.is_null() && !value.as_str().is_some_and(is_encoded))
             .map(|loss| loss.says.clone()),
     }
 }
@@ -119,6 +120,20 @@ pub(crate) fn typed(kind: &Kind, step: &mut Step) {
     }
 }
 
+pub(crate) fn placed(kind: &Kind, step: &mut Step, held: &Map<String, Value>) {
+    let place = kind.place.as_ref();
+    if let Some((key, value)) = place.and_then(|key| Some((key, held.get(key)?))) {
+        step.fields.insert(key.clone(), value.clone());
+    }
+}
+
+fn sent(kind: &Kind, step: &mut Step) {
+    for (key, value) in &kind.sends {
+        let entry = step.fields.entry(key.clone());
+        entry.or_insert_with(|| value.clone());
+    }
+}
+
 pub fn create(kinds: &Kinds, kind: &Kind, asked: &Asked) -> Result<Mutation, Vec<Fault>> {
     let fixed = untimely(kinds, kind, asked, true);
     if !fixed.is_empty() {
@@ -142,9 +157,25 @@ pub fn create(kinds: &Kinds, kind: &Kind, asked: &Asked) -> Result<Mutation, Vec
     for (field, value) in values {
         set(kind, &mut made, field, value);
     }
+    let is_given = |key: &String| {
+        let value = made.fields.get(key);
+        value.is_some_and(|value| !value.is_null() && *value != json!([]))
+    };
+    if !kind.some.is_empty() && !kind.some.iter().any(is_given) {
+        let fields = kinds.fields_of(kind);
+        let some = fields.filter(|field| field.key.as_ref().is_some_and(|key| kind.some.contains(key)));
+        let names: Vec<&str> = some.map(|field| field.name.as_str()).collect();
+        return Err(vec![Fault::Missing {
+            kind: kind.name.clone(),
+            name: format!("one of {}", names.join(", ")),
+        }]);
+    }
+    sent(kind, &mut made);
+    let mut gone = step(Act::Delete, kind, None);
+    placed(kind, &mut gone, &made.fields);
     Ok(Mutation {
         step: made,
-        inverse: Some(step(Act::Delete, kind, None)),
+        inverse: Some(gone),
         lost: Vec::new(),
     })
 }
@@ -181,6 +212,10 @@ pub fn edit(
         return Ok(None);
     }
     let is_reversible = !inverse.fields.is_empty() || !inverse.apart.is_empty();
+    for step in [&mut made, &mut inverse] {
+        sent(kind, step);
+        placed(kind, step, held);
+    }
     Ok(Some(Mutation {
         step: made,
         inverse: is_reversible.then_some(inverse),
@@ -215,6 +250,7 @@ pub fn opened(kind: &Kind, mut mutation: Mutation, held: &Map<String, Value>) ->
             mutation: closing,
             grounds: vec![0],
             replaces: None,
+            names: None,
         },
     ]
 }

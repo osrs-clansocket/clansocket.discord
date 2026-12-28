@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
+use serde_json::{Map, Value};
 
 pub type Rights = BTreeMap<String, u32>;
 
@@ -22,6 +23,7 @@ pub enum Form {
     Identity,
     Picture,
     Choice(BTreeMap<String, i64>),
+    Word(Vec<String>),
     Permissions,
     Record {
         #[serde(default)]
@@ -33,6 +35,8 @@ pub enum Form {
         by: String,
         #[serde(default)]
         takes: Option<String>,
+        #[serde(default)]
+        makes: bool,
         #[serde(default)]
         ordered: bool,
         #[serde(default)]
@@ -46,6 +50,17 @@ pub enum Form {
     Content {
         most: usize,
     },
+    Embeds {
+        most: usize,
+        characters: usize,
+    },
+    Rows {
+        most: usize,
+    },
+    Files {
+        most: usize,
+    },
+    Mentions,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -71,4 +86,21 @@ pub struct Field {
     pub clears: bool,
     #[serde(default)]
     pub at: Moment,
+    #[serde(default)]
+    pub inside: Option<String>,
+}
+
+impl Field {
+    #[must_use]
+    pub fn spread(&self, held: &Map<String, Value>) -> Map<String, Value> {
+        let (Some(inside), Form::Record { fields, .. }) = (&self.inside, &self.form) else {
+            return held.clone();
+        };
+        let inner = held.get(inside);
+        let rows = fields.iter().filter_map(|field| {
+            let value = inner.and_then(|inner| inner.get(&field.name)).cloned();
+            Some((field.key.clone()?, value.unwrap_or_default()))
+        });
+        rows.collect()
+    }
 }

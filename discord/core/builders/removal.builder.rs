@@ -1,11 +1,13 @@
 use serde_json::{Map, Value, json};
 
-use crate::builders::mutation::{admitted, loss, set, step, typed};
+use crate::builders::mutation::{admitted, loss, placed, set, step, typed};
 use crate::rules::field::{former, restored};
 use crate::types::fault::Fault;
 use crate::types::field::{Field, Form, Moment};
 use crate::types::kind::{Kind, Kinds};
 use crate::types::mutation::{Act, Content, Mutation};
+
+const SHOWN: usize = 100;
 
 fn is_on(field: &Field, held: &Map<String, Value>) -> bool {
     match (&field.form, former(field, held)) {
@@ -30,7 +32,17 @@ pub fn delete(
     held: &Map<String, Value>,
     content: Content,
 ) -> Result<Mutation, Vec<Fault>> {
-    let made = step(Act::Delete, kind, Some(admitted(kind, held)?));
+    let mut made = step(Act::Delete, kind, Some(admitted(kind, held)?));
+    placed(kind, &mut made, held);
+    if let Some(end) = &kind.ends {
+        let text = held.get(&end.key).and_then(Value::as_str);
+        let text: String = text.unwrap_or_default().chars().take(SHOWN).collect();
+        return Ok(Mutation {
+            step: made,
+            inverse: None,
+            lost: vec![format!("{} {text:?}", end.says)],
+        });
+    }
     if let Some(ground) = ground(kind, content) {
         return Ok(Mutation {
             step: made,

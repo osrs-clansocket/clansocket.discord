@@ -31,11 +31,16 @@ pub(crate) fn expected(form: &Form, rights: &Rights) -> String {
         Form::Content { most } => format!("a text of 1 to {most} characters"),
         Form::Colours => "a colour as #RRGGBB".to_string(),
         Form::Identity => "an id of 17 to 20 digits".to_string(),
-        Form::Picture => {
-            "a gif, jpeg or png picture as data:image/<type>;base64,<content>".to_string()
-        }
+        Form::Picture => "the path or https address of a gif, jpeg or png picture".to_string(),
         Form::Choice(words) => format!("one of {}", listed(words.keys())),
+        Form::Word(words) => format!("one of {}", listed(words.iter())),
         Form::Permissions => format!("rights out of {}", listed(rights.keys())),
+        Form::Embeds { most, characters } => {
+            format!("a JSON embed or a list of at most {most}, with {characters} characters in all")
+        }
+        Form::Rows { most } => format!("a JSON object or a list of at most {most}"),
+        Form::Files { most } => format!("at most {most} paths with commas between them"),
+        Form::Mentions => "none, or users, roles and everyone with commas between them".to_string(),
         Form::Record { alone, fields } => {
             let parts = named(fields);
             if *alone {

@@ -25,7 +25,7 @@ fn parts(fields: &[Field], held: &Map<String, Value>, rights: &Rights) -> Value 
     let rows = fields.iter().filter_map(|field| {
         let value = match (&field.key, &field.form) {
             (Some(key), _) => said(field, held.get(key)?, rights),
-            (None, Form::Record { fields, .. }) => parts(fields, held, rights),
+            (None, Form::Record { fields, .. }) => parts(fields, &field.spread(held), rights),
             (None, _) => return None,
         };
         (!value.is_null()).then(|| (field.name.clone(), value))
@@ -65,6 +65,11 @@ pub(crate) fn shown(kinds: &Kinds, kind: &Kind, held: &Map<String, Value>) -> Va
         if let Some(value) = value {
             row.insert(field.name.clone(), said(field, value, &kinds.rights));
         }
+    }
+    let all = Value::Object(held.clone());
+    for (name, place) in &kind.tells {
+        let value = all.pointer(place).cloned();
+        row.insert(name.clone(), value.unwrap_or_default());
     }
     Value::Object(row)
 }

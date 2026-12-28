@@ -40,6 +40,8 @@ pub struct Part {
     pub mutation: Mutation,
     pub grounds: Vec<usize>,
     pub replaces: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<String>,
 }
 
 impl From<Mutation> for Part {
@@ -48,6 +50,7 @@ impl From<Mutation> for Part {
             mutation,
             grounds: Vec::new(),
             replaces: None,
+            names: None,
         }
     }
 }

@@ -39,6 +39,22 @@ pub struct Routes {
     pub look: Option<Find>,
     #[serde(default)]
     pub within: Option<String>,
+    #[serde(default)]
+    pub edit: Option<Method>,
+    #[serde(default)]
+    pub by: Option<String>,
+    #[serde(default)]
+    pub many: Option<String>,
+    #[serde(default)]
+    pub closed: Vec<Closed>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Closed {
+    pub path: String,
+    pub under: Vec<i64>,
+    pub says: String,
 }
 
 impl Routes {
@@ -86,11 +102,47 @@ pub struct Gather {
     pub names: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Of {
+    Count,
+    Made,
+    Key(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fact {
+    pub name: String,
+    pub path: String,
+    pub of: Of,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Upload {
+    pub filename: String,
+    pub path: String,
+    pub bytes: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
     pub method: Method,
     pub path: String,
     pub body: Option<Value>,
+    pub files: Vec<Upload>,
+}
+
+impl Request {
+    #[must_use]
+    pub fn bare(method: Method, path: String, body: Option<Value>) -> Self {
+        Self {
+            method,
+            path,
+            body,
+            files: Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -20,10 +20,23 @@
     "webhook": {"all": "/channels/{channel_id}/webhooks", "one": "/webhooks/{id}"},
     "thread": {
       "all": "/channels/{parent_id}/threads",
+      "closed": [
+        {"path": "/channels/{parent_id}/threads/archived/public", "under": [0, 5, 15, 16], "says": "public"},
+        {"path": "/channels/{parent_id}/threads/archived/private", "under": [0], "says": "private"}
+      ],
       "one": "/channels/{id}",
       "look": {"path": "/guilds/{guild}/threads/active", "under": "threads"},
       "within": "thread_metadata"
-    }
+    },
+    "message": {
+      "all": "/channels/{channel_id}/messages",
+      "one": "/channels/{channel_id}/messages/{id}",
+      "look": {"path": "/channels/{channel_id}/messages?limit=100"},
+      "by": "content",
+      "many": "/channels/{channel_id}/messages/bulk-delete"
+    },
+    "guild": {"all": "/guilds/{guild}", "one": "/guilds/{guild}"},
+    "onboarding": {"all": "/guilds/{guild}/onboarding", "one": "/guilds/{guild}/onboarding", "edit": "put"}
   },
   "fields": {
     "role.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 100}}, "says": "the role's name", "required": true},
@@ -53,6 +66,7 @@
     "channel.parent": {"name": "parent", "key": "parent_id", "form": "identity", "says": "the id of its category, or null for none", "clears": true},
     "channel.topic": {"name": "topic", "key": "topic", "form": {"text": {"least": 1, "most": 1024}}, "says": "the channel's topic", "clears": true},
     "forum.topic": {"name": "topic", "key": "topic", "form": {"text": {"least": 1, "most": 4096}}, "says": "the forum's guidelines", "clears": true},
+    "channel.type": {"name": "type", "key": "type", "form": {"choice": {"text": 0, "announcement": 5}}, "says": "whether other servers can follow it", "at": "edit"},
     "channel.nsfw": {"name": "nsfw", "key": "nsfw", "form": "switch", "says": "whether the channel is for adults alone"},
     "channel.slowmode": {"name": "slowmode", "key": "rate_limit_per_user", "form": {"number": {"least": 0, "most": 21600}}, "says": "the seconds between two messages of one person"},
     "channel.rights": {
@@ -103,6 +117,9 @@
     },
     "forum.defaultSort": {"name": "defaultSort", "key": "default_sort_order", "form": {"choice": {"latest": 0, "creation": 1}}, "says": "the order of the posts", "clears": true},
     "forum.defaultLayout": {"name": "defaultLayout", "key": "default_forum_layout", "form": {"choice": {"notset": 0, "list": 1, "gallery": 2}}, "says": "the form of the list of posts"},
+    "thread.within": {"name": "parent", "key": "parent_id", "form": "identity", "says": "the id of the one channel whose threads are listed"},
+    "thread.closed": {"name": "archived", "key": "archived", "form": "switch", "says": "whether the closed ones are listed as well"},
+    "thread.limit": {"name": "limit", "key": "limit", "form": {"number": {"least": 2, "most": 100}}, "says": "how many closed ones of a channel and a type are read, 50 without it"},
     "thread.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 100}}, "says": "the thread's name", "required": true},
     "thread.parent": {"name": "parent", "key": "parent_id", "form": "identity", "says": "the id of the channel it stands under", "required": true, "at": "creation"},
     "thread.autoArchive": {"name": "autoArchive", "key": "auto_archive_duration", "form": {"choice": {"60": 60, "1440": 1440, "4320": 4320, "10080": 10080}}, "says": "the minutes without a message after which it closes"},
@@ -124,7 +141,115 @@
     "tie.message": {"name": "id", "key": "message", "form": "identity", "says": "the id of the message", "required": true},
     "webhook.name": {"name": "name", "key": "name", "form": {"text": {"least": 1, "most": 80, "banned": ["clyde", "discord"]}}, "says": "the name its messages carry", "required": true},
     "webhook.channel": {"name": "channel", "key": "channel_id", "form": "identity", "says": "the id of the channel it writes to", "required": true},
-    "webhook.avatar": {"name": "avatar", "key": "avatar", "form": "picture", "says": "the picture its messages carry", "clears": true}
+    "webhook.avatar": {"name": "avatar", "key": "avatar", "form": "picture", "says": "the picture its messages carry", "clears": true},
+    "message.channel": {"name": "channel", "key": "channel_id", "form": "identity", "says": "the id of the channel or thread", "required": true, "at": "creation"},
+    "message.content": {"name": "content", "key": "content", "form": {"text": {"least": 1, "most": 2000}}, "says": "the text", "clears": true},
+    "message.embed": {"name": "embed", "key": "embeds", "form": {"embeds": {"most": 10, "characters": 6000}}, "says": "the embeds as JSON"},
+    "message.components": {"name": "components", "key": "components", "form": {"rows": {"most": 40}}, "says": "the rows of buttons and choices as JSON"},
+    "message.attach": {"name": "attach", "key": "attachments", "form": {"files": {"most": 10}}, "says": "the paths of the files that go with it", "at": "creation"},
+    "message.mentions": {"name": "mentions", "key": "allowed_mentions", "form": "mentions", "says": "who is notified by a name in the text. Nobody is without it"},
+    "capture.out": {"name": "out", "key": "out", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of the file", "required": true},
+    "audit.post": {"name": "post", "key": "post", "form": "switch", "says": "whether the findings go to the audit channel"},
+    "page.out": {"name": "out", "key": "out", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of the new page", "required": true},
+    "page.guilds": {"name": "guilds", "key": "guilds", "form": {"text": {"least": 1, "most": 4096}}, "says": "the ids of the servers to show, every one with a journal here without it"},
+    "page.limit": {"name": "limit", "key": "limit", "form": {"number": {"least": 1, "most": 1000000}}, "says": "how many changes of a server are shown, 500 without it"},
+    "page.bare": {"name": "skipLive", "key": "bare", "form": "switch", "says": "whether the names of the servers are left unasked"},
+    "page.port": {"name": "port", "key": "port", "form": {"number": {"least": 1, "most": 65535}}, "says": "the port of the page, 7400 without it"},
+    "page.host": {"name": "host", "key": "host", "form": {"text": {"least": 1, "most": 255}}, "says": "the address the page listens on, this machine alone without it"},
+    "snapshot.out": {"name": "out", "key": "out", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of the new server file", "required": true},
+    "snapshot.mode": {"name": "mode", "key": "mode", "form": {"word": ["preset", "patch"]}, "says": "the mode of the new server file"},
+    "snapshot.portable": {"name": "portable", "key": "portable", "form": "switch", "says": "whether the ids of the server stay out"},
+    "snapshot.bare": {"name": "skipOverwrites", "key": "bare", "form": "switch", "says": "whether the rights in channels stay out"},
+    "layout.config": {"name": "config", "key": "config", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of the server file", "required": true},
+    "layout.only": {"name": "validateOnly", "key": "only", "form": "switch", "says": "whether the file is checked and nothing compared"},
+    "layout.skip": {"name": "skipDelete", "key": "skip", "form": "switch", "says": "whether every deletion is left out"},
+    "layout.sweep": {"name": "allowDestructive", "key": "sweep", "form": "switch", "says": "admits the deletion of what the file leaves out"},
+    "layout.deletes": {"name": "deletes", "key": "deletes", "form": {"identities": {"most": 1000}}, "says": "the ids of the deletions the preview named"},
+    "kept.out": {"name": "out", "key": "out", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of a file for the answer"},
+    "audit.config": {"name": "config", "key": "config", "form": {"text": {"least": 1, "most": 4096}}, "says": "the path of the server file, whose marks the checks read"},
+    "audit.bot": {"name": "botRoleName", "key": "bot", "form": {"text": {"least": 1, "most": 100}}, "says": "the name of the role of the bot"},
+    "audit.severity": {"name": "severity", "key": "severity", "form": {"word": ["critical", "warning", "info"]}, "says": "the one severity whose findings are told"},
+    "capture.sections": {"name": "sections", "key": "sections", "form": {"text": {"least": 1, "most": 1000}}, "says": "the sections with commas between them, or all. Bans, the audit log and members are read on their word alone"},
+    "capture.unmask": {"name": "unmask", "key": "unmask", "form": "switch", "says": "whether the addresses and tokens of the webhooks are written"},
+    "capture.maxBans": {"name": "maxBans", "key": "maxBans", "form": {"number": {"least": 1, "most": 1000000}}, "says": "how many bans are read, 1000 without it"},
+    "capture.maxAudit": {"name": "maxAudit", "key": "maxAudit", "form": {"number": {"least": 1, "most": 1000000}}, "says": "how many rows of the audit log are read, 200 without it"},
+    "capture.maxMembers": {"name": "maxMembers", "key": "maxMembers", "form": {"number": {"least": 1, "most": 1000000}}, "says": "how many members are read, 1000 without it"},
+    "ticket.user": {"name": "user", "key": "user", "form": "identity", "says": "the id of the person the ticket is for", "required": true},
+    "ticket.topic": {"name": "topic", "key": "topic", "form": {"text": {"least": 1, "most": 200}}, "says": "what the ticket is about", "required": true},
+    "ticket.channel": {"name": "channel", "key": "channel", "form": "identity", "says": "the id of the text channel of the tickets, or the kept one of that name"},
+    "ticket.id": {"name": "id", "key": "id", "form": "identity", "says": "the id of the thread of the ticket", "required": true},
+    "ticket.message": {"name": "message", "key": "message", "form": {"text": {"least": 1, "most": 1900}}, "says": "the text posted to the ticket as it closes"},
+    "message.count": {"name": "count", "key": "count", "form": {"number": {"least": 1, "most": 10000}}, "says": "how many are read from the newest on, 100 without it"},
+    "message.user": {"name": "user", "key": "user", "form": "identity", "says": "the id of the one writer whose messages go"},
+    "message.oldest": {"name": "oldest", "key": "oldest", "form": "identity", "says": "the id of the oldest message that goes, as the plan names it"},
+    "message.newest": {"name": "newest", "key": "newest", "form": "identity", "says": "the id of the newest message that goes, as the plan names it"},
+    "message.old": {"name": "old", "key": "old", "form": "switch", "says": "whether messages older than 14 days go as well, one call for each"},
+    "message.limit": {"name": "limit", "key": "limit", "form": {"number": {"least": 1, "most": 100}}, "says": "how many are read, 50 without it"},
+    "message.before": {"name": "before", "key": "before", "form": "identity", "says": "the id of the message the list ends ahead of"},
+    "message.after": {"name": "after", "key": "after", "form": "identity", "says": "the id of the message the list starts after"},
+    "message.around": {"name": "around", "key": "around", "form": "identity", "says": "the id of the message in the middle of the list"},
+    "guild.name": {"name": "name", "key": "name", "form": {"text": {"least": 2, "most": 100}}, "says": "the server's name"},
+    "guild.description": {"name": "description", "key": "description", "form": {"text": {"least": 1, "most": 300}}, "says": "the text beside an invitation", "clears": true},
+    "guild.verification": {"name": "verification", "key": "verification_level", "form": {"choice": {"none": 0, "low": 1, "medium": 2, "high": 3, "very_high": 4}}, "says": "what an account has to prove before it writes"},
+    "guild.filter": {"name": "filter", "key": "explicit_content_filter", "form": {"choice": {"disabled": 0, "members_without_roles": 1, "all_members": 2}}, "says": "whose pictures are scanned"},
+    "guild.notifications": {"name": "notifications", "key": "default_message_notifications", "form": {"choice": {"all_messages": 0, "only_mentions": 1}}, "says": "what a new member is notified of"},
+    "guild.afkChannel": {"name": "afkChannel", "key": "afk_channel_id", "form": "identity", "says": "the id of the voice channel for idle members, or null for none", "clears": true},
+    "guild.afkTimeout": {"name": "afkTimeout", "key": "afk_timeout", "form": {"choice": {"60": 60, "300": 300, "900": 900, "1800": 1800, "3600": 3600}}, "says": "the seconds until a member counts as idle"},
+    "guild.systemChannel": {"name": "systemChannel", "key": "system_channel_id", "form": "identity", "says": "the id of the channel for joins and boosts, or null for none", "clears": true},
+    "guild.locale": {
+      "name": "locale",
+      "key": "preferred_locale",
+      "says": "the language Discord writes to the server in",
+      "form": {"word": [
+        "bg", "cs", "da", "de", "el", "en-GB", "en-US", "es-419", "es-ES", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "ko",
+        "lt", "nl", "no", "pl", "pt-BR", "ro", "ru", "sv-SE", "th", "tr", "uk", "vi", "zh-CN", "zh-TW"
+      ]}
+    },
+    "guild.boostBar": {"name": "boostBar", "key": "premium_progress_bar_enabled", "form": "switch", "says": "whether the progress of boosts is shown"},
+    "guild.icon": {"name": "icon", "key": "icon", "form": "picture", "says": "the server's picture", "clears": true},
+    "guild.banner": {"name": "banner", "key": "banner", "form": "picture", "says": "the picture above the channels", "clears": true},
+    "guild.splash": {"name": "splash", "key": "splash", "form": "picture", "says": "the picture behind an invitation", "clears": true},
+    "onboarding.enabled": {"name": "enabled", "key": "enabled", "form": "switch", "says": "whether a new member is asked"},
+    "onboarding.mode": {"name": "mode", "key": "mode", "form": {"choice": {"default": 0, "advanced": 1}}, "says": "whether the questions count towards the least number of channels"},
+    "onboarding.defaultChannels": {"name": "defaultChannels", "key": "default_channel_ids", "form": {"identities": {"most": 500}}, "says": "the ids of the channels every new member sees"},
+    "onboarding.prompts": {
+      "name": "prompts",
+      "key": "prompts",
+      "says": "a JSON list of the questions a new member is asked",
+      "form": {"records": {
+        "most": 15,
+        "by": "title",
+        "takes": "id",
+        "makes": true,
+        "ordered": true,
+        "fields": [
+          {"name": "id", "key": "id", "form": "identity", "says": "the id of a question that stands already"},
+          {"name": "type", "key": "type", "form": {"choice": {"multiple_choice": 0, "dropdown": 1}}, "says": "the form of its answers", "required": true},
+          {"name": "title", "key": "title", "form": {"text": {"least": 1, "most": 100}}, "says": "the question", "required": true},
+          {"name": "singleSelect", "key": "single_select", "form": "switch", "says": "whether one answer alone can be chosen"},
+          {"name": "required", "key": "required", "form": "switch", "says": "whether an answer is needed"},
+          {"name": "inOnboarding", "key": "in_onboarding", "form": "switch", "says": "whether it is asked at the start"},
+          {"name": "options", "key": "options", "says": "the answers", "required": true, "form": {"records": {
+            "most": 50,
+            "by": "title",
+            "takes": "id",
+            "makes": true,
+            "ordered": true,
+            "fields": [
+              {"name": "id", "key": "id", "form": "identity", "says": "the id of an answer that stands already"},
+              {"name": "title", "key": "title", "form": {"text": {"least": 1, "most": 50}}, "says": "the answer", "required": true},
+              {"name": "description", "key": "description", "form": {"text": {"least": 1, "most": 100}}, "says": "the text below the answer", "clears": true},
+              {"name": "channels", "key": "channel_ids", "form": {"identities": {"most": 500}}, "says": "the ids of the channels it opens"},
+              {"name": "roles", "key": "role_ids", "form": {"identities": {"most": 250}}, "says": "the ids of the roles it gives"},
+              {"name": "emoji", "inside": "emoji", "form": {"record": {"fields": [
+                {"name": "id", "key": "emoji_id", "form": "identity", "says": "the id of an emoji of the server", "clears": true},
+                {"name": "name", "key": "emoji_name", "form": {"text": {"least": 1, "most": 64}}, "says": "a standard emoji, or the name of the server's", "clears": true}
+              ]}}, "says": "the emoji beside the answer", "clears": true}
+            ]
+          }}}
+        ]
+      }}
+    }
   },
   "kinds": [
     {
@@ -160,7 +285,7 @@
       "noun": "channel",
       "type": 0,
       "routes": "channel",
-      "fields": ["channel.name", "channel.position", "channel.parent", "channel.topic", "channel.nsfw", "channel.slowmode", "channel.rights"],
+      "fields": ["channel.name", "channel.position", "channel.parent", "channel.topic", "channel.nsfw", "channel.slowmode", "channel.rights", "channel.type"],
       "carried": ["default_auto_archive_duration", "default_thread_rate_limit_per_user", "flags"],
       "renewed": ["its id"],
       "ground": "messages or threads",
@@ -176,7 +301,7 @@
       "noun": "channel",
       "type": 5,
       "routes": "channel",
-      "fields": ["channel.name", "channel.position", "channel.parent", "channel.topic", "channel.nsfw", "channel.rights"],
+      "fields": ["channel.name", "channel.position", "channel.parent", "channel.topic", "channel.nsfw", "channel.rights", "channel.type"],
       "carried": ["default_auto_archive_duration", "flags"],
       "renewed": ["its id", "its followers"],
       "ground": "messages or threads",
@@ -250,10 +375,68 @@
       "lost": [{"key": "avatar", "says": "its picture"}],
       "renewed": ["its id", "its address"],
       "shows": ["url"],
+      "images": {"avatar": "/avatars/{id}/{hash}"},
       "own": {"key": "type", "value": 1, "says": "Discord or an application made it"}
     },
     {
+      "name": "message",
+      "noun": "message",
+      "routes": "message",
+      "place": "channel_id",
+      "fields": ["message.channel", "message.content", "message.embed", "message.components", "message.attach", "message.mentions"],
+      "some": ["content", "embeds", "components", "attachments"],
+      "sends": {"allowed_mentions": {"parse": []}},
+      "marks": "nonce",
+      "renewed": [],
+      "ends": {"key": "content", "says": "the message with the text"},
+      "query": ["message.limit", "message.before", "message.after", "message.around"],
+      "either": ["before", "after", "around"],
+      "purge": ["message.count", "message.user", "message.oldest", "message.newest", "message.old"],
+      "tells": {
+        "authorId": "/author/id",
+        "author": "/author/username",
+        "createdAt": "/timestamp",
+        "editedAt": "/edited_timestamp",
+        "pinned": "/pinned",
+        "attachments": "/attachments",
+        "reactions": "/reactions"
+      }
+    },
+    {
+      "name": "server",
+      "noun": "guild",
+      "routes": "guild",
+      "sole": true,
+      "fields": [
+        "guild.name", "guild.description", "guild.verification", "guild.filter", "guild.notifications", "guild.afkChannel",
+        "guild.afkTimeout", "guild.systemChannel", "guild.locale", "guild.boostBar", "guild.icon", "guild.banner", "guild.splash"
+      ],
+      "lost": [
+        {"key": "icon", "says": "its former picture"},
+        {"key": "banner", "says": "its former banner"},
+        {"key": "splash", "says": "its former invitation picture"}
+      ],
+      "renewed": [],
+      "images": {"icon": "/icons/{id}/{hash}", "banner": "/banners/{id}/{hash}", "splash": "/splashes/{id}/{hash}"},
+      "facts": [
+        {"name": "ownerId", "path": "/guilds/{guild}", "of": {"key": "owner_id"}},
+        {"name": "createdAt", "path": "/guilds/{guild}", "of": "made"},
+        {"name": "memberCount", "path": "/guilds/{guild}?with_counts=true", "of": {"key": "approximate_member_count"}},
+        {"name": "channelCount", "path": "/guilds/{guild}/channels", "of": "count"},
+        {"name": "roleCount", "path": "/guilds/{guild}/roles", "of": "count"}
+      ]
+    },
+    {
+      "name": "onboarding",
+      "noun": "onboarding",
+      "routes": "onboarding",
+      "sole": true,
+      "fields": ["onboarding.enabled", "onboarding.mode", "onboarding.defaultChannels", "onboarding.prompts"],
+      "renewed": []
+    },
+    {
       "name": "public-thread",
+      "query": ["thread.within", "thread.closed", "thread.limit"],
       "noun": "thread",
       "type": 11,
       "under": [0],
@@ -305,6 +488,89 @@
       "looks": [{"path": "/channels/{id}/messages?limit=1", "denied": "last_message_id"}]
     }
   ],
+  "readings": [
+    {"name": "state:extract", "words": ["capture.out", "capture.sections", "capture.unmask", "capture.maxBans", "capture.maxAudit", "capture.maxMembers"]},
+    {"name": "state:dump", "words": ["kept.out"]},
+    {"name": "state:snapshot", "words": ["snapshot.out", "snapshot.mode", "snapshot.portable", "snapshot.bare"]},
+    {"name": "audit:run", "words": ["audit.config", "audit.bot", "audit.severity", "audit.post", "kept.out"]},
+    {"name": "inspector:snapshot", "words": ["page.out", "page.guilds", "page.limit", "page.bare"]},
+    {"name": "inspector:serve", "words": ["page.port", "page.host", "page.guilds", "page.limit", "page.bare"]}
+  ],
+  "sections": [
+    {"name": "guild", "path": "/guilds/{guild}?with_counts=true"},
+    {"name": "roles", "path": "/guilds/{guild}/roles"},
+    {"name": "categories", "path": "/guilds/{guild}/channels", "fit": {"key": "type", "value": 4, "is": true}},
+    {"name": "channels", "path": "/guilds/{guild}/channels", "fit": {"key": "type", "value": 4, "is": false}},
+    {"name": "threads"},
+    {"name": "webhooks", "path": "/guilds/{guild}/webhooks", "secrets": ["token", "url"]},
+    {"name": "invites", "path": "/guilds/{guild}/invites"},
+    {"name": "emojis", "path": "/guilds/{guild}/emojis"},
+    {"name": "stickers", "path": "/guilds/{guild}/stickers"},
+    {"name": "sounds", "path": "/guilds/{guild}/soundboard-sounds", "under": "items"},
+    {"name": "events", "path": "/guilds/{guild}/scheduled-events?with_user_count=true"},
+    {"name": "automod", "path": "/guilds/{guild}/auto-moderation/rules"},
+    {"name": "integrations", "path": "/guilds/{guild}/integrations"},
+    {"name": "onboarding", "path": "/guilds/{guild}/onboarding"},
+    {"name": "welcomeScreen", "path": "/guilds/{guild}/welcome-screen", "absent": true},
+    {"name": "widget", "path": "/guilds/{guild}/widget"},
+    {"name": "bans", "path": "/guilds/{guild}/bans", "apart": true, "page": {"limit": 1000, "by": "/user/id", "word": "after", "cap": "maxBans", "most": 1000}},
+    {"name": "auditLog", "path": "/guilds/{guild}/audit-logs", "under": "audit_log_entries", "apart": true, "page": {"limit": 100, "by": "/id", "word": "before", "cap": "maxAudit", "most": 200}},
+    {"name": "members", "path": "/guilds/{guild}/members", "apart": true, "page": {"limit": 1000, "by": "/user/id", "word": "after", "cap": "maxMembers", "most": 1000}}
+  ],
+  "former": [
+    {"from": "guild:set", "to": "guild:edit"},
+    {"from": "role:position", "to": "role:edit"},
+    {"from": "thread:lock", "to": "thread:edit", "names": {"unlock": "locked"}, "turns": ["locked"]},
+    {"from": "thread:archive", "to": "thread:edit", "names": {"unarchive": "archived"}, "turns": ["archived"]},
+    {"from": "thread:pin", "to": "thread:edit", "with": {"pinned": "true"}},
+    {"from": "thread:unpin", "to": "thread:edit", "with": {"pinned": "false"}},
+    {"from": "channel:delete", "of": "thread:create", "to": "thread:delete"},
+    {"from": "role:assign", "when": {"add": false}, "to": "role:unassign", "drops": ["add"]},
+    {"from": "role:assign", "to": "role:assign", "drops": ["add"]},
+    {"from": "ticket:close", "to": "ticket:close", "names": {"threadId": "id"}, "drops": ["reason"]}
+  ],
+  "layout": {
+    "commands": [
+      {"name": "apply", "words": ["layout.config", "layout.only", "layout.skip", "layout.deletes"], "takes": ["", "legacy", "patch"]},
+      {"name": "patch", "words": ["layout.config", "layout.only", "layout.deletes"], "takes": ["patch"], "known": true},
+      {"name": "preset:swap", "words": ["layout.config", "layout.only", "layout.sweep", "layout.deletes"], "takes": ["preset"], "sweeps": true}
+    ],
+    "nouns": {"roles": "role", "categories": "category", "channels": "channel", "webhooks": "webhook", "guild": "guild", "onboarding": "onboarding", "messages": "message"},
+    "right": "overwrite",
+    "policy": {"orphanRoles": "keep", "orphanChannels": "delete", "orphanCategories": "delete", "orphanWebhooks": "keep"},
+    "keys": {
+      "file": ["mode", "policy", "brand", "guild", "roles", "categories", "rootChannels", "permissions", "messages", "webhooks", "delete", "onboarding"],
+      "policy": ["orphanRoles", "orphanChannels", "orphanCategories", "orphanWebhooks"],
+      "brand": ["name", "colors", "footer", "author", "thumbnailUrl"],
+      "brand/colors": ["default", "info", "success", "warning", "error"],
+      "brand/footer": ["text", "iconUrl"],
+      "brand/author": ["name", "iconUrl", "url"],
+      "roles": ["id", "ref", "trusted"],
+      "categories": ["id", "ref", "channels", "intentionallyDivergent"],
+      "channels": ["id", "ref", "type", "webhookExpected"],
+      "webhooks": ["id", "ref", "channel"],
+      "permissions": ["channel", "role", "allow", "deny"],
+      "messages": ["channel", "idempotencyKey"],
+      "delete": ["channels", "categories", "roles"],
+      "onboarding": ["enabled", "mode", "prompts", "defaultChannels", "defaultChannelIds"]
+    }
+  },
+  "ticket": {
+    "open": "ticket:open",
+    "close": "ticket:close",
+    "asks": ["ticket.user", "ticket.topic", "ticket.channel"],
+    "ends": ["ticket.id", "ticket.message"],
+    "thread": "private-thread",
+    "member": "participant",
+    "message": "message",
+    "with": {"autoArchive": "4320", "invitable": "false"},
+    "prefix": "ticket-",
+    "unnamed": "untitled",
+    "kept": "/channels/tickets",
+    "most": 60,
+    "greets": "<@{user}>: opened ticket for **{topic}**\n\nA team member will respond here. This thread is private (only you and moderators can see it).",
+    "closes": "Ticket closed: {message}"
+  },
   "ties": [
     {
       "name": "overwrite",

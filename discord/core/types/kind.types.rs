@@ -1,10 +1,14 @@
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::types::field::{Field, Rights};
-use crate::types::request::{Call, Gather, Look, Routes};
+use crate::types::guild::Layout;
+use crate::types::history::Renaming;
+use crate::types::request::{Call, Fact, Gather, Look, Routes};
+use crate::types::section::{Reading, Section};
+use crate::types::thread::Ticket;
 use crate::types::tie::Tie;
 
 pub const VERSION: u32 = 1;
@@ -58,6 +62,30 @@ pub struct Kind {
     pub shut: Option<String>,
     #[serde(default)]
     pub shows: Vec<String>,
+    #[serde(default)]
+    pub sole: bool,
+    #[serde(default)]
+    pub images: BTreeMap<String, String>,
+    #[serde(default)]
+    pub facts: Vec<Fact>,
+    #[serde(default)]
+    pub place: Option<String>,
+    #[serde(default)]
+    pub query: Vec<String>,
+    #[serde(default)]
+    pub either: Vec<String>,
+    #[serde(default)]
+    pub some: Vec<String>,
+    #[serde(default)]
+    pub sends: Map<String, Value>,
+    #[serde(default)]
+    pub marks: Option<String>,
+    #[serde(default)]
+    pub ends: Option<Loss>,
+    #[serde(default)]
+    pub tells: BTreeMap<String, String>,
+    #[serde(default)]
+    pub purge: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -67,15 +95,26 @@ pub struct Kinds {
     pub rights: Rights,
     pub routes: BTreeMap<String, Routes>,
     pub fields: BTreeMap<String, Field>,
-    pub kinds: Vec<Kind>,
+    #[serde(rename = "kinds")]
+    pub rows: Vec<Kind>,
     #[serde(default)]
     pub ties: Vec<Tie>,
+    #[serde(default)]
+    pub layout: Option<Layout>,
+    #[serde(default)]
+    pub ticket: Option<Ticket>,
+    #[serde(default)]
+    pub former: Vec<Renaming>,
+    #[serde(default)]
+    pub sections: Vec<Section>,
+    #[serde(default)]
+    pub readings: Vec<Reading>,
 }
 
 impl Kinds {
     #[must_use]
     pub fn named(&self, name: &str) -> Option<&Kind> {
-        self.kinds.iter().find(|kind| kind.name == name)
+        self.rows.iter().find(|kind| kind.name == name)
     }
 
     #[must_use]
@@ -89,7 +128,14 @@ impl Kinds {
 
     #[must_use]
     pub fn coded(&self, code: i64) -> Option<&Kind> {
-        self.kinds.iter().find(|kind| kind.code == Some(code))
+        self.rows.iter().find(|kind| kind.code == Some(code))
+    }
+
+    #[must_use]
+    pub fn place_of<'held>(&'held self, kind: &'held Kind) -> Option<&'held Field> {
+        let place = kind.place.as_ref()?;
+        self.fields_of(kind)
+            .find(|field| field.key.as_ref() == Some(place))
     }
 
     pub fn fields_of<'held>(&'held self, kind: &'held Kind) -> impl Iterator<Item = &'held Field> {

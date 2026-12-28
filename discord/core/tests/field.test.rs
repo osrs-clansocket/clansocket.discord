@@ -95,6 +95,8 @@ fn a_mark_changes_its_own_bit_alone() {
     assert_eq!(read(row, "true", &json!(16)), Some(json!(18)));
     assert_eq!(read(row, "false", &json!(18)), Some(json!(16)));
     assert_eq!(read(row, "yes", &json!(18)), None);
+    assert_eq!(read(row, "true", &Value::Null), Some(json!(2)));
+    assert_eq!(read(row, "true", &json!("16")), None);
 }
 
 #[test]

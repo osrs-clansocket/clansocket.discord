@@ -1,6 +1,7 @@
 use serde_json::{Map, Value};
 
-use crate::converters::field::{converted, is_disjoint, unsaid};
+use crate::converters::field::converted;
+use crate::converters::record::{is_disjoint, unsaid};
 use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::kind::Kinds;

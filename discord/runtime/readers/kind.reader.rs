@@ -7,12 +7,12 @@ use crate::types::kind::{Kind, Kinds};
 use crate::types::mutation::{Act, Content, Step};
 use crate::types::request::{Gather, Look, Reply, Request, Routes};
 
-const ID: &str = "id";
-const TYPE: &str = "type";
-const POSITION: &str = "position";
-const PARENT: &str = "parent_id";
+pub(crate) const ID: &str = "id";
+pub(crate) const TYPE: &str = "type";
+pub(crate) const PARENT: &str = "parent_id";
 const ROOT: &str = "/channels/{parent_id}";
-const PLACES: &str = "/guilds/{guild}/channels";
+const HOUSE: &str = "/channels/{id}";
+const HOUSED: &str = "channel";
 pub(crate) const GUILD_ID: &str = "guild_id";
 const OTHER: &str = "it stands on another server";
 
@@ -38,14 +38,14 @@ pub(crate) fn given(client: &mut Client, request: &Request, name: &str) -> Resul
     taken(client.send(request, None), name)
 }
 
-fn raised(held: &mut Map<String, Value>, routes: Option<&Routes>) {
+pub(crate) fn raised(held: &mut Map<String, Value>, routes: Option<&Routes>) {
     let key = routes.and_then(|routes| routes.within.as_ref());
     if let Some(Value::Object(inner)) = key.and_then(|key| held.remove(key)) {
         held.extend(inner);
     }
 }
 
-fn fitting<'held>(
+pub(crate) fn fitting<'held>(
     alike: impl Iterator<Item = &'held Kind>,
     code: Option<i64>,
     parent: Option<i64>,
@@ -81,12 +81,27 @@ fn gathered(rows: &Value, gather: &Gather, id: &str) -> Option<Value> {
     Some(json!(found))
 }
 
+pub(crate) fn housed(
+    client: &mut Client,
+    guild: &str,
+    kind: &Kind,
+    place: Option<&str>,
+) -> Result<Map<String, Value>, Fault> {
+    let (Some(key), Some(place)) = (&kind.place, place) else {
+        return Ok(Map::new());
+    };
+    let request = asked(kind, HOUSE, guild, place)?;
+    let house = given(client, &request, &request.path)?;
+    owned(house.get(GUILD_ID), guild, HOUSED)?;
+    Ok(Map::from_iter([(key.clone(), json!(place))]))
+}
+
 pub fn read<'held>(
     kinds: &'held Kinds,
     client: &mut Client,
     guild: &str,
     routes: &str,
-    id: &str,
+    (id, place): (&str, Option<&str>),
 ) -> Result<Thing<'held>, Fault> {
     let name = format!("the {routes} {id}");
     let unread = |reason: String| Fault::Unread {
@@ -94,14 +109,14 @@ pub fn read<'held>(
         reason,
     };
     let shared = kinds.routes.get(routes);
-    let alike = || kinds.kinds.iter().filter(|kind| kind.routes == routes);
+    let alike = || kinds.rows.iter().filter(|kind| kind.routes == routes);
     let first = alike().next();
     let first = first.ok_or_else(|| unread(format!("no kind has the routes {routes}")))?;
     let step = Step {
         act: Act::Edit,
         kind: first.name.clone(),
         id: Some(id.to_string()),
-        fields: Map::new(),
+        fields: housed(client, guild, first, place)?,
         apart: Map::new(),
     };
     let request = seen(kinds, first, &step, guild)?;
@@ -109,6 +124,9 @@ pub fn read<'held>(
         return Err(unread("the answer is no object".to_string()));
     };
     raised(&mut held, shared);
+    if first.sole {
+        held.insert(ID.to_string(), json!(guild));
+    }
     let code = held.get(TYPE).and_then(Value::as_i64);
     let is_under = alike().any(|kind| !kind.under.is_empty());
     let parent = if is_under {
@@ -129,47 +147,7 @@ pub fn read<'held>(
     Ok(Thing { kind, held })
 }
 
-pub fn list<'held>(
-    kinds: &'held Kinds,
-    client: &mut Client,
-    guild: &str,
-    noun: &str,
-) -> Result<Vec<Thing<'held>>, Fault> {
-    let unread = |reason: &str| Fault::Unread {
-        name: format!("the list of {noun}"),
-        reason: reason.to_string(),
-    };
-    let alike = || kinds.kinds.iter().filter(|kind| kind.noun == noun);
-    let first = alike()
-        .next()
-        .ok_or_else(|| unread("no kind has this noun"))?;
-    let routes = kinds.routes.get(&first.routes);
-    let routes = routes.ok_or_else(|| unread("its kind has no routes"))?;
-    let request = asked(first, routes.listed(), guild, "")?;
-    let answer = given(client, &request, noun)?;
-    let rows = routes.rows(&answer);
-    let rows = rows.ok_or_else(|| unread("the answer is no list"))?;
-    let parents = if alike().any(|kind| !kind.under.is_empty()) {
-        given(client, &looked(noun, PLACES, guild, &Map::new())?, noun)?
-    } else {
-        Value::Null
-    };
-    let parents = parents.as_array().map_or_default(Vec::as_slice);
-    let things = rows.iter().filter_map(|row| {
-        let mut held = row.as_object()?.clone();
-        raised(&mut held, Some(routes));
-        let code = held.get(TYPE).and_then(Value::as_i64);
-        let mut parents = parents.iter();
-        let parent = parents.find(|parent| parent.get(ID) == held.get(PARENT));
-        let parent = parent.and_then(|parent| parent.get(TYPE)?.as_i64());
-        let kind = fitting(alike(), code, parent)?;
-        Some(Thing { kind, held })
-    });
-    let mut things: Vec<Thing<'held>> = things.collect();
-    let place = |thing: &Thing<'_>| thing.held.get(POSITION).and_then(Value::as_i64);
-    things.sort_by_key(place);
-    Ok(things)
-}
+
 
 pub(crate) fn inside<'held>(
     kinds: &'held Kinds,
@@ -196,7 +174,7 @@ pub(crate) fn inside<'held>(
                 continue;
             }
             let code = held.get(TYPE).and_then(Value::as_i64);
-            let mut alike = kinds.kinds.iter();
+            let mut alike = kinds.rows.iter();
             let kind = alike.find(|kind| kind.routes == thing.kind.routes && kind.code == code);
             let kind =
                 kind.ok_or_else(|| unread(format!("no declared kind has its type {code:?}")))?;

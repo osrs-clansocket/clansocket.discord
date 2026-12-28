@@ -1,9 +1,11 @@
 use serde_json::json;
 
 use crate::adapters::request::Client;
-use crate::readers::kind::{Thing, content, list, read};
+use crate::readers::guild::list;
+use crate::readers::kind::{Thing, content, read};
 use crate::resolvers::kind::declared;
 use crate::tests::request_planted::{Answer, Failure, TOKEN, planted};
+use crate::types::argument::Words;
 use crate::types::fault::Fault;
 use crate::types::mutation::Content;
 
@@ -27,7 +29,7 @@ fn found(routes: &str, answers: Vec<Answer>) -> Result<(String, serde_json::Valu
     let kinds = declared().map_err(|faults| format!("{faults:?}"))?;
     let (address, _heard) = planted(answers)?;
     let mut client = Client::at(&address, TOKEN);
-    let thing = read(&kinds, &mut client, GUILD, routes, ID)?;
+    let thing = read(&kinds, &mut client, GUILD, routes, (ID, None))?;
     Ok((thing.kind.name.clone(), json!(thing.held)))
 }
 
@@ -87,12 +89,12 @@ fn a_list_holds_the_kinds_of_its_noun_by_their_place() -> Result<(), Failure> {
     let (address, _heard) = planted(vec![(200, rows, &[]), (200, rows, &[])])?;
     let mut client = Client::at(&address, TOKEN);
     let mut ids = |noun: &str| {
-        let things = list(&kinds, &mut client, GUILD, noun)?;
+        let things = list(&kinds, &mut client, GUILD, (noun, None, &Words::new()))?.things;
         let ids = things.iter().map(|thing| thing.held["id"].to_string());
-        Ok::<Vec<String>, Fault>(ids.collect())
+        Ok::<Vec<String>, Vec<Fault>>(ids.collect())
     };
-    assert_eq!(ids("channel")?, ["\"3\"", "\"1\""]);
-    assert_eq!(ids("category")?, ["\"2\""]);
+    assert_eq!(ids("channel"), Ok(vec!["\"3\"".to_string(), "\"1\"".to_string()]));
+    assert_eq!(ids("category"), Ok(vec!["\"2\"".to_string()]));
     Ok(())
 }
 
