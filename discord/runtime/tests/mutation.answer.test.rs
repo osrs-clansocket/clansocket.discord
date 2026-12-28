@@ -213,6 +213,22 @@ fn an_undo_takes_the_change_its_preview_named() -> Result<(), Failure> {
 }
 
 #[test]
+fn an_undo_of_a_creation_whose_thing_is_gone_is_done() -> Result<(), Failure> {
+    let scratch = Scratch::made("discord-answer-gone")?;
+    let words = ["role:create", "--name", "Mod", "--apply"];
+    let (answer, _) = told(&scratch, 1, &words, vec![(200, ROLE, &[])])?;
+    assert!(answer.is_ok(), "{answer:?}");
+    let words = ["undo", "--entry", "1", "--apply"];
+    let gone = r#"{"code":10011,"message":"Unknown Role"}"#;
+    let (answer, _) = told(&scratch, 2, &words, vec![(404, gone, &[])])?;
+    let answer = answer.map_err(|refusal| refusal.message)?;
+    assert_eq!(answer["result"]["open"], json!([]));
+    let (answer, _) = told(&scratch, 3, &["undo"], Vec::new())?;
+    assert!(answer.is_err_and(|refusal| refusal.message.contains("nothing to undo")));
+    Ok(())
+}
+
+#[test]
 fn a_change_done_in_part_ends_with_its_own_code_and_is_resumed() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-answer-part")?;
     let words = ["role:create", "--name", "Mod", "--position", "3", "--apply"];

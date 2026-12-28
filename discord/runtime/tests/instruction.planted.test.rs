@@ -4,19 +4,28 @@ use bootstrap::Scratch;
 use invocation::Exit;
 use serde_json::{Value, json};
 
-use crate::orchestrators::instruction::{FILE, instructed, told};
+use crate::orchestrators::instruction::{FILE, Places, Told, instructed, told};
 use crate::tests::request_planted::Failure;
 use crate::types::argument::Refusal;
 
 const GUILD: &str = "100000000000000001";
 const SET: &str = "DISCORD_BOT_TOKEN=planted\nDISCORD_GUILD_ID=100000000000000001\n";
 
+fn answer_of(words: &[String], scratch: &Scratch) -> Told {
+    let journal = scratch.root().join("kept/journal");
+    let places = Places {
+        beside: scratch.root(),
+        journal: &journal,
+    };
+    instructed(words, places, 1)
+}
+
 fn asked(settings: &str, words: &[&str]) -> Result<(Value, Exit, bool), Failure> {
     let scratch = Scratch::made("discord-program")?;
     fs::write(scratch.root().join(FILE), settings)?;
     let words: Vec<String> = words.iter().map(ToString::to_string).collect();
-    let told = instructed(&words, scratch.root(), 1);
-    let has_journal = scratch.root().join("journal").exists();
+    let told = answer_of(&words, &scratch);
+    let has_journal = scratch.root().join("kept/journal").exists();
     Ok((serde_json::from_str(&told.text)?, told.exit, has_journal))
 }
 
@@ -93,11 +102,11 @@ fn a_word_is_taken_from_its_file() -> Result<(), Failure> {
     for words in [&["--guild=@file:ids"][..], &["--guild", "@file:ids"]] {
         let words = ["state:dump"].iter().chain(words).map(ToString::to_string);
         let words: Vec<String> = words.collect();
-        let answer: Value = serde_json::from_str(&instructed(&words, scratch.root(), 1).text)?;
+        let answer: Value = serde_json::from_str(&answer_of(&words, &scratch).text)?;
         assert_eq!(answer["data"]["guildId"], json!("7"), "{words:?}");
     }
     let words = ["state:dump", "--guild", "@file:none"].map(ToString::to_string);
-    let told = instructed(&words, scratch.root(), 1);
+    let told = answer_of(&words, &scratch);
     assert!(told.text.contains("none: No such file"), "{}", told.text);
     Ok(())
 }

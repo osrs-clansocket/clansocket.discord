@@ -17,7 +17,6 @@ use crate::types::kind::Kinds;
 use crate::types::notice::Notices;
 
 pub(crate) const FILE: &str = ".env";
-const STATE: &str = "journal";
 const HELP: &str = "--help";
 const TREE: &str = "--json-tree";
 const FLAG: &str = "--";
@@ -77,7 +76,18 @@ fn posture(settings: &Settings) -> Result<bool, Refusal> {
     }
 }
 
-fn answered(kinds: &Kinds, order: &Order, (beside, at_ms): (&Path, u64)) -> Result<Value, Refusal> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Places<'a> {
+    pub beside: &'a Path,
+    pub journal: &'a Path,
+}
+
+fn answered(
+    kinds: &Kinds,
+    order: &Order,
+    Places { beside, journal }: Places<'_>,
+    at_ms: u64,
+) -> Result<Value, Refusal> {
     let settings = read_settings_with(&SETTINGS, &beside.join(FILE));
     let settings = settings.map_err(|faults| refusal(CONFIGURED, &faults))?;
     let unset = |name: &str| refusal(CONFIGURED, &[format!("{name}: required and not set")]);
@@ -97,7 +107,7 @@ fn answered(kinds: &Kinds, order: &Order, (beside, at_ms): (&Path, u64)) -> Resu
     let mut server = Server {
         kinds,
         client: Client::new(token),
-        journal: Journal::open(&beside.join(STATE), guild)?,
+        journal: Journal::open(journal, guild)?,
         guild: guild.to_string(),
         beside: beside.to_path_buf(),
         notices,
@@ -169,7 +179,7 @@ fn helped(kinds: &Kinds, words: &[String]) -> Option<Value> {
 }
 
 #[must_use]
-pub fn instructed(words: &[String], beside: &Path, at_ms: u64) -> Told {
+pub fn instructed(words: &[String], places: Places<'_>, at_ms: u64) -> Told {
     let kinds = match declared() {
         Ok(kinds) => kinds,
         Err(faults) => return told(Err(refusal(CONFIGURED, &faults)), false),
@@ -177,12 +187,12 @@ pub fn instructed(words: &[String], beside: &Path, at_ms: u64) -> Told {
     if let Some(row) = helped(&kinds, words) {
         return told(Ok(row), true);
     }
-    let words = match filed(words, beside) {
+    let words = match filed(words, places.beside) {
         Ok(words) => words,
         Err(fault) => return told(Err(refusal(ARGUMENTS, &[fault])), false),
     };
     match read(&kinds, &words) {
-        Ok(order) => told(answered(&kinds, &order, (beside, at_ms)), order.is_pretty),
+        Ok(order) => told(answered(&kinds, &order, places, at_ms), order.is_pretty),
         Err(faults) => told(Err(refusal(ARGUMENTS, &faults)), false),
     }
 }

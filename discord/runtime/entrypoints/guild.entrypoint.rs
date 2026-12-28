@@ -1,10 +1,12 @@
 use std::io::{self, Write};
 use std::path::Path;
 
-use discord::instructed;
+use discord::{Places, instructed};
 use durability::present_ms;
 use invocation::{Exit, passed};
 use serde_json::json;
+
+const JOURNAL: &str = "../../.harness/discord";
 
 fn stopped(reason: &impl ToString, exit: Exit) -> Exit {
     let code = if exit == Exit::Refused {
@@ -26,7 +28,11 @@ fn main() -> Exit {
         Ok(at_ms) => at_ms,
         Err(fault) => return stopped(&fault, Exit::Broken),
     };
-    let told = instructed(&words, Path::new(""), at_ms);
+    let places = Places {
+        beside: Path::new(""),
+        journal: Path::new(JOURNAL),
+    };
+    let told = instructed(&words, places, at_ms);
     let written = if told.exit == Exit::Passed {
         writeln!(io::stdout(), "{}", told.text)
     } else {

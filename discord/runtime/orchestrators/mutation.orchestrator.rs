@@ -148,6 +148,7 @@ impl Service for Calls<'_> {
         };
         let is_thing = matches!(asked.what, What::Kind(_)) && asked.further.is_none();
         let is_creation = is_thing && asked.step.act == Act::Create;
+        let is_deletion = is_thing && asked.step.act == Act::Delete;
         let id = asked.id(change);
         match self.client.send(&request, self.reason.as_deref()) {
             Reply::Given(value) if is_creation => match value.get(ID).and_then(Value::as_str) {
@@ -159,6 +160,7 @@ impl Service for Calls<'_> {
                 },
             },
             Reply::Given(_) => Outcome::Done { answer: id },
+            Reply::Absent(_) if is_deletion => Outcome::Done { answer: id },
             Reply::Refused(reason) | Reply::Absent(reason) => failed(reason),
             Reply::Limited(wait) => {
                 failed(format!("Discord takes this call in {} s", wait.as_secs()))
