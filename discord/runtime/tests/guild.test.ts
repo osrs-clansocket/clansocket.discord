@@ -1,8 +1,10 @@
-import type { Guild } from "discord.js";
+import type { EventEmitter } from "node:events";
+import { Client, Collection, GatewayIntentBits, type Guild, type GuildMember } from "discord.js";
+import recorded from "../../core/fixtures/guild.fixture.json" with { type: "json" };
 import { ALL_SECTIONS, DEFAULT_SECTIONS, extractFullState } from "../extractors/guild.extractor.ts";
-import { fetchCurrentState } from "../readers/guild.reader.ts";
+import { fetchCurrentState, fetchPlacedChannel, fetchRole, fetchTextChannel, fetchThread } from "../readers/guild.reader.ts";
 import type { Bridge } from "../../core/types/bridge.types.ts";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const AFK_TIMEOUT = 300;
 const MEMBER_COUNT = 100;
@@ -141,6 +143,111 @@ describe("extractFullState sections", () => {
         expect(dump.guild?.id).toBe("G1");
         expect(dump.guild?.name).toBe("Test");
         expect(Array.isArray(dump.guild?.features)).toBe(true);
+    });
+});
+
+const ANSWERS: Record<string, unknown> = recorded.answers;
+const HOME = `/guilds/${recorded.guild}`;
+const REQUEST_MEMBERS = 8;
+
+const answered = async (address: string) => {
+    const path = new URL(address).pathname.replace("/api/v10", "");
+    const body = ANSWERS[path];
+    const [text, status] = body ? [body, 200] : [{ code: 0, message: `${path} is not recorded` }, 404];
+    return Promise.resolve(Response.json(text, { status }));
+};
+
+function planted(manager: unknown) {
+    const told = manager as EventEmitter;
+    const tell = (t: string, d: object) => told.emit("dispatch", { data: { op: 0, s: 1, t, d }, shardId: 0 });
+    const ready = { v: 10, user: recorded.bot, guilds: [{ id: recorded.guild, unavailable: true }] };
+    const members = recorded.answers["/guilds/100000000000000001/members"];
+    return {
+        spawn: nothing,
+        destroy: nothing,
+        fetchStatus: async () => Promise.resolve(new Collection()),
+        connect: async () => {
+            told.emit("ready", { data: ready, shardId: 0 });
+            tell("READY", { ...ready, session_id: "planted", application: { id: recorded.bot.id, flags: 0 } });
+            const channels = [...recorded.answers["/guilds/100000000000000001/channels"]].reverse();
+            const { member_count: count } = recorded;
+            const { approximate_member_count: _a, approximate_presence_count: _b, ...server } =
+                recorded.answers["/guilds/100000000000000001"];
+            tell("GUILD_CREATE", { ...server, channels, threads: [], members: members.slice(0, 1), member_count: count });
+            return Promise.resolve();
+        },
+        send: async (_shard: number, asked: { op: number; d: { nonce?: string } }) => {
+            expect(asked.op).toBe(REQUEST_MEMBERS);
+            const chunk = { guild_id: recorded.guild, members, chunk_index: 0, chunk_count: 1, nonce: asked.d.nonce };
+            setImmediate(() => tell("GUILD_MEMBERS_CHUNK", chunk));
+            return Promise.resolve();
+        },
+    };
+}
+
+const clientOver = () =>
+    new Client({
+        intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+        rest: { makeRequest: answered as never },
+        ws: { buildStrategy: planted as never },
+    });
+
+const overGuild = (guild: Guild) => ({ getGuild: async () => Promise.resolve(guild) }) as unknown as Bridge;
+const byId = (rows: { id: string }[] = []) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
+const rowsOf = (members: Collection<string, GuildMember>) =>
+    [...members.values()].map((m) => [m.id, m.nickname, m.joinedTimestamp, m.pending, [...m.roles.cache.keys()]]);
+
+describe("a recorded server read over a login and over plain requests", () => {
+    const clients = { live: clientOver(), plain: clientOver() };
+    let live: Guild;
+    let plain: Guild;
+
+    beforeAll(async () => {
+        const ready = new Promise((resolve) => clients.live.once("clientReady", resolve));
+        await Promise.all([ready, clients.live.login("planted")]);
+        live = await clients.live.guilds.fetch(recorded.guild);
+        clients.plain.rest.setToken("planted");
+        plain = await clients.plain.guilds.fetch(recorded.guild);
+    });
+    afterAll(async () => clients.live.destroy());
+
+    it("gives one state to compare and one snapshot, the member counts apart", async () => {
+        const [here, there] = [await fetchCurrentState(overGuild(live)), await fetchCurrentState(overGuild(plain))];
+        expect(here.channels).toHaveLength(3);
+        const sorted = (state: typeof here) => ({ ...state, channels: byId(state.channels), roles: byId(state.roles) });
+        expect(sorted(there)).toEqual(sorted(here));
+        const sections = ALL_SECTIONS.filter((name) => name !== "members");
+        const read = async (guild: Guild) => {
+            const { extractedAt: _at, guild: meta, ...rest } = await extractFullState(overGuild(guild), { sections });
+            const { memberCount, approximateMemberCount, approximatePresenceCount: _p, ...settings } = { ...meta };
+            const rows = { channels: byId(rest.channels), roles: byId(rest.roles) };
+            return { state: { ...rest, ...rows, settings }, memberCount, approximateMemberCount };
+        };
+        const [first, second] = [await read(live), await read(plain)];
+        expect(first.state.unread).toEqual({});
+        expect(second.state).toEqual(first.state);
+        expect([first.memberCount, first.approximateMemberCount]).toEqual([recorded.member_count, null]);
+        expect(second.memberCount).toBeUndefined();
+        expect(second.approximateMemberCount).toBe(recorded.member_count);
+    });
+
+    it("gives the same members, the same count for a role and the same single things", async () => {
+        const members = await live.members.fetch();
+        expect(rowsOf(await plain.members.list({ limit: 1000 }))).toEqual(rowsOf(members));
+        const counts = await plain.roles.fetchMemberCounts();
+        const role = await fetchRole(live, "100000000000000101");
+        expect(counts.get(role.id)).toBe(role.members.size);
+        const fresh = await clients.plain.guilds.fetch({ guild: recorded.guild, force: true, cache: false });
+        for (const guild of [live, fresh]) {
+            const channel = await fetchTextChannel(guild, "100000000000000201");
+            const page = await channel.messages.fetch({ limit: 100 });
+            expect([...page.values()].map((m) => m.content)).toEqual(["second", "first"]);
+            expect((await fetchPlacedChannel(guild, channel.id)).parentId).toBe("100000000000000200");
+            expect((await fetchThread(guild, "100000000000000501")).name).toBe("open-thread");
+            expect((await fetchRole(guild, role.id)).name).toBe("Leader");
+            expect((await guild.members.fetch("100000000000000901")).nickname).toBe("Chief");
+        }
+        expect((await answered(`https://discord.com/api/v10${HOME}/absent`)).status).toBe(404);
     });
 });
 
