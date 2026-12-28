@@ -159,7 +159,7 @@ impl Writing<'_> {
         found
     }
 
-    fn referred(&self, value: &mut Value) {
+    fn referred(&mut self, value: &mut Value) {
         match value {
             Value::Array(rows) => rows.iter_mut().for_each(|row| self.referred(row)),
             Value::Object(row) => {
@@ -171,12 +171,15 @@ impl Writing<'_> {
                         self.referred(value);
                         continue;
                     };
-                    for id in ids {
-                        let name = id.as_str().and_then(|id| self.refs.get(id));
-                        if let Some(name) = name {
-                            *id = json!(name);
-                        }
-                    }
+                    ids.retain_mut(|id| {
+                        let Some(name) = id.as_str().and_then(|id| self.refs.get(id)) else {
+                            let told = format!("{id} in {key}: the file holds no such thing");
+                            self.left.extend((!self.left.contains(&told)).then_some(told));
+                            return false;
+                        };
+                        *id = json!(name);
+                        true
+                    });
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}

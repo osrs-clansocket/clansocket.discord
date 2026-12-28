@@ -135,6 +135,30 @@ fn a_server_written_as_a_file_needs_no_change_and_names_what_it_leaves_out() -> 
 }
 
 #[test]
+fn a_guided_start_that_names_a_gone_channel_is_written_without_it() -> Result<(), Failure> {
+    const GONE: &str = "20000000000000099";
+    let kinds = kinds()?;
+    let layout = layout(&kinds)?;
+    let mut live = live(&kinds)?;
+    let start = json!({"id": "20000000000000001", "enabled": false, "mode": 0, "default_channel_ids": [GONE, LOUD, GONE], "prompts": []});
+    live.rows
+        .insert(START, vec![row(&kinds, "onboarding", start)?]);
+    let wanted = Wanted {
+        is_portable: false,
+        has_rights: true,
+    };
+    let (file, left) = filed(&kinds, &live, "preset", wanted);
+    let told: Vec<&String> = left.iter().filter(|line| line.contains(GONE)).collect();
+    assert_eq!(told.len(), 1, "{left:?}");
+    let named = file["onboarding"]["defaultChannels"].as_array();
+    assert_eq!(named.map(Vec::len), Some(1), "{file}");
+    let command = layout.command("preset:swap").ok_or("no command")?;
+    let found = refused((&kinds, layout), command, (&file, &refs_of(&Value::Null)));
+    assert_eq!(found, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
 fn a_kept_id_leads_before_a_name_and_a_gone_one_leaves() -> Result<(), Failure> {
     let kinds = kinds()?;
     let live = live(&kinds)?;
