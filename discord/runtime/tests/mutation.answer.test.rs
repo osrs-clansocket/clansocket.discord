@@ -13,7 +13,8 @@ use crate::types::notice::Notices;
 const GUILD: &str = "100000000000000001";
 const ID: &str = "100000000000000101";
 const PLACE: &str = "100000000000000201";
-const ROLE: &str = r#"{"id":"100000000000000101","name":"Mod","hoist":true,"managed":false}"#;
+pub(crate) const ROLE: &str =
+    r#"{"id":"100000000000000101","name":"Mod","hoist":true,"managed":false}"#;
 const CATEGORY: &str = r#"{"id":"100000000000000101","type":4,"name":"x"}"#;
 const CHILD: &str = r#"[{"id":"100000000000000201","type":2,"name":"hall","parent_id":"100000000000000101"},{"id":"100000000000000202","type":0,"parent_id":null}]"#;
 const NEW: &str = r#"{"id":"100000000000000301","type":4,"name":"x"}"#;
@@ -21,7 +22,7 @@ const HALL: &str = r#"{"id":"100000000000000302","type":2,"name":"hall"}"#;
 const HOOK: &str = r#"{"id":"100000000000000101","type":1,"name":"x"}"#;
 const ADDRESS: &str = "https://planted/hook";
 const ADDRESSED: &str = r#"{"id":"100000000000000101","type":1,"url":"https://planted/hook"}"#;
-const REFUSED: &str = r#"{"code":50013,"message":"Missing Permissions"}"#;
+pub(crate) const REFUSED: &str = r#"{"code":50013,"message":"Missing Permissions"}"#;
 
 pub(crate) type Told = (Result<Value, Refusal>, Vec<String>);
 

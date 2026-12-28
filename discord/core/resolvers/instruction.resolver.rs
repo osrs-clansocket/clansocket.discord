@@ -15,7 +15,8 @@ pub(crate) const PURGE: &str = "purge";
 pub(crate) const SHOW: &str = "show";
 pub(crate) const UNDO: &str = "undo";
 pub(crate) const RESUME: &str = "resume";
-pub(crate) const ALONE: [&str; 2] = [UNDO, RESUME];
+pub(crate) const ABANDON: &str = "abandon";
+pub(crate) const ALONE: [&str; 3] = [UNDO, RESUME, ABANDON];
 const ACTS: [&str; 3] = [CREATE, EDIT, DELETE];
 const SOLE: [&str; 2] = [EDIT, SHOW];
 

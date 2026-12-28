@@ -83,15 +83,24 @@ fn reversed(row: &Held) -> (Vec<Part>, Vec<String>) {
     (parts, left)
 }
 
+fn is_standing(row: &Held) -> bool {
+    row.entry.is_given_up() || row.stood.iter().any(|stood| stood.is_begun)
+}
+
+#[must_use]
+pub fn gone(held: &[Held]) -> BTreeSet<u64> {
+    let rows = held.iter().filter(|row| is_standing(row));
+    rows.filter_map(|row| row.entry.undoes).collect()
+}
+
 #[must_use]
 pub fn undone(held: &[Held]) -> Undo {
-    let is_begun = |row: &&Held| row.stood.iter().any(|stood| stood.is_begun);
     let mut gone = BTreeSet::new();
     let mut passed = Vec::new();
-    for row in held.iter().rev().filter(is_begun) {
+    for row in held.iter().rev().filter(|row| is_standing(row)) {
         let entry = &row.entry;
         if let Some(former) = entry.undoes {
-            if !row.is_whole {
+            if !row.is_whole && !entry.is_given_up() && !gone.contains(&former) {
                 return Undo::Open(entry.clone());
             }
             gone.insert(former);

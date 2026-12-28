@@ -58,6 +58,9 @@ pub enum Ask {
     Resume {
         entry: u64,
     },
+    Abandon {
+        entry: u64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

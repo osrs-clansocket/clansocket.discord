@@ -65,6 +65,13 @@ pub struct Entry {
     pub parts: Vec<Part>,
 }
 
+impl Entry {
+    #[must_use]
+    pub fn is_given_up(&self) -> bool {
+        self.undoes.is_some() && self.parts.is_empty()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stood {
     pub made: Option<String>,

@@ -76,7 +76,7 @@ An answer is one JSON row on the standard output. A refusal is one on the error 
 {"ok":false,"code":"E_RUNTIME","message":"..."}
 ```
 
-The codes are `E_ARGS`, `E_CONFIG`, `E_RUNTIME` and `E_PART`. A refusal ends with exit 2. `E_PART` ends with exit 3: a part of the work is done and a part is open. `csdiscord resume --entry <entry> --apply` finishes the open calls of a change.
+The codes are `E_ARGS`, `E_CONFIG`, `E_RUNTIME` and `E_PART`. A refusal ends with exit 2. `E_PART` ends with exit 3: a part of the work is done and a part is open. `csdiscord resume --entry <entry> --apply` finishes the open calls of a change. An undo that can never end, such as one of a channel somebody deleted by hand, hides the older changes from `undo`. `csdiscord abandon --entry <entry> --apply` gives it up.
 
 A deletion that cannot be undone needs what its preview prints. `message:purge` takes `--oldest` and `--newest`. A command that lists `deletes` takes that list as `--deletes`.
 

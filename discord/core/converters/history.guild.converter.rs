@@ -60,16 +60,21 @@ fn steps_of(entry: &Entry) -> String {
 pub(crate) fn entered(entry: &Entry, change: Option<&Change>) -> Row {
     let left = change.map(Change::left);
     let left = left.map(|left| left.iter().map(|effect| effect.says.clone()).collect());
-    let left: Vec<String> = left.unwrap_or_else(|| vec!["no call was made".to_string()]);
+    let mut left: Vec<String> = left.unwrap_or_else(|| vec!["no call was made".to_string()]);
+    let given = entry.undoes.filter(|_| entry.is_given_up());
+    if given.is_some() {
+        left.clear();
+    }
+    let says = given.map(|former| format!("the undo of {former} is given up"));
     let mut parts = entry.parts.iter();
     Row {
         at_ms: entry.at_ms,
         command: entry.command.clone(),
         reason: entry.reason.as_deref().map(veil),
-        says: veil(&steps_of(entry)),
+        says: veil(&says.unwrap_or_else(|| steps_of(entry))),
         open: left.len() as u64,
         body: veiled(&told(&json!({"parts": entry.parts, "open": left}))),
-        undoes: entry.undoes,
+        undoes: entry.undoes.filter(|_| given.is_none()),
         has_inverse: parts.any(|part| part.mutation.inverse.is_some()),
         is_undone: false,
     }

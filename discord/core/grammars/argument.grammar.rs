@@ -6,7 +6,7 @@ use crate::grammars::instruction::{
     APPLY, CASCADE, COMMA, DELETES, DRY, ENTRY, GUILD, ID, PRETTY, REASON, flag, parted, shape_of,
 };
 use crate::resolvers::instruction::{
-    Bound, CREATE, DELETE, EDIT, LIST, PURGE, RESUME, SHOW, names,
+    ABANDON, Bound, CREATE, DELETE, EDIT, LIST, PURGE, RESUME, SHOW, names,
 };
 use crate::types::argument::{Ask, Order, Within, Words};
 use crate::types::field::Field;
@@ -59,6 +59,7 @@ fn asked(act: &str, only: Option<&str>, values: &Values<'_>, fields: Words) -> A
             let entry = values.number(ENTRY);
             match entry.and_then(|entry| u64::try_from(entry).ok()) {
                 Some(entry) if act == RESUME => Ask::Resume { entry },
+                Some(entry) if act == ABANDON => Ask::Abandon { entry },
                 entry => Ask::Undo { entry },
             }
         }

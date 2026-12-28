@@ -3,7 +3,7 @@ use std::fs;
 use bootstrap::Scratch;
 use serde_json::json;
 
-use crate::tests::mutation_answer::told;
+use crate::tests::mutation_answer::{REFUSED, ROLE, told};
 use crate::tests::request_planted::Failure;
 
 const FORMER: &str = "mutations.100000000000000001.jsonl";
@@ -48,6 +48,66 @@ fn a_former_change_is_undone_once() -> Result<(), Failure> {
     );
     let (answer, _) = told(&scratch, 3, &["undo"], vec![(200, LOBBY, &[])])?;
     assert!(answer.is_err_and(|refusal| refusal.message.contains("nothing to undo")));
+    Ok(())
+}
+
+#[test]
+fn a_former_change_whose_undo_failed_whole_is_offered_again_until_it_is_given_up()
+-> Result<(), Failure> {
+    let scratch = Scratch::made("discord-former-failed")?;
+    fs::write(
+        scratch.root().join(FORMER),
+        format!("{}\n", LINES[..2].join("\n")),
+    )?;
+    let entry = FIRST_MS.to_string();
+    let words = ["undo", "--entry", &entry, "--apply"];
+    let answers = vec![(200, LOBBY, &[][..]), (200, HALL, &[]), (403, REFUSED, &[])];
+    let (answer, _) = told(&scratch, 1, &words, answers)?;
+    assert!(answer.is_err(), "{answer:?}");
+    let answers = vec![(200, LOBBY, &[][..]), (200, HALL, &[])];
+    let (answer, _) = told(&scratch, 2, &["undo"], answers)?;
+    let answer = answer.map_err(|refusal| refusal.message)?;
+    assert_eq!(answer["plan"]["undoes"], json!(FIRST_MS));
+    let words = ["abandon", "--entry", &entry, "--apply"];
+    let (answer, heard) = told(&scratch, 3, &words, Vec::new())?;
+    assert!(answer.is_ok(), "{answer:?}");
+    assert_eq!(heard.len(), 0);
+    let (answer, _) = told(&scratch, 4, &["undo"], vec![(200, LOBBY, &[])])?;
+    assert!(answer.is_err_and(|refusal| refusal.message.contains("nothing to undo")));
+    Ok(())
+}
+
+#[test]
+fn only_a_tried_undo_that_stands_next_is_given_up() -> Result<(), Failure> {
+    let scratch = Scratch::made("discord-abandon")?;
+    let refused = |at_ms: u64, entry: &str, reason: &str| -> Result<(), Failure> {
+        let words = ["abandon", "--entry", entry, "--apply"];
+        let (answer, heard) = told(&scratch, at_ms, &words, Vec::new())?;
+        assert_eq!(heard.len(), 0);
+        let refusal = answer.err().ok_or("the undo was given up")?;
+        assert!(refusal.message.contains(reason), "{}", refusal.message);
+        Ok(())
+    };
+    refused(1, "1", "no change holds back")?;
+    for at_ms in [1, 2] {
+        let words = ["role:create", "--name", "Mod", "--apply"];
+        let (answer, _) = told(&scratch, at_ms, &words, vec![(200, ROLE, &[])])?;
+        assert!(answer.is_ok(), "{answer:?}");
+    }
+    refused(3, "2", "was not tried")?;
+    refused(3, "1", "Its --entry is 2")?;
+    let words = ["undo", "--entry", "2", "--apply"];
+    let (answer, _) = told(&scratch, 4, &words, vec![(403, REFUSED, &[])])?;
+    assert!(answer.is_err(), "{answer:?}");
+    let (answer, _) = told(&scratch, 5, &["abandon", "--entry", "2"], Vec::new())?;
+    let answer = answer.map_err(|refusal| refusal.message)?;
+    assert_eq!(answer["dryRun"], json!(true));
+    let words = ["abandon", "--entry", "2", "--apply"];
+    let (answer, _) = told(&scratch, 6, &words, Vec::new())?;
+    assert!(answer.is_ok(), "{answer:?}");
+    let (answer, _) = told(&scratch, 7, &["undo"], Vec::new())?;
+    let answer = answer.map_err(|refusal| refusal.message)?;
+    assert_eq!(answer["plan"]["undoes"], json!(1));
     Ok(())
 }
 

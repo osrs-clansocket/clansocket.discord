@@ -120,6 +120,7 @@ fn the_kinds_give_the_commands_their_names() {
         "preset:swap",
         "undo",
         "resume",
+        "abandon",
     ];
     assert_eq!(names(&kinds), expected);
 }
@@ -222,6 +223,7 @@ fn a_command_refuses_what_it_does_not_declare() {
     refused(&["role:undo"], "no command");
     refused(&["webhook:list"], "no command");
     refused(&["resume"], "--entry");
+    refused(&["abandon"], "--entry");
     refused(&["channel:create", "--name", "x"], "--type");
     refused(&["channel:create", "--type", "thread"], "announcement");
     refused(&["thread:create", "--locked"], "--locked");

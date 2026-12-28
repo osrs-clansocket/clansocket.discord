@@ -79,6 +79,11 @@ fn a_change_with_no_call_is_open_and_the_latest_are_kept() -> Result<(), Failure
     };
     let kept = latest(vec![former.clone(), row], 9);
     assert!(!kept[1].is_undone);
+    let given =
+        json!({"at_ms": 10, "command": "abandon", "reason": null, "undoes": 3, "parts": []});
+    let given = entered(&serde_json::from_value(given)?, None);
+    assert_eq!((given.open, given.undoes), (0, None));
+    assert_eq!(given.says, "the undo of 3 is given up");
     let kept = latest(kept, 1);
     assert_eq!(kept.iter().map(|row| row.at_ms).collect::<Vec<u64>>(), [9]);
     Ok(())

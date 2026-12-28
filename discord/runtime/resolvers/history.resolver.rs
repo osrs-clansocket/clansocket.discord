@@ -1,10 +1,10 @@
-use std::collections::BTreeSet;
-
 use crate::converters::history::renamed;
 use crate::grammars::argument::read;
 use crate::readers::history::pasts;
 use crate::resolvers::argument::{Proposal, Server};
+use crate::resolvers::mutation::gone;
 use crate::types::argument::{Order, Refusal};
+use crate::types::history::Past;
 use durability::stamped;
 
 const SEPARATOR: &str = "; ";
@@ -12,22 +12,21 @@ const NOTHING: &str = "nothing to undo";
 const UNDO: &str = "undo";
 
 impl Server<'_> {
+    pub(crate) fn formerly_open(&self) -> Result<Vec<Past>, Refusal> {
+        let mut held = pasts(&self.beside, &self.guild)?;
+        let mut gone = gone(&self.journal.held()?);
+        gone.extend(held.iter().filter_map(|row| row.undoes));
+        held.retain(|row| row.command != UNDO && !gone.contains(&row.at_ms));
+        Ok(held)
+    }
+
     pub(crate) fn formerly(
         &mut self,
         order: &Order,
         at_ms: u64,
         mut passed: Vec<u64>,
     ) -> Result<Proposal, Refusal> {
-        let held = pasts(&self.beside, &self.guild)?;
-        let own = self.journal.entries()?;
-        let own = own.iter().filter_map(|entry| entry.undoes);
-        let gone: BTreeSet<u64> = held
-            .iter()
-            .filter_map(|row| row.undoes)
-            .chain(own)
-            .collect();
-        let open = held.iter().rev();
-        for row in open.filter(|row| row.command != UNDO && !gone.contains(&row.at_ms)) {
+        for row in self.formerly_open()?.iter().rev() {
             let Some((name, words)) = &row.inverse else {
                 passed.push(row.at_ms);
                 continue;

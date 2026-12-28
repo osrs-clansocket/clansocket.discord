@@ -2,8 +2,10 @@ use serde_json::{Map, Value, json};
 
 use crate::converters::history::{past, renamed};
 use crate::converters::identity::read_whole_stamp;
+use crate::grammars::argument::read;
 use crate::resolvers::instruction::names;
 use crate::resolvers::kind::declared;
+use crate::types::argument::Ask;
 use durability::stamped;
 
 type Failure = Box<dyn std::error::Error>;
@@ -130,6 +132,19 @@ fn a_renamed_command_keeps_its_meaning() -> Result<(), Failure> {
     for (command, name, args, expected) in rows {
         assert_eq!(words(command, name, &args)?.join(" "), expected);
     }
+    Ok(())
+}
+
+#[test]
+fn an_empty_former_text_is_read_as_a_cleared_one() -> Result<(), Failure> {
+    let kinds = declared().map_err(|faults| format!("{faults:?}"))?;
+    let words = words("guild:set", "guild:set", &json!({"description": ""}))?;
+    assert_eq!(words, ["guild:edit", "--description="]);
+    let order = read(&kinds, &words).map_err(|faults| faults.join("; "))?;
+    let Ask::Edit { fields, .. } = order.ask else {
+        return Err("no edit".into());
+    };
+    assert_eq!(fields.get("description").map(String::as_str), Some(""));
     Ok(())
 }
 

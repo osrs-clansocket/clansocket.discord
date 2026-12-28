@@ -217,7 +217,9 @@ impl<'held> Server<'held> {
                 (left, ends) = (swept.left, swept.ends);
                 swept.parts
             }
-            Ask::List { .. } | Ask::Read { .. } | Ask::Show => return Ok(None),
+            Ask::List { .. } | Ask::Read { .. } | Ask::Show | Ask::Abandon { .. } => {
+                return Ok(None);
+            }
             Ask::Undo { .. } => return self.undone(order, at_ms).map(Some),
             Ask::Resume { entry } => {
                 let held = self.journal.entries()?;

@@ -1,6 +1,6 @@
 use serde_json::{Map, json};
 
-use crate::resolvers::mutation::undone;
+use crate::resolvers::mutation::{gone, undone};
 use crate::types::mutation::{Act, Entry, Held, Mutation, Part, Step, Stood, Undo};
 
 const MADE: &str = "100000000000000101";
@@ -139,4 +139,24 @@ fn an_undo_that_stopped_half_way_is_continued() {
     undo.is_whole = false;
     let entry = undo.entry.clone();
     assert_eq!(undone(&[creation(1), creation(2), undo]), Undo::Open(entry));
+}
+
+#[test]
+fn an_undo_that_was_given_up_holds_no_older_change_back() {
+    let given = |at_ms: u64| {
+        let mut row = held(at_ms, None, Some(2));
+        row.entry.parts.clear();
+        (row.stood, row.is_whole) = (Vec::new(), false);
+        row
+    };
+    let mut open = held(3, None, Some(2));
+    open.is_whole = false;
+    let mut failed = held(3, None, Some(2));
+    failed.stood = vec![stood(None)];
+    for tried in [open, failed] {
+        let rows = [creation(1), creation(2), tried, given(4)];
+        assert_eq!(next(&rows).map(|(at, ..)| at), Some(1));
+        assert_eq!(gone(&rows).into_iter().collect::<Vec<u64>>(), [2]);
+        assert_eq!(next(&rows[..3]).map_or(2, |(at, ..)| at), 2);
+    }
 }

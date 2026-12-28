@@ -4,8 +4,8 @@ use invocation::{Flag, Kind as Takes};
 
 use crate::converters::identity::is_digits;
 use crate::resolvers::instruction::{
-    ALONE, Bound, CREATE, DELETE, EDIT, JOINER, LIST, PURGE, RESUME, SHOW, UNDO, acts, bound_of,
-    fields_of, named_of, of_noun, rows_of, tie_of,
+    ABANDON, ALONE, Bound, CREATE, DELETE, EDIT, JOINER, LIST, PURGE, RESUME, SHOW, UNDO, acts,
+    bound_of, fields_of, named_of, of_noun, rows_of, tie_of,
 };
 use crate::types::field::{Field, Form};
 use crate::types::kind::Kinds;
@@ -117,13 +117,13 @@ pub(crate) fn shape_of<'held>(kinds: &'held Kinds, name: &str) -> Option<Shape<'
     );
     match act {
         EDIT | DELETE if !is_sole => flags.push(flag(ID, DIGITS, true)),
-        UNDO | RESUME => flags.push(flag(
+        UNDO | RESUME | ABANDON => flags.push(flag(
             ENTRY,
             Takes::Number {
                 from: 0,
                 to: i64::MAX,
             },
-            act == RESUME,
+            act != UNDO,
         )),
         _ => {}
     }
