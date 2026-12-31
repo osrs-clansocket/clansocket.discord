@@ -45,7 +45,8 @@
     "diary", "experience", "fingerprint", "game", "integer", "item", "kill", "link", "log", "login",
     "loot", "menu", "patch", "pet", "prayer", "preset", "quest", "rune", "section", "skill", "slayer",
     "string", "tick", "url", "value",
-    "guild", "mutation", "tie"
+    "guild", "mutation", "tie",
+    "conduct", "security"
   ],
   "variants": ["catalog", "delta", "latch", "object", "poll", "pouch", "proof", "roster", "title"],
   "extensions": ["sh"],
