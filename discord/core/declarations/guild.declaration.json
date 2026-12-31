@@ -9,7 +9,7 @@
         "author": { "name": "ClanSocket" }
     },
 
-    "guild": { "description": "Live Old School RuneScape events from RuneLite, sent to the services you or your clan approve", "verification": "low" },
+    "guild": { "description": "Live game events from RuneLite to the services you or your clan approve", "verification": "low" },
 
     "roles": [
         {
