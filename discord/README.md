@@ -6,10 +6,11 @@ A command line that manages one Discord server through a bot. A person or an AI 
 2. **A journal with undo.** Each applied change is written down with its inverse. `csdiscord undo` shows the newest one, and `csdiscord undo --entry <entry> --apply` takes it back.
 3. **An audit post.** Each applied change is told in the audit channel, in the brand's colours.
 
-What a command declares, how a call runs and what the journal holds are `documents/contracts/discord.contract.md`. What Discord allows a bot and how a session works with a person are `documents/contexts/discord.context.md`.
+`csdiscord <command> --help` states what a command takes and what it changes.
 
 ## Start
 
+The tool is one program in Rust. `cargo build --release -p discord` writes it to `target/release/csdiscord` of the Cargo workspace one folder up. Run it from this folder, where it finds its settings and keeps its state.
 
 Write a `.env` in the working folder:
 
@@ -19,12 +20,9 @@ DISCORD_GUILD_ID=<your server id>
 DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 ```
 
+Check the connection with `csdiscord guild:show --pretty`. It prints the server's data when the bot can read it.
 
-| Label | Does |
-|---|---|
-| `csdiscord-place` | builds the program and places it |
-| `csdiscord` | runs one command of the placed program |
-| `csinspect` | opens the journal and the kept ids in a window. It needs GTK 4 from 4.12 on. `csdiscord inspector:snapshot` writes them to one file instead |
+The program `journal` opens the journal and the kept ids in a window: `journal --program <path of csdiscord>`. It needs GTK 4 from 4.12 on. `csdiscord inspector:snapshot` writes them to one file instead.
 
 ## What a command can do
 
@@ -39,8 +37,6 @@ DISCORD_AUDIT_CHANNEL_ID=<channel id for audit posts>
 | audit | "Audit the server for stale rights, orphan webhooks and drift from the configuration" |
 | presets | "Snapshot the server to preset-A.json", "Swap to preset-B.json" |
 | brand | "Use this palette, footer and author on audit posts" |
-
-What Discord allows and the tool lacks is listed in `documents/work/discord-server.ongoing.work.md`.
 
 ## Command line
 
@@ -87,6 +83,7 @@ A deletion that cannot be undone needs what its preview prints. `message:purge` 
 3. Under OAuth2, URL Generator, choose the scope `bot` and its rights. `Administrator` is the shortest path for setup work.
 4. Open the URL and invite the bot to the server.
 5. With developer mode on in the Discord client, copy the server's id.
+6. Write `.env`, build the tool, then run `csdiscord guild:show --pretty`.
 
 ## State files
 

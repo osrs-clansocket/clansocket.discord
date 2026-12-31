@@ -1,6 +1,5 @@
 {
     "_doc": "The Discord server of ClanSocket as it should be. `csdiscord apply --config core/declarations/guild.declaration.json` shows what differs on the server, and `--apply` brings the server to this file.",
-    "_source": "documents/contexts/discord.context.md",
 
     "brand": {
         "name": "ClanSocket",
