@@ -1,11 +1,16 @@
-use std::fs::{self, DirBuilder, Permissions};
+#[cfg(unix)]
+use std::fs::Permissions;
+use std::fs::{self, DirBuilder, Metadata};
 use std::io::{self, ErrorKind};
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::Path;
 
 use durability::{Rights, replace};
 
+#[cfg(unix)]
 const OWN: u32 = 0o700;
+#[cfg(unix)]
 const OTHERS: u32 = 0o077;
 const FOREIGN: &str = "is no folder that its owner alone may enter";
 
@@ -17,14 +22,46 @@ pub fn whole(target: &Path, text: &str) -> Result<(), String> {
     replace(target, text, Rights::Kept).map_err(|fault| fault.to_string())
 }
 
+#[cfg(unix)]
+fn private(builder: &mut DirBuilder) {
+    builder.mode(OWN);
+}
+
+#[cfg(not(unix))]
+fn private(_: &mut DirBuilder) {}
+
+#[cfg(unix)]
+fn is_own(found: &Metadata, owner: u32) -> bool {
+    found.is_dir() && found.uid() == owner && found.mode() & OTHERS == 0
+}
+
+#[cfg(not(unix))]
+fn is_own(found: &Metadata, _: u32) -> bool {
+    found.is_dir()
+}
+
+#[cfg(unix)]
+fn writable(folder: &Path) -> io::Result<()> {
+    fs::set_permissions(folder, Permissions::from_mode(OWN))
+}
+
+#[cfg(not(unix))]
+fn writable(folder: &Path) -> io::Result<()> {
+    let mut rights = fs::metadata(folder)?.permissions();
+    rights.set_readonly(false);
+    fs::set_permissions(folder, rights)
+}
+
 pub fn closed(folder: &Path, owner: u32) -> Result<(), String> {
     let shown = |error: io::Error| format!("{}: {error}", folder.display());
-    match DirBuilder::new().mode(OWN).create(folder) {
+    let mut builder = DirBuilder::new();
+    private(&mut builder);
+    match builder.create(folder) {
         Err(error) if error.kind() != ErrorKind::AlreadyExists => return Err(shown(error)),
         _ => {}
     }
     let found = fs::symlink_metadata(folder).map_err(shown)?;
-    if found.is_dir() && found.uid() == owner && found.mode() & OTHERS == 0 {
+    if is_own(&found, owner) {
         Ok(())
     } else {
         Err(format!("{}: {FOREIGN}", folder.display()))
@@ -32,7 +69,7 @@ pub fn closed(folder: &Path, owner: u32) -> Result<(), String> {
 }
 
 fn opened(folder: &Path) -> io::Result<()> {
-    fs::set_permissions(folder, Permissions::from_mode(OWN))?;
+    writable(folder)?;
     for entry in fs::read_dir(folder)? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {

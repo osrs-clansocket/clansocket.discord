@@ -1,10 +1,9 @@
 use std::fs::{self, File, OpenOptions};
 use std::io;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use durability::{Holder, holder};
+use durability::{Holder, holder, reaches};
 
 use crate::resolvers::scratch::{apart, home, owner};
 use crate::writers::file::{closed, emptied};
@@ -68,12 +67,8 @@ fn claimed(lock: &Path) -> Result<File, String> {
             .open(lock)
             .map_err(|error| shown(lock, &error))?;
         file.lock().map_err(|error| shown(lock, &error))?;
-        let held = file.metadata().map_err(|error| shown(lock, &error))?.ino();
-        match fs::metadata(lock) {
-            Ok(found) if found.ino() == held => return Ok(file),
-            Ok(_) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(shown(lock, &error)),
+        if reaches(lock, &file).map_err(|error| shown(lock, &error))? {
+            return Ok(file);
         }
     }
     Err(format!("{}: {UNCLAIMED}", lock.display()))

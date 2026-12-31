@@ -149,6 +149,7 @@
         "readers::line::read as read_lines",
         "resolvers::lock::Holder",
         "resolvers::lock::holder",
+        "resolvers::lock::reaches",
         "types::fault::Fault",
         "writers::file::Rights",
         "writers::file::replace",

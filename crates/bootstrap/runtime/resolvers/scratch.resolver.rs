@@ -1,8 +1,12 @@
+#[cfg(unix)]
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
-use crate::resolvers::path::{Paths, RUNNING_PROGRAM, workspace};
+#[cfg(unix)]
+use crate::resolvers::path::RUNNING_PROGRAM;
+use crate::resolvers::path::{Paths, workspace};
 
 const UNDECLARED: &str = "the paths declaration names no scratch folder";
 const APART: &str = "scratch";
@@ -12,10 +16,16 @@ pub fn home() -> Result<PathBuf, String> {
     paths.scratch().ok_or_else(|| UNDECLARED.to_string())
 }
 
+#[cfg(unix)]
 pub fn owner() -> Result<u32, String> {
     fs::symlink_metadata(RUNNING_PROGRAM)
         .map(|found| found.uid())
         .map_err(|error| format!("{RUNNING_PROGRAM}: {error}"))
+}
+
+#[cfg(not(unix))]
+pub fn owner() -> Result<u32, String> {
+    Ok(0)
 }
 
 #[must_use]
