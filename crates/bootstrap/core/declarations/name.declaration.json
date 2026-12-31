@@ -1,0 +1,38 @@
+{
+  "separators": [".", "_", "-", " "],
+  "refused": [
+    {"class": "adjective", "words": ["lazy", "simple", "recent", "editable", "default", "accessible"]},
+    {"class": "plural", "words": ["stats", "fields", "paths"]},
+    {"class": "abbreviation", "words": ["ai", "strv", "printf", "vocab"]},
+    {"class": "grouping", "words": ["misc", "common", "shared", "core", "data"]},
+    {"class": "catchall", "words": ["util", "utils", "helper", "helpers", "handler", "manager", "utilities"]},
+    {"class": "overlap", "words": ["index"]},
+    {"class": "adjective", "words": ["bounded", "shallow", "eager", "rapid"], "since": 4},
+    {"class": "plural", "words": ["codes", "entries"], "since": 4},
+    {"class": "abbreviation", "words": ["fx", "el"], "since": 4},
+    {"class": "grouping", "words": ["feedback", "compose"], "since": 4},
+    {"class": "catchall", "words": ["thing"], "since": 4},
+    {"class": "overlap", "words": ["gate", "scanner", "condition"], "since": 4}
+  ],
+  "generation": {"prefix": "_", "suffix": ".generated", "marker": "generated"},
+  "fixed": [
+    {"class": "manifest", "resolver": "a build system or package manager reads the file by its exact name", "names": ["Cargo.toml", "Cargo.lock", ".cargo/", "meson.build", "meson_options.txt", "Makefile", "build.rs", "lib.rs", "package.json", "rust-toolchain.toml"]},
+    {"class": "build", "resolver": "a build outside the project reads sources from its fixed source folders, under the folders a language's package names", "names": ["src/main/java/", "src/test/java/", "src/main/resources/"]},
+    {"class": "document", "resolver": "a session reads the project's contracts and day records by the folders the paths declaration's documents and changelogs keys name", "names": []},
+    {"class": "debian", "resolver": "dpkg reads debian/ by fixed names", "names": ["debian/"]},
+    {"class": "freedesktop", "resolver": "a freedesktop or D-Bus specification names the file by its reverse-DNS id", "names": [".gschema.xml", ".service", ".desktop", ".metainfo.xml"]},
+    {"class": "systemd", "resolver": "systemd names the file for its unit", "names": [".service", ".slice", ".path", ".timer", ".socket"]},
+    {"class": "manual", "resolver": "man names the page for its command and section", "names": [".1", ".5", ".8"]},
+    {"class": "translation", "resolver": "gettext reads po/ and its catalogs by fixed names", "names": ["po/", "POTFILES", "LINGUAS", ".po"]},
+    {"class": "licence", "resolver": "the SPDX standard names a licence text by its identifier", "names": ["LICENSES/", "COPYING"]},
+    {"class": "repository", "resolver": "git, the editor or the harness reads the file by its exact name", "names": [".gitignore", ".editorconfig", ".mcp.json", "AGENTS.md", "README.md"]},
+    {"class": "installed", "resolver": "the install places the name of a crate, package, binary, header or data file, and its readers find it by that name", "names": []},
+    {"class": "extension", "resolver": "an application finds the extension files it reads by their suffix", "names": []},
+    {"class": "generated", "resolver": "a generator writes the file under the name its build reads, and the generator's input is the authored source", "names": []},
+    {"class": "gate", "resolver": "the gate reads a project's paths declaration by its exact name", "names": ["declarations/paths.declaration.json"]},
+    {"class": "archive", "resolver": "the repository keeps its history apart from every computation, and only the archive check reads it", "names": []},
+    {"class": "device", "resolver": "a device's folder is named by a digest of the machine's identity record with the project's name, which the device reader computes", "names": []},
+    {"class": "brand", "resolver": "the README and every surface that shows the project read its icon and splash at the paths the project declaration's brand key names", "names": []},
+    {"class": "harness", "resolver": "the harness reads its plan binding and its question gate at their exact paths", "names": [".claude/binding.json", ".claude/ask.gate.json"]}
+  ]
+}

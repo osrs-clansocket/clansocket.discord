@@ -1,0 +1,37 @@
+[package]
+name = "discord"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish.workspace = true
+build = "build.rs"
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[[bin]]
+name = "csdiscord"
+path = "runtime/entrypoints/guild.entrypoint.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+durability = { path = "../crates/durability" }
+execution = { path = "../crates/execution" }
+invocation = { path = "../crates/invocation" }
+ureq.workspace = true
+
+[build-dependencies]
+bootstrap = { path = "../crates/bootstrap" }
+
+[dev-dependencies]
+bootstrap = { path = "../crates/bootstrap" }
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+program=dist/csdiscord
+if [ ! -x "$program" ]; then
+	echo "csdiscord: $program: no placed program. Build csdiscord and place it there" >&2
+	exit 2
+fi
+exec "$program" "$@"

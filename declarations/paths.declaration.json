@@ -1,0 +1,12 @@
+{
+  "taxonomy": "declarations/taxonomy.declaration.json",
+  "manifest": "Cargo.toml",
+  "cargo": "Cargo.toml",
+  "lockfile": "Cargo.lock",
+  "readme": "README.md",
+  "source": "crates",
+  "report": "target/report.json",
+  "build": "target",
+  "scratch": "target/scratch",
+  "anchors": []
+}
