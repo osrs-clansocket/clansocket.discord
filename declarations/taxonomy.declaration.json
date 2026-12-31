@@ -46,7 +46,7 @@
     "loot", "menu", "patch", "pet", "prayer", "preset", "quest", "rune", "section", "skill", "slayer",
     "string", "tick", "url", "value",
     "guild", "mutation", "tie",
-    "conduct", "security"
+    "conduct"
   ],
   "variants": ["catalog", "delta", "latch", "object", "poll", "pouch", "proof", "roster", "title"],
   "extensions": ["sh"],
@@ -58,6 +58,8 @@
     {"scope": "tree", "match": "prefix", "value": "deploy/nginx/", "resolver": "installed"},
     {"scope": "tree", "match": "path", "value": "relay/go.mod", "resolver": "manifest"},
     {"scope": "tree", "match": "path", "value": "relay/go.sum", "resolver": "manifest"},
+    {"scope": "tree", "match": "path", "value": "profile/go.mod", "resolver": "manifest"},
+    {"scope": "tree", "match": "prefix", "value": "profile/.github/", "resolver": "repository"},
     {"scope": "tree", "match": "path", "value": "relay/README.md", "resolver": "repository"},
     {"scope": "tree", "match": "prefix", "value": "plugin/gradle/", "resolver": "manifest"},
     {"scope": "tree", "match": "path", "value": "plugin/build.gradle", "resolver": "manifest"},
@@ -68,6 +70,9 @@
     {"scope": "tree", "match": "path", "value": "plugin/src/main/java/com/clansocket/ClanSocketPlugin.java", "resolver": "manifest"},
     {"scope": "tree", "match": "path", "value": "plugin/icon.png", "resolver": "installed"},
     {"scope": "tree", "match": "path", "value": "plugin/README.md", "resolver": "repository"},
+    {"scope": "tree", "match": "path", "value": "plugin/CONTRIBUTING.md", "resolver": "repository"},
+    {"scope": "tree", "match": "path", "value": "plugin/SECURITY.md", "resolver": "repository"},
+    {"scope": "tree", "match": "path", "value": "plugin/CODE_OF_CONDUCT.md", "resolver": "repository"},
     {"scope": "tree", "match": "path", "value": "plugin/.gitignore", "resolver": "repository"},
     {"scope": "tree", "match": "path", "value": "plugin/LICENSE", "resolver": "licence"},
     {"scope": "tree", "match": "path", "value": ".gitignore", "resolver": "repository"},
@@ -82,6 +87,7 @@
   "roots": [
     {"folder": "brand", "containers": ["presentation"]},
     {"folder": "deploy", "containers": ["runtime", "presentation"]},
+    {"folder": "profile", "containers": ["core", "runtime", "presentation"]},
     {"folder": "watchdog", "containers": ["core", "runtime"], "order": 2},
     {"folder": "relay", "containers": ["core", "runtime", "presentation"]},
     {"folder": "insight", "containers": ["core", "runtime", "presentation"], "order": 1},
