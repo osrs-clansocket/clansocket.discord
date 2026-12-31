@@ -117,22 +117,22 @@ impl Writing<'_> {
 
     fn places(&mut self) -> (Vec<Value>, Vec<Value>) {
         let live = self.live;
-        let entries = live.rows(CATEGORIES).iter().map(|row| {
-            let id = row.text(ID).to_string();
-            (id, self.entry(row), Vec::new())
-        });
-        let mut categories: Vec<(String, Map<String, Value>, Vec<Value>)> = entries.collect();
+        let rows = live.rows(CATEGORIES).iter();
+        let places = rows.clone().enumerate().rev();
+        let places: BTreeMap<&str, usize> = places.map(|(at, row)| (row.text(ID), at)).collect();
+        let entries = rows.map(|row| (self.entry(row), Vec::new()));
+        let mut categories: Vec<(Map<String, Value>, Vec<Value>)> = entries.collect();
         let mut root = Vec::new();
         for row in live.rows(CHANNELS) {
             let mut entry = self.entry(row);
             entry.insert("type".to_string(), json!(row.kind.name));
-            let mut within = categories.iter_mut();
-            match within.find(|(id, ..)| id == row.text(PARENT)) {
-                Some((.., channels)) => channels.push(Value::Object(entry)),
+            let place = places.get(row.text(PARENT));
+            match place.and_then(|at| categories.get_mut(*at)) {
+                Some((_, channels)) => channels.push(Value::Object(entry)),
                 None => root.push(Value::Object(entry)),
             }
         }
-        let categories = categories.into_iter().map(|(_, mut entry, channels)| {
+        let categories = categories.into_iter().map(|(mut entry, channels)| {
             entry.insert(CHANNELS.to_string(), Value::Array(channels));
             Value::Object(entry)
         });
@@ -174,7 +174,8 @@ impl Writing<'_> {
                     ids.retain_mut(|id| {
                         let Some(name) = id.as_str().and_then(|id| self.refs.get(id)) else {
                             let told = format!("{id} in {key}: the file holds no such thing");
-                            self.left.extend((!self.left.contains(&told)).then_some(told));
+                            self.left
+                                .extend((!self.left.contains(&told)).then_some(told));
                             return false;
                         };
                         *id = json!(name);

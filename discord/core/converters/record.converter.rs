@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde_json::{Map, Value};
 
 use crate::converters::field::converted;
@@ -77,13 +79,11 @@ fn taken(records: &mut [Value], held: Option<&Value>, form: &Form) {
     else {
         return;
     };
-    let held: Vec<&Value> = held
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .collect();
+    let held = held.and_then(Value::as_array);
+    let held = held.map_or_default(Vec::as_slice).iter().rev();
+    let held: HashMap<Option<&Value>, &Value> = held.map(|row| (row.get(by), row)).collect();
     for record in records {
-        let twin = held.iter().find(|held| held.get(by) == record.get(by));
+        let twin = held.get(&record.get(by)).copied();
         let (Some(twin), Some(record)) = (twin, record.as_object_mut()) else {
             continue;
         };

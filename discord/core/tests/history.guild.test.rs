@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
-use crate::converters::history_guild::{entered, formerly, latest};
+use crate::converters::history::formerly;
+use crate::converters::history_guild::{entered, latest};
 use crate::generators::history::saved;
 use crate::types::history_guild::{Row, Slice};
 use crate::types::mutation_history::Entry;

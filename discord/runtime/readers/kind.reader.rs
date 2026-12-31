@@ -157,4 +157,3 @@ pub fn facts(
     }
     Ok(found)
 }
-

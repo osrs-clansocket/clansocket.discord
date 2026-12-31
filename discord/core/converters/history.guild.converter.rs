@@ -3,41 +3,13 @@ use std::collections::BTreeSet;
 use execution::Change;
 use serde_json::{Value, json};
 
-use crate::converters::history::past;
-use crate::converters::image::told;
+use crate::converters::disclosure::{disclosed, veil};
 use crate::types::history_guild::Row;
 use crate::types::mutation::{Act, Step};
 use crate::types::mutation_history::Entry;
 
-const HOOKS: &str = "/webhooks/";
-const TOKEN: &str = "token";
-const LEFT_OUT: &str = "(left out: it opens a webhook)";
 const NAME: &str = "name";
 const SHOWN: usize = 3;
-
-fn veil(text: &str) -> String {
-    if text.contains(HOOKS) {
-        LEFT_OUT.to_string()
-    } else {
-        text.to_string()
-    }
-}
-
-fn veiled(value: &Value) -> Value {
-    match value {
-        Value::String(text) => json!(veil(text)),
-        Value::Array(rows) => rows.iter().map(veiled).collect(),
-        Value::Object(rows) => {
-            let rows = rows.iter().map(|(key, row)| {
-                let is_key = key == TOKEN && !row.is_null();
-                let row = if is_key { json!(LEFT_OUT) } else { veiled(row) };
-                (key.clone(), row)
-            });
-            Value::Object(rows.collect())
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) => value.clone(),
-    }
-}
 
 fn step_of(step: &Step) -> String {
     let act = match step.act {
@@ -74,34 +46,11 @@ pub(crate) fn entered(entry: &Entry, change: Option<&Change>) -> Row {
         reason: entry.reason.as_deref().map(veil),
         says: veil(&says.unwrap_or_else(|| steps_of(entry))),
         open: left.len() as u64,
-        body: veiled(&told(&json!({"parts": entry.parts, "open": left}))),
+        body: disclosed(&json!({"parts": entry.parts, "open": left})),
         undoes: entry.undoes.filter(|_| given.is_none()),
         has_inverse: parts.any(|part| part.mutation.inverse.is_some()),
         is_undone: false,
     }
-}
-
-pub(crate) fn formerly(line: &str) -> Result<Row, String> {
-    let held = past(line)?;
-    let row: Value = serde_json::from_str(line).map_err(|error| error.to_string())?;
-    let text = |place: &str| row.pointer(place).and_then(Value::as_str);
-    let says = text("/result/summary").or_else(|| text("/plan/description"));
-    let part = |key: &str| row.get(key).cloned().unwrap_or_default();
-    let body = json!({"plan": part("plan"), "result": part("result"), "inverse": part("inverse")});
-    Ok(Row {
-        at_ms: held.at_ms,
-        reason: text("/reason").map(veil),
-        says: veil(says.unwrap_or_default()),
-        open: row
-            .pointer("/result/errors")
-            .and_then(Value::as_u64)
-            .unwrap_or(0),
-        body: veiled(&told(&body)),
-        undoes: held.undoes,
-        has_inverse: held.inverse.is_some(),
-        is_undone: false,
-        command: held.command,
-    })
 }
 
 pub(crate) fn latest(mut rows: Vec<Row>, limit: usize) -> Vec<Row> {

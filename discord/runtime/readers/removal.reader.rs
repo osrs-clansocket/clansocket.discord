@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 
 use crate::adapters::request::Client;
@@ -5,7 +7,7 @@ use crate::builders::request::asked;
 use crate::readers::answer::{TYPE, given};
 use crate::readers::kind::Thing;
 use crate::types::fault::Fault;
-use crate::types::kind::{Kinds, Look};
+use crate::types::kind::{Kind, Kinds, Look};
 use crate::types::mutation::Content;
 
 pub(crate) fn inside<'held>(
@@ -20,6 +22,9 @@ pub(crate) fn inside<'held>(
         name: name.clone(),
         reason,
     };
+    let alike = kinds.rows.iter().rev();
+    let alike = alike.filter(|kind| kind.routes == thing.kind.routes);
+    let alike: BTreeMap<Option<i64>, &Kind> = alike.map(|kind| (kind.code, kind)).collect();
     let mut found = Vec::new();
     for look in &thing.kind.looks {
         let Some(key) = &look.by else { continue };
@@ -33,8 +38,7 @@ pub(crate) fn inside<'held>(
                 continue;
             }
             let code = held.get(TYPE).and_then(Value::as_i64);
-            let mut alike = kinds.rows.iter();
-            let kind = alike.find(|kind| kind.routes == thing.kind.routes && kind.code == code);
+            let kind = alike.get(&code).copied();
             let kind =
                 kind.ok_or_else(|| unread(format!("no declared kind has its type {code:?}")))?;
             found.push(Thing { kind, held });

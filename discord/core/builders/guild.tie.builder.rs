@@ -85,13 +85,15 @@ impl Making<'_> {
         let held = held.map_or_default(Vec::as_slice);
         let ids = held.iter().filter_map(|right| text(right, ID));
         let mut beside: BTreeSet<&str> = ids.collect();
+        let known = held.iter().rev().map(|right| (text(right, ID), right));
+        let known: BTreeMap<Option<&str>, &Value> = known.collect();
         let kinds = self.kinds;
         let Some(tie) = kinds.tied(&self.layout.right) else {
             return;
         };
         for values in self.rights(&names, id) {
             let target = values.get(TARGET).and_then(Value::as_str);
-            let former = held.iter().find(|right| text(right, ID) == target);
+            let former = known.get(&target).copied();
             beside.remove(target.unwrap_or_default());
             let keys = kinds
                 .rows(&tie.fields)

@@ -1,3 +1,6 @@
+use std::error::Error;
+use std::fmt;
+
 use serde_json::Value;
 
 use crate::types::fault::Fault;
@@ -31,6 +34,14 @@ impl Refusal {
         }
     }
 }
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(&self.message)
+    }
+}
+
+impl Error for Refusal {}
 
 impl From<Fault> for Refusal {
     fn from(fault: Fault) -> Self {

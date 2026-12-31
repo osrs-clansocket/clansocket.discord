@@ -4,8 +4,7 @@ use std::path::Path;
 
 use durability::read_lines;
 
-use crate::converters::history::past;
-use crate::converters::history_guild::formerly;
+use crate::converters::history::{formerly, past};
 use crate::converters::identity::is_digits;
 use crate::types::fault::Fault;
 use crate::types::history::Past;

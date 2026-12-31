@@ -1,7 +1,9 @@
 use durability::{read_stamp, stamped};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
+use crate::converters::disclosure::{disclosed, veil};
 use crate::types::history::{Past, Renaming};
+use crate::types::history_guild::Row;
 
 const TIME: &str = "/ts";
 const COMMAND: &str = "/verb";
@@ -34,6 +36,29 @@ pub(crate) fn past(line: &str) -> Result<Past, String> {
             }
             _ => None,
         },
+    })
+}
+
+pub(crate) fn formerly(line: &str) -> Result<Row, String> {
+    let held = past(line)?;
+    let row: Value = serde_json::from_str(line).map_err(|error| error.to_string())?;
+    let text = |place: &str| row.pointer(place).and_then(Value::as_str);
+    let says = text("/result/summary").or_else(|| text("/plan/description"));
+    let part = |key: &str| row.get(key).cloned().unwrap_or_default();
+    let body = json!({"plan": part("plan"), "result": part("result"), "inverse": part("inverse")});
+    Ok(Row {
+        at_ms: held.at_ms,
+        reason: text("/reason").map(veil),
+        says: veil(says.unwrap_or_default()),
+        open: row
+            .pointer("/result/errors")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        body: disclosed(&body),
+        undoes: held.undoes,
+        has_inverse: held.inverse.is_some(),
+        is_undone: false,
+        command: held.command,
     })
 }
 
