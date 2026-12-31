@@ -9,6 +9,10 @@ A command line that manages a Discord server through a bot. It shows each change
 | `crates` | libraries it shares with the project's other programs |
 | `declarations` | the naming rules the build finds the source files by |
 
+## Download
+
+The [releases](https://github.com/osrs-clansocket/clansocket.discord/releases) hold the tool and the window for Linux on x86-64, with the licences of the libraries in them. The window needs GTK 4 from 4.12 on.
+
 ## Build
 
 It needs Rust through `rustup`. The tool lands in `target/release/csdiscord`. The last command builds the window, which needs the development files of GTK 4 from 4.12 on.
