@@ -91,6 +91,12 @@ fn a_command_that_asks_nothing_of_discord_is_answered() -> Result<(), Failure> {
     assert_eq!((exit, has_journal), (Exit::Passed, true));
     let (answer, _, _) = asked(SET, &["state:dump", "--guild", "7"])?;
     assert_eq!(answer["data"]["guildId"], json!("7"));
+    let scratch = Scratch::made("discord-program-journal")?;
+    let set = format!("{SET}DISCORD_JOURNAL_FOLDER=other\n");
+    fs::write(scratch.root().join(FILE), set)?;
+    answer_of(&["state:dump".to_string()], &scratch);
+    assert!(scratch.root().join("other").join(GUILD).exists());
+    assert!(!scratch.root().join("kept/journal").exists());
     Ok(())
 }
 

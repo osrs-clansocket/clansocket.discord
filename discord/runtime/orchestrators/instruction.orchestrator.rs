@@ -35,12 +35,15 @@ const ARGUMENTS: &str = "E_ARGS";
 const CONFIGURED: &str = "E_CONFIG";
 const SEPARATOR: &str = "; ";
 
-const SETTINGS: [Setting; 5] = [
+const FOLDER: &str = "DISCORD_JOURNAL_FOLDER";
+
+const SETTINGS: [Setting; 6] = [
     setting(TOKEN, true),
     setting(GUILD, false),
     setting(POSTURE, false),
     setting(CHANNEL, false),
     setting(BRAND, false),
+    setting(FOLDER, false),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,10 +108,12 @@ fn answered(
         channel: channel.map(ToString::to_string),
         brand: read_brand(beside, settings.text(BRAND).ok())?,
     };
+    let folder = settings.text(FOLDER).ok();
+    let folder = folder.map_or_else(|| journal.to_path_buf(), |folder| beside.join(folder));
     let mut server = Server {
         kinds,
         client: Client::new(token),
-        journal: Journal::open(journal, guild)?,
+        journal: Journal::open(&folder, guild)?,
         guild: guild.to_string(),
         beside: beside.to_path_buf(),
         notices,

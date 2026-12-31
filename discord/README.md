@@ -62,6 +62,7 @@ csdiscord --json-tree
 | `DISCORD_GUILD_ID` | `--guild` | the server's id |
 | `DISCORD_AUDIT_CHANNEL_ID` | none | the channel of the audit posts |
 | `DESTRUCTIVE_POSTURE` | `strict` | `strict` needs `--apply`, and `yolo` applies unless `--dry` |
+| `DISCORD_JOURNAL_FOLDER` | `journal` | the folder of the journals. Another folder starts with an empty journal, and `undo` then knows none of the earlier changes |
 | `BRAND_CONFIG_PATH` | found | a JSON file with a `brand` block. Without it, the working folder's `guild.declaration.json`, `core/declarations/guild.declaration.json` or `brand.json` is read |
 
 An answer is one JSON row on the standard output. A refusal is one on the error output.
@@ -72,7 +73,7 @@ An answer is one JSON row on the standard output. A refusal is one on the error 
 {"ok":false,"code":"E_RUNTIME","message":"..."}
 ```
 
-The codes are `E_ARGS`, `E_CONFIG`, `E_RUNTIME` and `E_PART`. A refusal ends with exit 2. `E_PART` ends with exit 3: a part of the work is done and a part is open. `csdiscord resume --entry <entry> --apply` finishes the open calls of a change. An undo that can never end, such as one of a channel somebody deleted by hand, hides the older changes from `undo`. `csdiscord abandon --entry <entry> --apply` gives it up.
+The codes are `E_ARGS`, `E_CONFIG`, `E_RUNTIME` and `E_PART`. A refusal ends with exit 2. `E_PART` ends with exit 3: a part of the work is done and a part is open. `csdiscord resume --entry <entry> --apply` finishes the open calls of a change. A creation whose answer was lost is found again by the mark the tool left in Discord's audit log, which needs the right View Audit Log. Without the mark, a thing of the same name stays open and untouched. An undo that can never end, such as one of a channel somebody deleted by hand, hides the older changes from `undo`. `csdiscord abandon --entry <entry> --apply` gives it up.
 
 A deletion that cannot be undone needs what its preview prints. `message:purge` takes `--oldest` and `--newest`. A command that lists `deletes` takes that list as `--deletes`.
 

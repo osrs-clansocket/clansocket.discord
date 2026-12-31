@@ -16,7 +16,7 @@ const NEW: &str = "1593540245192704000";
 const HOUSE: &str = r#"{"id":"100000000000000201","type":0,"guild_id":"100000000000000001"}"#;
 const ELSEWHERE: &str = r#"{"id":"100000000000000201","type":0,"guild_id":"100000000000000009"}"#;
 const HELD: &str = r#"{"id":"100000000000000601","channel_id":"100000000000000201","content":"old","embeds":[],"components":[],"pinned":true,"timestamp":"2026-12-02T10:00:00.000Z","author":{"id":"100000000000000901","username":"owner"}}"#;
-const LAST: &str = r#"[{"id":"1593540245192704000","content":"hi"},{"id":"1593540245192704001","content":"another"},{"id":"100000000000000601","content":"hi"}]"#;
+const LAST: &str = r#"[{"id":"1593540245192704002","content":"hi"},{"id":"1593540245192704000","content":"hi","nonce":"1593540240998400000"},{"id":"1593540245192704001","content":"another"},{"id":"100000000000000601","content":"hi"}]"#;
 
 fn path(more: &str) -> String {
     format!("/channels/{PLACE}/messages{more}")

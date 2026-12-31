@@ -14,6 +14,8 @@ const CHANNELS: &str = r#"[{"id":"100000000000000201","type":15}]"#;
 const THREAD: &str = r#"{"id":"100000000000000101","type":11,"guild_id":"100000000000000001","parent_id":"100000000000000201","name":"x","flags":16,"thread_metadata":{"archived":true,"auto_archive_duration":1440,"locked":true}}"#;
 const OPEN: &str = r#"{"id":"100000000000000101","type":11,"guild_id":"100000000000000001","parent_id":"100000000000000201","name":"x","flags":18,"thread_metadata":{"archived":false,"auto_archive_duration":1440,"locked":false}}"#;
 const ACTIVE: &str = r#"{"threads":[{"id":"100000000000000101","type":11,"parent_id":"100000000000000201","name":"x","flags":18,"thread_metadata":{"archived":false,"auto_archive_duration":1440}}],"members":[]}"#;
+const LOG: &str =
+    r#"{"audit_log_entries":[{"target_id":"100000000000000101","reason":"csd 1.0"}]}"#;
 
 fn given(words: &[&str], answers: Vec<Answer>) -> Result<(Value, Vec<String>), Failure> {
     let scratch = Scratch::made("discord-kind-given")?;
@@ -70,11 +72,14 @@ fn the_parent_decides_which_threads_it_takes() -> Result<(), Failure> {
 }
 
 #[test]
-fn an_unsure_creation_is_found_among_the_open_threads() -> Result<(), Failure> {
-    let answers = vec![(200, TEXT, &[][..]), (502, "", &[]), (200, ACTIVE, &[])];
+fn an_unsure_thread_is_found_by_its_mark_in_the_audit_log() -> Result<(), Failure> {
+    let answers = vec![(200, TEXT, &[][..]), (502, "", &[]), (200, LOG, &[])];
     let (answer, heard) = given(&creation("public-thread", &[]), answers)?;
     assert_eq!(answer["result"]["id"], json!(ID));
-    assert_eq!(heard[2], format!("GET /guilds/{GUILD}/threads/active"));
+    assert_eq!(
+        heard[2],
+        format!("GET /guilds/{GUILD}/audit-logs?limit=100")
+    );
     Ok(())
 }
 

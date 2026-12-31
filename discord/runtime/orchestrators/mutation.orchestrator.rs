@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
 use execution::{Change, Effect, Outcome, Reading, Service};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::adapters::request::Client;
 use crate::builders::effect::{place, plan, thing_of};
-use crate::builders::request::{first, further, reason, seen, tied};
+use crate::builders::request::{REASON, first, further, looked, mark, marked, reason, seen, tied};
 use crate::readers::tie::standing;
 use crate::resolvers::identity::{made, made_since, settled};
 use crate::storage::mutation::Journal;
@@ -18,6 +18,9 @@ use crate::types::tie::Tie;
 
 const ID: &str = "id";
 const NAME: &str = "name";
+const LOG: &str = "auditLog";
+const NEWEST: &str = "?limit=100";
+const TARGET: &str = "target_id";
 const UNNAMED: &str = "the answer names no id";
 const UNPLANNED: &str = "the change has no such call";
 
@@ -92,11 +95,34 @@ impl<'held> Calls<'held> {
         Ok(calls.into_iter().nth(at))
     }
 
-    fn created(&mut self, request: &Request, asked: &Asked<'_>, change: &Change) -> Reading {
-        let routes = match asked.what {
-            What::Kind(kind) => self.kinds.routes.get(&kind.routes),
-            What::Tie(_) => None,
+    fn logged(&mut self, part: usize) -> Option<String> {
+        let log = self.kinds.sections.iter().find(|held| held.name == LOG)?;
+        let (path, under) = (log.path.as_ref()?, log.under.as_ref()?);
+        let mut request = looked(LOG, path, self.guild, &Map::new()).ok()?;
+        request.path.push_str(NEWEST);
+        let Reply::Given(answer) = self.client.send(&request, None) else {
+            return None;
         };
+        let mark = mark(self.entry.at_ms, part);
+        let own = answer.get(under)?.as_array()?.iter().find(|row| {
+            let said = row.get(REASON).and_then(Value::as_str);
+            said.is_some_and(|said| said == mark || said.ends_with(&format!(" {mark}")))
+        });
+        own?.get(TARGET)?.as_str().map(ToString::to_string)
+    }
+
+    fn created(
+        &mut self,
+        request: &Request,
+        (kind, asked): (&Kind, &Asked<'_>),
+        change: &Change,
+    ) -> Reading {
+        if kind.marks.is_none()
+            && let Some(answer) = self.logged(asked.part)
+        {
+            return Reading::Present { answer };
+        }
+        let routes = self.kinds.routes.get(&kind.routes);
         let Reply::Given(answer) = self.client.send(request, None) else {
             return Reading::Unknown;
         };
@@ -104,6 +130,12 @@ impl<'held> Calls<'held> {
             return Reading::Unknown;
         };
         let step = &asked.step;
+        let sent = kind.marks.as_ref();
+        let sent = sent.and_then(|key| step.fields.get_key_value(key));
+        let own = sent.and_then(|(key, sent)| things.iter().find(|row| row.get(key) == Some(sent)));
+        if let Some(answer) = own.and_then(|row| Some(row.get(ID)?.as_str()?.to_string())) {
+            return Reading::Present { answer };
+        }
         let by = routes_by(asked, self.kinds);
         let parts = 0..self.entry.parts.len();
         let known: BTreeSet<String> = parts
@@ -111,10 +143,10 @@ impl<'held> Calls<'held> {
             .collect();
         let mut found = made_since(things, step, self.entry.at_ms, by);
         found.retain(|id| !known.contains(id));
-        match found.as_slice() {
-            [] => Reading::Absent,
-            [id] => Reading::Present { answer: id.clone() },
-            _ => Reading::Unknown,
+        if found.is_empty() {
+            Reading::Absent
+        } else {
+            Reading::Unknown
         }
     }
 
@@ -150,7 +182,12 @@ impl Service for Calls<'_> {
         let is_creation = is_thing && asked.step.act == Act::Create;
         let is_deletion = is_thing && asked.step.act == Act::Delete;
         let id = asked.id(change);
-        match self.client.send(&request, self.reason.as_deref()) {
+        let written = if is_creation {
+            marked(self.entry.reason.as_deref(), self.entry.at_ms, asked.part).ok()
+        } else {
+            self.reason.clone()
+        };
+        match self.client.send(&request, written.as_deref()) {
             Reply::Given(value) if is_creation => match value.get(ID).and_then(Value::as_str) {
                 Some(id) => Outcome::Done {
                     answer: id.to_string(),
@@ -185,7 +222,7 @@ impl Service for Calls<'_> {
             return Reading::Unknown;
         };
         match asked.step.act {
-            Act::Create => self.created(&request, &asked, change),
+            Act::Create => self.created(&request, (kind, &asked), change),
             Act::Delete => self.deleted(&request, asked.id(change)),
             Act::Edit => Reading::Unknown,
         }

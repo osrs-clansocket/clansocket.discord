@@ -14,7 +14,7 @@ const OPEN: char = '{';
 const CLOSE: char = '}';
 pub(crate) const GUILD: &str = "guild";
 const ID: &str = "id";
-const REASON: &str = "reason";
+pub(crate) const REASON: &str = "reason";
 const REASON_MOST: usize = 512;
 const PLAIN: &[u8] = b"-_.~";
 pub(crate) const MANY: &str = "messages";
@@ -209,6 +209,21 @@ pub fn further(kind: &Kind, step: &Step, guild: &str, id: &str) -> Result<Vec<Re
         }
     }
     Ok(requests)
+}
+
+#[must_use]
+pub(crate) fn mark(at_ms: u64, part: usize) -> String {
+    format!("csd {at_ms}.{part}")
+}
+
+pub(crate) fn marked(text: Option<&str>, at_ms: u64, part: usize) -> Result<String, Fault> {
+    let mark = mark(at_ms, part);
+    let Some(text) = text else {
+        return reason(&mark);
+    };
+    let room = REASON_MOST.saturating_sub(mark.chars().count() + 1);
+    let kept: String = text.chars().take(room).collect();
+    reason(&format!("{kept} {mark}"))
 }
 
 pub fn reason(text: &str) -> Result<String, Fault> {

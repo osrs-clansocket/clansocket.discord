@@ -6,7 +6,7 @@ use durability::present_ms;
 use invocation::{Exit, passed};
 use serde_json::json;
 
-const JOURNAL: &str = "../../.harness/discord";
+const JOURNAL: &str = "journal";
 
 fn stopped(reason: &impl ToString, exit: Exit) -> Exit {
     let code = if exit == Exit::Refused {

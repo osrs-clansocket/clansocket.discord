@@ -18,6 +18,8 @@ const NEW: &str = "1593540245192704000";
 const ROLE: &str = r#"{"id":"1593540245192704000","name":"x"}"#;
 const ROLES: &str =
     r#"[{"id":"175928847299117063","name":"x"},{"id":"1593540245192704000","name":"x"}]"#;
+const LOG: &str = r#"{"audit_log_entries":[{"target_id":"7","reason":"csd 1800000000000.01"},{"target_id":"1593540245192704000","reason":"tidy csd 1800000000000.0"}]}"#;
+const EMPTY_LOG: &str = r#"{"audit_log_entries":[]}"#;
 const REFUSED: &str = r#"{"code":50013,"message":"Missing Permissions"}"#;
 const GONE: &str = r#"{"code":10003,"message":"Unknown Channel"}"#;
 
@@ -121,14 +123,28 @@ fn a_refused_creation_stops_its_parts() -> Result<(), Failure> {
 }
 
 #[test]
-fn an_unsure_creation_is_settled_by_the_time_in_its_id() -> Result<(), Failure> {
+fn an_unsure_creation_is_settled_by_its_mark_in_the_audit_log() -> Result<(), Failure> {
     let scratch = Scratch::made("discord-mutation-unsure")?;
     let entry = entry("role", Act::Create, None, json!({}));
-    let answers = vec![(502, "", &[][..]), (200, ROLES, &[])];
+    let answers = vec![(502, "", &[][..]), (200, LOG, &[])];
     let (change, heard) = applied(&scratch, &entry, answers)?;
-    let roles = format!("/guilds/{GUILD}/roles");
-    assert_eq!(heard, [format!("POST {roles}"), format!("GET {roles}")]);
+    let log = format!("GET /guilds/{GUILD}/audit-logs?limit=100");
+    assert_eq!(heard, [format!("POST /guilds/{GUILD}/roles"), log]);
     assert_eq!(change.answer("0.first"), Some(NEW));
+    Ok(())
+}
+
+#[test]
+fn a_new_thing_of_the_same_name_without_the_mark_is_never_taken() -> Result<(), Failure> {
+    for (status, log) in [(200, EMPTY_LOG), (403, REFUSED)] {
+        let scratch = Scratch::made("discord-mutation-foreign")?;
+        let entry = entry("role", Act::Create, None, json!({}));
+        let answers = vec![(502, "", &[][..]), (status, log, &[]), (200, ROLES, &[])];
+        let (change, heard) = applied(&scratch, &entry, answers)?;
+        assert_eq!(heard.len(), 3);
+        assert_eq!(change.answer("0.first"), None);
+        assert!(matches!(change.standing("0.first"), Standing::Uncertain(_)));
+    }
     Ok(())
 }
 
@@ -162,12 +178,17 @@ fn a_part_waits_for_its_ground_and_takes_its_new_id() -> Result<(), Failure> {
     let (change, heard) = applied(&scratch, &both, vec![(403, REFUSED, &[])])?;
     assert_eq!(heard.len(), 1);
     assert_eq!(change.standing("1.first"), Standing::Untried);
-    let answers = vec![(200, ROLE, &[][..]), (502, "", &[]), (200, ROLES, &[])];
+    let answers = vec![
+        (200, ROLE, &[][..]),
+        (502, "", &[]),
+        (200, EMPTY_LOG, &[]),
+        (200, ROLES, &[]),
+    ];
     let (change, heard) = applied(&scratch, &both, answers)?;
     let path = format!("/guilds/{GUILD}/channels");
     let calls = [format!("POST {path}"), format!("POST {path}")];
     assert_eq!(heard[..2], calls);
-    assert_eq!(heard[2], format!("GET {path}"));
+    assert_eq!(heard[3], format!("GET {path}"));
     assert_eq!(change.answer("0.first"), Some(NEW));
     assert_ne!(change.answer("1.first"), Some(NEW));
     Ok(())

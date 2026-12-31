@@ -128,8 +128,9 @@ mod tests {
         let mut declared: Value = done(serde_json::from_str(&shipped));
         declared["manifest"] = json!(MANIFEST);
         declared["device"] = json!({"identity": identity, "width": WIDTH, "names": names});
-        declared["harness"]["plans"] = json!(plans);
-        declared["harness"]["absence"] = json!("held/absence.store.json");
+        declared["harness"] = json!({"folder": "held", "plans": plans, "journal": "held/journal",
+            "seats": "held/seats", "mail": "held/mail", "repairs": "held/repairs",
+            "absence": "held/absence.store.json"});
         let path = root.join(DECLARATION);
         done(path.parent().map_or(Ok(()), fs::create_dir_all));
         done(fs::write(&path, declared.to_string()));

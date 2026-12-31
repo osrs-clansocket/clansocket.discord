@@ -1,4 +1,5 @@
 use std::fs::{self, DirBuilder};
+#[cfg(unix)]
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
@@ -13,6 +14,7 @@ use crate::types::mutation_history::{Entry, Held, Stood};
 
 const JOURNAL: &str = "journal.jsonl";
 const ENDING: &str = "jsonl";
+#[cfg(unix)]
 const OWNER: u32 = 0o700;
 
 pub struct Journal {
@@ -49,11 +51,11 @@ impl Journal {
             });
         }
         let folder = state.join(guild);
-        DirBuilder::new()
-            .recursive(true)
-            .mode(OWNER)
-            .create(&folder)
-            .map_err(|error| unkept(&error))?;
+        let mut builder = DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        builder.mode(OWNER);
+        builder.create(&folder).map_err(|error| unkept(&error))?;
         Ok(Self { folder })
     }
 

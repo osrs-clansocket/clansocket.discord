@@ -11,14 +11,14 @@ A command line that manages a Discord server through a bot. It shows each change
 
 ## Download
 
-The [releases](https://github.com/osrs-clansocket/clansocket.discord/releases) hold the tool and the window for Linux on x86-64, with the licences of the libraries in them. The window needs GTK 4 from 4.12 on.
+The [releases](https://github.com/osrs-clansocket/clansocket.discord/releases) hold the tool for Linux and Windows on x86-64 and the window for Linux, with the licences of the libraries in them. The window needs GTK 4 from 4.12 on.
 
 ## Build
 
 It needs Rust through `rustup`. The tool lands in `target/release/csdiscord`. The last command builds the window, which needs the development files of GTK 4 from 4.12 on.
 
 ```sh
-cargo test --locked -p discord -p execution -p invocation -p durability
+cargo test --locked -p discord -p execution -p invocation -p durability -p bootstrap
 cargo build --locked --release -p discord
 cargo build --locked --release -p journal
 ```
