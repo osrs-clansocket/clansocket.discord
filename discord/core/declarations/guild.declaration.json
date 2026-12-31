@@ -9,7 +9,7 @@
         "author": { "name": "ClanSocket" }
     },
 
-    "guild": { "description": "Live, Open-Source platform for Old School RuneScape clans", "verification": "low" },
+    "guild": { "description": "Live Old School RuneScape events from RuneLite, sent to the services you or your clan approve", "verification": "low" },
 
     "roles": [
         {
@@ -50,7 +50,7 @@
                     "ref": "release-notes",
                     "name": "release-notes",
                     "type": "announcement",
-                    "topic": "Automated release notes for the ClanSocket app, plugin, and related projects. Followable from other servers."
+                    "topic": "Automated release notes for the ClanSocket relay, plugin and tools. Followable from other servers."
                 },
                 {
                     "ref": "git-activity",
@@ -80,19 +80,19 @@
                     "ref": "help-channel",
                     "name": "help",
                     "type": "text",
-                    "topic": "Questions about using ClanSocket. Anyone can post."
+                    "topic": "Public questions. A private matter goes to a ticket."
                 },
                 {
                     "ref": "tickets",
                     "name": "tickets",
                     "type": "text",
-                    "topic": "Private support threads with the ClanSocket team. Click to open a private thread."
+                    "topic": "Open a private thread for support. Only you, the people you mention in it and the moderators can read it."
                 },
                 {
                     "ref": "faq",
                     "name": "faq",
                     "type": "text",
-                    "topic": "Frequently asked questions about ClanSocket. Posts by moderators only."
+                    "topic": "Posts by moderators only."
                 }
             ]
         },
@@ -104,7 +104,7 @@
                     "ref": "suggestions",
                     "name": "suggestions",
                     "type": "forum",
-                    "topic": "Propose ideas and features for ClanSocket. One thread per idea. Search before posting. Tag your post: idea / bug / feature / discussion. Mods will tag accepted/declined.",
+                    "topic": "One thread per idea or bug. Search before posting. Moderators tag a thread as accepted or declined.",
                     "tags": [
                         { "name": "idea", "emoji": { "name": "💡" } },
                         { "name": "bug", "emoji": { "name": "🐛" } },
@@ -290,7 +290,7 @@
             "content": null,
             "embed": {
                 "title": "Welcome to ClanSocket",
-                "description": "ClanSocket is an open-source platform for Old School RuneScape clans. This Discord is the project's home. Follow development and get help here.",
+                "description": "ClanSocket carries live Old School RuneScape events from RuneLite to the services a player or a clan approves. This Discord is the project's home: follow development and get help here.",
                 "fields": [
                     { "name": "Rules", "value": "Be respectful. No spam, no harassment." },
                     {
