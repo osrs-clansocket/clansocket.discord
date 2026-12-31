@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use crate::generators::module;
@@ -8,6 +9,7 @@ use crate::writers::file;
 
 const OUT_DIR: &str = "OUT_DIR";
 const MANIFEST_DIR: &str = "CARGO_MANIFEST_DIR";
+const SEPARATOR: &str = "/";
 
 fn generate_into(
     root: &Path,
@@ -55,11 +57,13 @@ pub fn build(key: &str) {
         println!("cargo::error=no folder above the crate holds the paths declaration");
         return;
     };
-    let member = crate_folder
-        .strip_prefix(workspace)
-        .ok()
-        .and_then(Path::to_str);
-    generate(workspace, member, key);
+    let member = crate_folder.strip_prefix(workspace).ok().and_then(declared);
+    generate(workspace, member.as_deref(), key);
+}
+
+fn declared(folder: &Path) -> Option<String> {
+    let parts: Option<Vec<&str>> = folder.iter().map(OsStr::to_str).collect();
+    parts.map(|parts| parts.join(SEPARATOR))
 }
 
 fn generate(root: &Path, member: Option<&str>, key: &str) {
